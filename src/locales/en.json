@@ -470,5 +470,21 @@
   "Jam di tab baru": "Clock on new tab",
   "Jam dan tanggal di tengah halaman tab baru.": "Clock and date in the middle of the new tab page.",
   "24 jam + detik": "24-hour + seconds",
-  "12 jam + detik": "12-hour + seconds"
+  "12 jam + detik": "12-hour + seconds",
+  "Belah Layar": "Split View",
+  "Aktifkan belah layar": "Enable split view",
+  "Dua halaman kiri-kanan dalam satu tab. Klik kanan tab → Belah dengan Tab, atau klik kanan tautan → Buka di Samping. Geser garis tengah untuk mengubah lebar.": "Two pages side by side in one tab. Right-click a tab → Split with Tab, or right-click a link → Open Beside. Drag the middle line to resize.",
+  "Pisahkan Belahan": "Unsplit",
+  "Tukar Kiri-Kanan": "Swap Left and Right",
+  "Tutup Halaman Kiri": "Close Left Page",
+  "Tutup Halaman Kanan": "Close Right Page",
+  "Belah dengan Tab": "Split with Tab",
+  "Buka di Samping": "Open Beside",
+  "Belah layar": "Split view",
+  "Tukar kiri-kanan": "Swap left and right",
+  "Pisahkan belahan jadi dua tab": "Unsplit into two tabs",
+  "Tutup halaman aktif (⌘W)": "Close active page (⌘W)",
+  "Belah dengan Tab Baru": "Split with New Tab",
+  "Belah dengan:": "Split with:",
+  "Belah layar: pilih tab untuk sisi kanan": "Split view: choose a tab for the right side"
 }

@@ -59,7 +59,7 @@ const tabsProxy = new Proxy({}, {
 });
 const rebuildMenu = () => buildAppMenu(tabsProxy);
 // Pemilik sebuah webContents (tab di jendela mana pun).
-const ownerOf = (wc) => allTabs().find((t) => t.tabs.some((x) => x.view.webContents === wc)) || null;
+const ownerOf = (wc) => allTabs().find((t) => t.panes.some((x) => x.view.webContents === wc)) || null;
 
 // ---- Sandbox privat ----
 // Setiap sandbox baru disiapkan sekali: perlindungan privasi, pemblokir iklan (pengaturan situs sementara), unduhan.
@@ -79,7 +79,7 @@ sandboxes.events.on('released', (id, partition) => {
   for (const tabs of allTabs()) tabs.emit();
 });
 
-const sandboxInUse = (id) => allTabs().some((t) => t.tabs.some((x) => x.private && x.sandbox === id));
+const sandboxInUse = (id) => allTabs().some((t) => t.panes.some((x) => x.private && x.sandbox === id));
 const releaseIfUnused = (id) => { if (id && !sandboxInUse(id)) sandboxes.release(id); };
 
 function createWindow({ privateWindow = false, restore = false, empty = false } = {}) {
@@ -143,7 +143,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   win.on('focus', rebuildMenu);
   win.on('close', () => tabs.saveSession());
   win.on('closed', () => {
-    const used = [...new Set(tabs.tabs.filter((x) => x.private).map((x) => x.sandbox))];
+    const used = [...new Set(tabs.panes.filter((x) => x.private).map((x) => x.sandbox))];
     windows.delete(tabs);
     // Sandbox privat yang tidak dipakai jendela lain: hapus datanya.
     used.forEach(releaseIfUnused);
@@ -187,7 +187,7 @@ app.whenReady().then(async () => {
   const openFrom = (wc, url, background) => (ownerOf(wc) || currentTabs())?.create(url, { activate: !background });
   // Pengaturan berubah (dari halaman Pengaturan atau dari tab baru): perbarui semua yang terkait.
   const settingsChanged = () => {
-    for (const tabs of allTabs()) { tabs.syncWorkspaces(); tabs.panel?.update(); }
+    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); }
     rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
     // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
     for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');
@@ -218,7 +218,7 @@ app.whenReady().then(async () => {
     sandboxesOf: (wc) => {
       const owner = ownerOf(wc);
       if (!owner) return [];
-      return [...new Set([...owner.tabs.filter((x) => x.private).map((x) => x.sandbox), owner.windowSandbox?.id].filter(Boolean))];
+      return [...new Set([...owner.panes.filter((x) => x.private).map((x) => x.sandbox), owner.windowSandbox?.id].filter(Boolean))];
     },
     historyContents: () => pageContents('history'),
     openUrl: (url, background, wc) => openFrom(wc, url, background),

@@ -30,6 +30,7 @@ const DEFAULTS = {
   newtabTodo: false,       // daftar tugas di tab baru
   prayerTimes: false,      // jadwal sholat di halaman tab baru
   prayerCity: null,        // null = tebak dari zona waktu
+  splitView: false,        // belah layar (dua halaman dalam satu tab)
   workspaces: false,       // workspace (opsional)
   workspaceList: null,     // [{ id, name, color }]
   defaultZoom: 100,        // zoom bawaan (persen)

@@ -77,6 +77,20 @@ function render() {
   applyTint(state.tint);
   renderWorkspace(state.workspace);
   renderTabs();
+  renderSplit(state.split);
+  renderSplitTools();
+}
+
+// Tombol belah layar di toolbar kanan (hanya kalau fiturnya aktif di Pengaturan).
+function renderSplitTools() {
+  const on = !!state.splitAvailable;
+  const split = !!state.split;
+  $('splitTools').hidden = !on;
+  document.documentElement.classList.toggle('has-split-tools', on);
+  $('splitBtn').hidden = split;
+  for (const id of ['swapBtn', 'unsplitBtn', 'closePaneBtn']) $(id).hidden = !split;
+  // Ikon "tutup halaman aktif": tanda × di sisi halaman yang aktif.
+  $('closePaneBtn').classList.toggle('right', split && state.split.focus === 2);
 }
 
 // Tombol workspace (hanya kalau fitur aktif): titik warna + nama.
@@ -173,6 +187,19 @@ function updateNode(tab, compact) {
   el.title = active ? '' : (tab.title || tab.url || t('Tab Baru'));
   el._title.textContent = tab.title || hostOf(tab.url) || t('Tab Baru');
   setIcon(el, tab);
+  // Tab terbelah: favicon kecil halaman satunya, di samping ikon utama.
+  if (tab.split) {
+    if (!el._icon2) { el._icon2 = document.createElement('span'); el._icon2.className = 'icon2'; el.insertBefore(el._icon2, el._icon.nextSibling); }
+    el._icon2.title = tab.split.title || '';
+    el._icon2.dataset.side = tab.split.side;
+    const key = tab.split.favicon || 'letter:' + (tab.split.title || '•').trim().charAt(0).toUpperCase();
+    if (el._icon2._key !== key) {
+      el._icon2._key = key;
+      if (tab.split.favicon) { const img = document.createElement('img'); img.src = tab.split.favicon; img.onerror = () => img.remove(); el._icon2.replaceChildren(img); }
+      else el._icon2.replaceChildren(key.slice(7));
+    }
+    el.classList.add('split');
+  } else if (el._icon2) { el._icon2.remove(); el._icon2 = null; }
 
   if (active) {
     if (address.parentNode !== el) el.insertBefore(address, el._zoom);
@@ -328,6 +355,10 @@ $('back').onclick = () => api.send('nav:back');
 $('forward').onclick = () => api.send('nav:forward');
 $('reload').onclick = () => api.send(activeTab()?.loading ? 'nav:stop' : 'nav:reload');
 $('new').onclick = () => api.send('tab:new');
+$('splitBtn').onclick = () => { const r = $('splitBtn').getBoundingClientRect(); api.send('ui:split', r.left, r.bottom + 4); };
+$('swapBtn').onclick = () => api.send('ui:splitSwap');
+$('unsplitBtn').onclick = () => api.send('ui:unsplit');
+$('closePaneBtn').onclick = () => api.send('ui:closePane');
 $('workspace').onclick = () => { const r = $('workspace').getBoundingClientRect(); api.send('ui:workspace', r.left, r.bottom + 4); };
 $('downloads').onclick = () => api.send('ui:downloads', $('downloads').getBoundingClientRect().right);
 api.onOpenDownloads(() => $('downloads').click());
@@ -340,6 +371,37 @@ $('menu').onclick = () => {
 };
 
 api.onState((s) => { state = s; render(); });
+
+// ---- Belah layar: pembatas di celah antara dua halaman (toolbar menggambar di belakang halaman) ----
+const divider = document.createElement('div');
+divider.id = 'splitDivider';
+divider.hidden = true;
+divider.append(Object.assign(document.createElement('span'), { className: 'grip' }));
+document.body.append(divider);
+function renderSplit(g) {
+  divider.hidden = !g;
+  if (!g) return;
+  Object.assign(divider.style, { left: `${g.left}px`, top: `${g.y}px`, width: `${g.gap}px`, height: `${g.height}px` });
+  divider.dataset.focus = g.focus === 2 ? 'right' : 'left';
+}
+api.onSplit(renderSplit);
+divider.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  divider.setPointerCapture(e.pointerId);
+  divider.classList.add('dragging');
+  api.send('ui:splitDragStart');
+  // Selama kursor masih di atas toolbar/celah, posisi dikirim dari sini; di atas halaman, Cell membaca event mouse halaman.
+  const move = (ev) => api.send('ui:splitDrag', ev.clientX);
+  const up = () => {
+    divider.classList.remove('dragging');
+    divider.removeEventListener('pointermove', move);
+    divider.removeEventListener('pointerup', up);
+    api.send('ui:splitDragEnd');
+  };
+  divider.addEventListener('pointermove', move);
+  divider.addEventListener('pointerup', up);
+});
 api.onFocusAddress(() => url.focus());
 api.onBlurAddress(() => { if (document.activeElement === url) url.blur(); });
 // ---- Kaca buram: gambar bagian atas halaman sebagai latar buram ----

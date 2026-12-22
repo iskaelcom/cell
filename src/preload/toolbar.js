@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
 const CHANNELS = new Set([
   'tab:new', 'tab:close', 'tab:activate', 'tab:navigate',
   'nav:back', 'nav:forward', 'nav:reload', 'nav:stop',
-  'ui:focusPage', 'ui:menu', 'ui:overflow', 'ui:tabMenu', 'ui:editing', 'ui:shield', 'ui:downloads', 'ui:suggest', 'ui:suggestMove', 'ui:suggestHide', 'ui:bookmark', 'ui:toolbarHover', 'ui:reader', 'ui:zoomReset', 'ui:workspace',
+  'ui:focusPage', 'ui:menu', 'ui:overflow', 'ui:tabMenu', 'ui:editing', 'ui:shield', 'ui:downloads', 'ui:suggest', 'ui:suggestMove', 'ui:suggestHide', 'ui:bookmark', 'ui:toolbarHover', 'ui:reader', 'ui:zoomReset', 'ui:workspace', 'ui:splitDragStart', 'ui:split', 'ui:splitSwap', 'ui:unsplit', 'ui:closePane', 'ui:splitDrag', 'ui:splitDragEnd',
 ]);
 
 contextBridge.exposeInMainWorld('cell', {
@@ -25,4 +25,5 @@ contextBridge.exposeInMainWorld('cell', {
   onInline: (cb) => ipcRenderer.on('suggest:inline', (_e, data) => cb(data)),
   onFill: (cb) => ipcRenderer.on('suggest:fill', (_e, text) => cb(text)),
   onBackdrop: (cb) => ipcRenderer.on('backdrop', (_e, url) => cb(url)),
+  onSplit: (cb) => ipcRenderer.on('split', (_e, g) => cb(g)),
 });

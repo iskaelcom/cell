@@ -30,6 +30,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
 - [x] **18. Jadwal sholat di tab baru** — opsional, dihitung di perangkat (metode Kemenag), kota dipilih di Pengaturan.
 - [x] **19. Sticky note & daftar tugas di tab baru** — opsional, bisa digeser ke mana saja di halaman, disimpan lokal.
+- [x] **20. Belah layar** — opsional, dua halaman kiri-kanan dalam satu tab (tab privat juga bisa).
 
 ## Data
 

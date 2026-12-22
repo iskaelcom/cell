@@ -598,6 +598,7 @@ function renderWorkspaces() {
     return row;
   }));
 }
+$('splitView').onclick = () => call(api.setGeneral('splitView', !isOn($('splitView'))));
 $('workspacesOn').onclick = () => call(api.setGeneral('workspaces', !isOn($('workspacesOn'))));
 $('workspaceForm').onsubmit = (e) => {
   e.preventDefault();
@@ -651,6 +652,7 @@ function render() {
   renderGeneral();
   renderZoom();
   renderWorkspaces();
+  setSwitch($('splitView'), data.splitView);
   renderDoh();
   renderPermissions();
   renderClearOnExit();

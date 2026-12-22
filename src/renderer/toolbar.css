@@ -353,3 +353,22 @@ svg {
 #workspace { width: auto; max-width: 110px; padding: 0 8px 0 7px; display: flex; align-items: center; gap: 6px; font: 500 12px -apple-system, sans-serif; }
 #workspace .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ws); flex: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ws) 25%, transparent); }
 #workspace .ws-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Belah layar ---- */
+#splitDivider { position: fixed; z-index: 5; cursor: col-resize; -webkit-app-region: no-drag; display: grid; place-items: center; background: var(--bar-solid, var(--bar, var(--bar-neutral))); }
+#splitDivider[hidden] { display: none; }
+#splitDivider .grip { width: 2px; height: 36px; border-radius: 1px; background: var(--fg); opacity: .35; transition: opacity .15s; }
+#splitDivider:hover .grip, #splitDivider.dragging .grip { opacity: .9; }
+/* Garis aksen di sisi halaman yang aktif */
+#splitDivider::before { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: #0a84ff; } /* biru tetap: aksen toolbar bisa putih di warna gelap */
+#splitDivider[data-focus="left"]::before { left: 0; }
+#splitDivider[data-focus="right"]::before { right: 0; }
+.tab .icon2 { flex: none; width: 14px; height: 14px; margin-left: -6px; border-radius: 4px; display: grid; place-items: center; font-size: 8px; font-weight: 600; color: var(--muted); background: var(--tab, rgba(127,127,127,.15)); box-shadow: 0 0 0 1.5px var(--bar-solid, var(--bg, #fff)); overflow: hidden; }
+.tab .icon2 img { width: 12px; height: 12px; }
+
+/* Tombol belah layar */
+#splitTools { display: flex; gap: 2px; margin-right: 4px; }
+#splitTools[hidden], #splitTools button[hidden] { display: none; }
+.has-split-tools #bar { grid-template-columns: 98px 1fr auto; }
+.has-ws.has-split-tools #bar { grid-template-columns: auto 1fr auto; }
+#closePaneBtn.right .pane-x { transform: translateX(6px); }

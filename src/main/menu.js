@@ -37,7 +37,7 @@ function buildAppMenu(tabs) {
         { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
         { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', click: () => tabs.reopen() },
         { type: 'separator' },
-        { label: t('Tutup Tab'), accelerator: 'CmdOrCtrl+W', click: () => tabs.close(tabs.activeId) },
+        { label: t('Tutup Tab'), accelerator: 'CmdOrCtrl+W', click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
       ],
     },
     {
@@ -154,6 +154,7 @@ function pageContextMenu(tabs, tab, p) {
   if (p.linkURL) {
     items.push(
       { label: t('Buka Link di Tab Baru'), click: () => tabs.create(p.linkURL, { activate: false, private: tab.private, opener: tab }) },
+      ...(tabs.splitOn() ? [{ label: t('Buka di Samping'), click: () => tabs.openBeside(tab, p.linkURL) }] : []),
       { label: t('Download File dari Link'), click: () => wc.downloadURL(p.linkURL) },
       { label: t('Salin Alamat Link'), click: () => clipboard.writeText(urlCleaner.forCopy(p.linkURL)) },
       { type: 'separator' },

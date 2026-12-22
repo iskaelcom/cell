@@ -67,6 +67,7 @@ function snapshot() {
       status: adblock.statusOf(),
     },
     workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
+    splitView: settings.get('splitView') === true,
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
     clearOnExit: { choices: exitCleaner.choices(), keep: exitCleaner.keepList() },
@@ -86,7 +87,9 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
   const handle = (channel, fn) => ipcMain.handle(channel, async (e, ...args) => {
     if (!isSettings(e.sender)) throw new Error('ditolak');
     await fn(...args);
-    onChanged();
+    // cs:get hanya membaca: jangan picu "pengaturan berubah" (itu mengirim cs:refresh ke halaman ini,
+    // yang memanggil cs:get lagi → putaran tanpa henti, menu macOS berkedip).
+    if (channel !== 'cs:get') onChanged();
     return snapshot();
   });
 
@@ -109,6 +112,7 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'newtabTodo') settings.set('newtabTodo', !!value);
     if (key === 'prayerTimes') settings.set('prayerTimes', !!value);
     if (key === 'prayerCity') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);
+    if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
     if (key === 'swipeNavigation') settings.set('swipeNavigation', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);

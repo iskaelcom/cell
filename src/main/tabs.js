@@ -6,6 +6,7 @@ const settings = require('./settings');
 const adblock = require('./adblock');
 const privacy = require('./privacy');
 const workspaces = require('./workspaces');
+const { splitMethods, splitEnabled } = require('./split');
 const sandboxes = require('./sandboxes');
 const reader = require('./reader');
 const zoom = require('./zoom');
@@ -62,7 +63,7 @@ class TabManager {
     win.on('focus', () => setImmediate(() => {
       if (!this.editingAddress && !isBlank(this.active?.url)) this.active.view.webContents.focus();
     }));
-    this.scope.listen(nativeTheme, 'updated', () => this.tabs.forEach((t) => t.view.setBackgroundColor(pageBackground())));
+    this.scope.listen(nativeTheme, 'updated', () => this.panes.forEach((t) => t.view.setBackgroundColor(pageBackground())));
     this.panel = null; // popup perisai, dipasang dari index.js
 
     // Statistik pemblokir berubah: perbarui angka di perisai dan isi popup (dibatasi 4x per detik).
@@ -261,7 +262,7 @@ class TabManager {
 
   // Klik situs di halaman tab baru: buka di tab itu sendiri (atau tab baru di latar belakang).
   openFromNewTab(webContents, url, background) {
-    const tab = this.tabs.find((t) => t.view.webContents === webContents);
+    const tab = this.panes.find((t) => t.view.webContents === webContents);
     if (tab && url === 'cell://settings#general') { this.openSettings('general'); return; } // tautan "pilih kota" jadwal sholat
     if (!tab || !/^https?:\/\//i.test(url)) return;
     if (background) { this.create(url, { activate: false }); return; }
@@ -324,16 +325,16 @@ class TabManager {
   }
 
   isPage(webContents, name) {
-    return this.tabs.some((t) => t.internal === name && t.view.webContents === webContents);
+    return this.panes.some((t) => t.internal === name && t.view.webContents === webContents);
   }
 
   pageContents(name) {
-    return this.tabs.filter((t) => t.internal === name).map((t) => t.view.webContents);
+    return this.panes.filter((t) => t.internal === name).map((t) => t.view.webContents);
   }
 
   // Setelah bahasa diganti: muat ulang halaman internal dan perbarui judulnya.
   relabel() {
-    for (const tab of this.tabs) {
+    for (const tab of this.panes) {
       if (!tab.internal) continue;
       tab.title = t(PAGES[tab.internal].title);
       tab.view.webContents.reload();
@@ -344,12 +345,29 @@ class TabManager {
   isSettings(webContents) { return this.isPage(webContents, 'settings'); }
   settingsContents() { return this.pageContents('settings'); }
 
-  get active() {
+  // Tab di deretan atas yang sedang dibuka.
+  get activeStrip() {
     return this.tabs.find((t) => t.id === this.activeId);
   }
 
+  // Halaman yang aktif: tab itu sendiri, atau halaman yang terakhir diklik kalau tabnya terbelah (split.js).
+  get active() {
+    const strip = this.activeStrip;
+    return strip?.pane2 && strip.focus === 2 ? strip.pane2 : strip;
+  }
+
+  // Semua halaman di jendela ini, termasuk halaman kanan dari tab terbelah.
+  get panes() {
+    return this.tabs.flatMap((t) => (t.pane2 ? [t, t.pane2] : [t]));
+  }
+
+  stripOf(tab) {
+    return this.tabs.find((t) => t === tab || t.pane2 === tab) || null;
+  }
+
   // opener: tab asal (link/popup dari tab privat ikut sandbox tab asalnya).
-  create(url, { activate = true, index, private: isPrivate = this.privateWindow, opener = null, sleep = null } = {}) {
+  // detached: halaman untuk belahan kanan (split.js), tidak masuk deretan tab.
+  create(url, { activate = true, index, private: isPrivate = this.privateWindow, opener = null, sleep = null, detached = false } = {}) {
     // Tab baru tanpa alamat: halaman tab baru Cell kalau dipilih di Pengaturan (bukan untuk tab privat).
     if (!url && !isPrivate && settings.get('newTabPage') === 'speed') url = 'cell://newtab';
     const internal = pageOf(url);
@@ -370,11 +388,12 @@ class TabManager {
 
     // Tab privat yang sandbox-nya sudah ada di jendela ini: taruh tepat setelah anggota terakhir grupnya,
     // supaya grup warna tetap berkumpul. Selain itu: tab baru di ujung kanan.
-    if (index === undefined && sandbox) {
+    if (index === undefined && sandbox && !detached) {
       const last = this.tabs.map((x) => x.sandbox).lastIndexOf(sandbox);
       if (last !== -1) index = last + 1;
     }
-    if (index === undefined) this.tabs.push(tab);
+    if (detached) { /* disimpan oleh pemanggil sebagai strip.pane2 */ }
+    else if (index === undefined) this.tabs.push(tab);
     else this.tabs.splice(index, 0, tab);
     this.wire(tab);
 
@@ -386,7 +405,7 @@ class TabManager {
       // Halaman tab baru mengambil fokus saat selesai dimuat: kembalikan ke kolom alamat supaya bisa langsung mengetik.
       if (internal === 'newtab') {
         view.webContents.once('did-finish-load', () => {
-          if (tab.id === this.activeId && !this.win.isDestroyed()) this.focusAddress();
+          if (this.active === tab && !this.win.isDestroyed()) this.focusAddress();
         });
       }
     } else if (url && sleep) {
@@ -397,19 +416,28 @@ class TabManager {
     } else if (url) {
       view.webContents.loadURL(url).catch(() => {});
     }
-    if (activate) this.activate(tab.id);
-    else this.emit();
+    if (activate && !detached) this.activate(tab.id);
+    else if (!detached) this.emit();
     return tab;
   }
 
   wire(tab) {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
+    // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
+    wc.on('focus', () => this.paneFocused(tab));
+    wc.on('before-mouse-event', (e, m) => {
+      if (!this.splitDragging) return;
+      e.preventDefault();
+      const x = m.x + (tab.view.getBounds().x || 0);
+      if (m.type === 'mouseMove') this.splitDragTo(x);
+      else if (m.type === 'mouseUp') this.endSplitDrag();
+    });
 
     wc.on('page-title-updated', (_e, title) => {
       tab.title = title;
       if (!tab.internal) history.update(tab.url, { title }, { private: tab.private, sandbox: tab.sandbox });
-      if (tab.id === this.activeId) this.setWindowTitle(title);
+      if (this.active === tab) this.setWindowTitle(title);
       this.emit();
     });
     wc.on('did-navigate', (_e, url) => {
@@ -445,7 +473,7 @@ class TabManager {
       tab.loading = false;
       tab.title ||= wc.getTitle();
       this.emit();
-      if (tab.id === this.activeId) this.backdropSoon();
+      if (this.activeStrip === tab) this.backdropSoon();
       // Halaman berupa artikel? Tampilkan tombol mode baca.
       if (!tab.internal && !tab.reader && /^https?:/.test(wc.getURL())) {
         reader.isReaderable(wc).then((ok) => { if (ok !== tab.readerable) { tab.readerable = ok; this.emit(); } });
@@ -507,6 +535,8 @@ class TabManager {
 
   // Simpan tab biasa (bukan privat) yang sedang tampil sebagai tab tidur workspace `id`, lalu tutup view-nya.
   stashCurrent() {
+    // Tab terbelah disimpan sebagai dua tab biasa.
+    for (const strip of [...this.tabs]) if (strip.pane2) this.unsplit(strip.id);
     const own = this.tabs.filter((t) => !t.private);
     const keep = own.filter((t) => !isBlank(t.url) && !t.url.startsWith('data:'));
     const prev = this.stash[this.workspace]?.tabs || [];
@@ -591,21 +621,21 @@ class TabManager {
   activate(id) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
-    const prev = this.active;
+    const prev = this.activeStrip;
     this.panel?.hide();
     this.downloadsPanel?.hide();
     this.suggest?.hide();
     this.find?.close();
-    if (prev && prev !== tab) this.win.contentView.removeChildView(prev.view);
+    if (prev && prev !== tab) this.viewsOf(prev).forEach((v) => this.win.contentView.removeChildView(v));
     this.activeId = id;
     if (tab.sleeping) { tab.sleeping = false; tab.view.webContents.loadURL(tab.url).catch(() => {}); }
-    this.win.contentView.addChildView(tab.view);
+    this.viewsOf(tab).forEach((v) => this.win.contentView.addChildView(v));
     this.bar?.raise(); // bilah markah tetap di atas halaman
     this.layout();
     this.backdropSoon();
-    this.setWindowTitle(tab.title);
+    this.setWindowTitle(this.active.title);
     this.emit(); // kirim state dulu, supaya kolom URL sudah pindah ke tab ini sebelum diberi fokus
-    if (isBlank(tab.url)) this.focusAddress();
+    if (isBlank(this.active.url)) this.focusAddress();
     else this.focusPage();
     this.saveSoon();
   }
@@ -619,10 +649,18 @@ class TabManager {
     // Tab privat ditutup: hapus data privat kalau tidak ada lagi tab privat di jendela mana pun.
     if (tab.private) this.onPrivateClosed?.(tab.sandbox);
     if (id === this.activeId) {
-      this.win.contentView.removeChildView(tab.view);
+      this.viewsOf(tab).forEach((v) => this.win.contentView.removeChildView(v));
       this.activeId = null;
     }
     tab.view.webContents.close();
+    // Tab terbelah ditutup: halaman kanannya ikut ditutup.
+    if (tab.pane2) {
+      const pane = tab.pane2;
+      tab.pane2 = null;
+      if (!quiet && !isBlank(pane.url) && !pane.private) this.closedUrls.push(pane.url);
+      if (pane.private) this.onPrivateClosed?.(pane.sandbox);
+      pane.view.webContents.close();
+    }
 
     if (!this.tabs.length) {
       if (this.privateWindow) { setImmediate(() => !this.win.isDestroyed() && this.win.close()); return; }
@@ -661,6 +699,12 @@ class TabManager {
     const tab = this.active;
     if (!url || !tab) return;
     if (isInternal(url)) { this.openPage(pageOf(url) || 'settings', url.split('#')[1]); return; }
+    if (tab.internal && this.stripOf(tab)?.pane2) {
+      // Halaman Cell di tab terbelah: ganti halaman itu saja, belahan tetap.
+      this.replacePane(tab, this.create(url, { activate: false, detached: true, private: tab.private }));
+      this.focusPage();
+      return;
+    }
     if (tab.internal) {
       // Mengetik alamat di halaman Cell (Pengaturan, tab baru, …): buka di tab biasa di posisi yang sama.
       const i = this.tabs.indexOf(tab);
@@ -693,8 +737,9 @@ class TabManager {
   }
 
   layout() {
-    const tab = this.active;
+    const tab = this.activeStrip;
     if (!tab) return;
+    if (tab.pane2) { this.layoutSplit(tab); return; }
     const { width, height } = this.win.getContentBounds();
     const y = tab.fullscreen ? 0 : this.toolbarHeight();
     tab.view.setBounds({ x: 0, y, width, height: height - y });
@@ -722,10 +767,21 @@ class TabManager {
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
       shield: adblock.shieldState(this.active?.url, this.active?.view.webContents.id, this.active?.private ? this.active.view.webContents.session : null),
-      tabs: this.tabs.map(({ id, title, url, favicon, loading, private: p, sandbox, ...rest }) => {
+      tabs: this.tabs.map((strip) => {
+        // Tab terbelah: tampilkan halaman yang aktif di dalamnya, plus favicon halaman satunya.
+        const shown = strip.pane2 && strip.focus === 2 ? strip.pane2 : strip;
+        const other = strip.pane2 ? (shown === strip ? strip.pane2 : strip) : null;
+        const { title, url, favicon, loading, private: p, sandbox } = shown;
         const sb = p ? sandboxes.info(sandbox) : null;
-        return { id, title, url, favicon, loading, private: !!p, sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null, readerable: !!rest.readerable, reader: !!rest.reader };
+        return {
+          id: strip.id, title, url, favicon, loading: loading || !!other?.loading, private: !!p,
+          sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null,
+          readerable: !!shown.readerable, reader: !!shown.reader,
+          split: other ? { favicon: other.favicon, title: other.title || other.url, side: shown === strip ? 'left' : 'right' } : null,
+        };
       }),
+      split: this.splitGeometry(),
+      splitAvailable: this.splitOn(),
       private: !!this.active?.private,
       workspace: this.workspacesOn() ? (({ id, name, color }) => ({ id, name, color }))(workspaces.get(this.workspace)) : null,
     });
@@ -744,6 +800,9 @@ class TabManager {
     settings.write('session.json', {
       urls: open.map((t) => t.url),
       active: Math.max(0, open.findIndex((t) => t.id === this.activeId)),
+      // Belah layar: { posisi tab: { url halaman kanan, rasio } }
+      splits: Object.fromEntries(open.map((t, i) => [i, t.pane2]).filter(([, p]) => p && !p.private && !isBlank(p.url) && !p.url.startsWith('data:'))
+        .map(([i, p]) => [i, { url: p.url, ratio: open[i].ratio || 0.5 }])),
       workspace: this.workspace,
       stash: this.stash,
     });
@@ -765,6 +824,16 @@ class TabManager {
     }
     if (session?.urls?.length) {
       session.urls.forEach((url) => this.create(url, { activate: false }));
+      if (splitEnabled() && session.splits) {
+        const created = this.tabs.slice(-session.urls.length);
+        for (const [i, sp] of Object.entries(session.splits)) {
+          const strip = created[i];
+          if (!strip || !sp?.url) continue;
+          strip.ratio = Math.min(0.85, Math.max(0.15, Number(sp.ratio) || 0.5));
+          this.attachPane(strip, this.create(String(sp.url), { activate: false, detached: true, private: false }));
+          strip.focus = 1;
+        }
+      }
       this.activate((this.tabs[session.active] || this.tabs[0]).id);
     } else {
       this.create();
@@ -794,31 +863,52 @@ class TabManager {
     on('ui:reader', () => this.toggleReader());
     on('ui:zoomReset', () => this.zoomActive(0));
     on('ui:workspace', (x, y) => this.workspaceMenu(x, y));
+    // Pembatas belah layar digeser (dari celah pembatas di toolbar).
+    on('ui:splitDragStart', () => this.startSplitDrag());
+    // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
+    on('ui:split', (x, y) => {
+      const strip = this.activeStrip;
+      if (!strip || strip.pane2 || !this.splitOn()) return;
+      const others = this.tabs.filter((o) => o !== strip && !o.pane2);
+      popupAt(Menu.buildFromTemplate([
+        { label: t('Belah dengan Tab Baru'), click: () => this.splitNew() },
+        ...(others.length ? [
+          { type: 'separator' },
+          { label: t('Belah dengan:'), enabled: false },
+          ...others.map((o) => ({ label: o.title || o.url || t('Tab Baru'), click: () => this.splitWith(strip.id, o.id) })),
+        ] : []),
+      ]), x, y);
+    });
+    on('ui:splitSwap', () => this.activeStrip && this.swapPanes(this.activeStrip.id));
+    on('ui:unsplit', () => this.activeStrip && this.unsplit(this.activeStrip.id));
+    on('ui:closePane', () => this.closeActive());
+    on('ui:splitDrag', (x) => this.splitDragTo(Number(x)));
+    on('ui:splitDragEnd', () => this.endSplitDrag());
     // Kontrol di halaman mode baca (lewat preload tab): simpan pengaturan / keluar.
     this.scope.ipc('page:reader', (e, detail) => {
-      const tab = this.tabs.find((x) => x.view.webContents === e.sender);
+      const tab = this.panes.find((x) => x.view.webContents === e.sender);
       if (!tab?.reader || !detail || typeof detail !== 'object') return;
       if (detail.exit) this.toggleReader(tab);
       else if (detail.prefs) reader.setPrefs({ size: detail.prefs.size, font: detail.prefs.font, theme: detail.prefs.theme });
     });
     // Warna atas halaman dari preload tab web (saat dimuat & saat di-scroll).
     this.scope.ipc('page:topColor', (e, color) => {
-      const tab = this.tabs.find((x) => x.view.webContents === e.sender);
+      const tab = this.panes.find((x) => x.view.webContents === e.sender);
       if (!tab || tab.internal || typeof color !== 'string' || color.length > 64) return;
       if (tab.pageColor === color) return;
       tab.pageColor = color;
-      if (tab.id === this.activeId && !tab.themeColor) this.emitSoon();
+      if (this.active === tab && !tab.themeColor) this.emitSoon();
     });
     // Perbaikan iklan YouTube: aktif kalau tingkat pemblokir di situs ini Sedang ke atas.
     this.scope.ipc('page:ytAdFix', (e, url) => {
-      const tab = this.tabs.find((x) => x.view.webContents === e.sender);
+      const tab = this.panes.find((x) => x.view.webContents === e.sender);
       if (!tab) return; // bukan tab jendela ini (jendela lain yang menjawab)
       const level = adblock.levelFor(String(url), tab.private ? e.sender.session : null);
       e.returnValue = !['off', 'soft'].includes(level);
     });
     // Gestur geser dari preload tab: 'enabled' (sinkron) atau 'back' / 'forward'.
     this.scope.ipc('page:swipe', (e, action) => {
-      const tab = this.tabs.find((x) => x.view.webContents === e.sender);
+      const tab = this.panes.find((x) => x.view.webContents === e.sender);
       if (!tab) return; // tab jendela lain yang menjawab
       if (action === 'enabled') { e.returnValue = settings.get('swipeNavigation') !== false; return; }
       const history = e.sender.navigationHistory;
@@ -826,7 +916,7 @@ class TabManager {
       if (action === 'forward' && history.canGoForward()) history.goForward();
     });
     this.scope.ipc('page:pipButton', (e) => {
-      if (!this.tabs.some((x) => x.view.webContents === e.sender)) return; // tab jendela lain yang menjawab
+      if (!this.panes.some((x) => x.view.webContents === e.sender)) return; // tab jendela lain yang menjawab
       e.returnValue = settings.get('pipButton') !== false;
     });
     this.scope.ipc('page:scrolled', (e) => {
@@ -847,6 +937,7 @@ class TabManager {
         { type: 'separator' },
         { label: t('Muat Ulang'), click: () => this.tabs[i]?.view.webContents.reload() },
         { label: t('Buka Kembali Tab Tertutup'), enabled: this.closedUrls.length > 0, click: () => this.reopen() },
+        ...this.splitMenuItems(id),
         ...(this.workspacesOn() && !this.tabs[i].private ? [
           { type: 'separator' },
           { label: t('Pindahkan ke Workspace'), submenu: workspaces.list().filter((w) => w.id !== this.workspace).map((w) => ({ label: w.name, click: () => this.moveTabToWorkspace(id, w.id) })).concat(workspaces.list().length > 1 ? [] : [{ label: t('Belum ada workspace lain'), enabled: false }]) },
@@ -861,5 +952,7 @@ class TabManager {
     }))), x, y));
   }
 }
+
+Object.assign(TabManager.prototype, splitMethods);
 
 module.exports = { TabManager, TOOLBAR_HEIGHT };
