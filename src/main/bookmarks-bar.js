@@ -1,5 +1,5 @@
 // Lapisan bilah markah, selalu di atas halaman web (di bawah popup).
-const { WebContentsView } = require('electron');
+const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 
@@ -7,25 +7,20 @@ const TOOLBAR_HEIGHT = 40;
 const HEIGHT = 30;
 
 class BookmarksBar {
+  get view() { return this.lv.view; }
+
   constructor(win, handlers) {
     this.win = win;
     this.scope = windowScope(win);
     this.shown = false;
-    this.view = new WebContentsView({
-      webPreferences: {
-        preload: path.join(__dirname, '../preload/bmbar.js'),
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
-      },
+    // Lapisan dibuat saat pertama dipakai dan dilepas setelah lama tersembunyi (lihat lazy-view.js).
+    this.lv = lazyView(this.scope, {
+      preload: 'bmbar.js', file: 'bmbar.html',
+      onLoad: () => this.send(),
     });
-    this.view.setBackgroundColor('#00000000');
-    this.scope.own(this.view);
-    this.view.webContents.loadFile(path.join(__dirname, '../renderer/bmbar.html'));
-    this.view.webContents.on('did-finish-load', () => this.send());
 
     const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
-      if (e.sender === this.view.webContents) fn(...args);
+      if (this.lv.is(e.sender)) fn(...args);
     });
     on('bb:open', (url, newTab) => handlers.open(String(url), newTab));
     on('bb:menu', (id, x, y) => handlers.menu(String(id), x, y + TOOLBAR_HEIGHT));
@@ -38,13 +33,13 @@ class BookmarksBar {
   update({ visible, floating, list, tint }) {
     this.state = { floating, list, tint, shownAt: this.state?.shownAt || 0 };
     if (visible && !this.shown) { this.shown = true; this.state.shownAt = Date.now(); this.raise(); }
-    if (!visible && this.shown) { this.shown = false; this.win.contentView.removeChildView(this.view); }
+    if (!visible && this.shown) { this.shown = false; this.win.contentView.removeChildView(this.view); this.lv.release(() => !this.shown); }
     this.layout();
     this.send();
   }
 
   send() {
-    if (this.state) this.view.webContents.send('bb:state', this.state);
+    if (this.state) this.lv.send('bb:state', this.state);
   }
 
   // Pastikan bilah di atas tab (dipanggil setelah tab diganti).

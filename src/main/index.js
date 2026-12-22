@@ -160,9 +160,9 @@ i18n.events.on('changed', () => {
   for (const tabs of allTabs()) {
     if (tabs.win.isDestroyed()) continue;
     tabs.win.webContents.reload();
-    for (const p of [tabs.panel, tabs.downloadsPanel, tabs.suggest]) { p?.hide(); p?.view.webContents.reload(); }
-    tabs.find?.close(); tabs.find?.view.webContents.reload();
-    tabs.bar?.view.webContents.reload();
+    for (const p of [tabs.panel, tabs.downloadsPanel, tabs.suggest]) { p?.hide(); p?.lv.reload(); }
+    tabs.find?.close(); tabs.find?.lv.reload();
+    tabs.bar?.lv.reload();
     tabs.relabel();
   }
 });
@@ -221,7 +221,7 @@ app.whenReady().then(async () => {
       const c = theme.color();
       if (c !== lastTheme) {
         lastTheme = c;
-        theme.broadcast(allTabs().flatMap((tabs) => [tabs.panel, tabs.downloadsPanel, tabs.suggest, tabs.find].map((p) => p?.view.webContents))
+        theme.broadcast(allTabs().flatMap((tabs) => [tabs.panel, tabs.downloadsPanel, tabs.suggest, tabs.find].map((p) => p?.lv.webContents()))
           .concat(...['settings', 'history', 'bookmarks', 'newtab'].map(pageContents)));
       }
     },

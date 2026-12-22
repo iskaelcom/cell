@@ -1,5 +1,5 @@
 // Popup perisai: panel kecil di bawah tombol perisai, di atas halaman web.
-const { WebContentsView } = require('electron');
+const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 const adblock = require('./adblock');
@@ -8,6 +8,8 @@ const WIDTH = 320;
 const TOOLBAR_HEIGHT = 40;
 
 class ShieldPanel {
+  get view() { return this.lv.view; }
+
   constructor(win, tabs, { openSettings, pickElement }) {
     this.win = win;
     this.scope = windowScope(win);
@@ -16,28 +18,23 @@ class ShieldPanel {
     this.height = 300;
     this.right = 0;
     this.hiddenAt = 0;
-    this.view = new WebContentsView({
-      webPreferences: {
-        preload: path.join(__dirname, '../preload/panel.js'),
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
+    // Lapisan dibuat saat pertama dipakai dan dilepas setelah lama tersembunyi (lihat lazy-view.js).
+    this.lv = lazyView(this.scope, {
+      preload: 'panel.js', file: 'shield.html', radius: 12,
+      setup: (view) => {
+        // Tutup saat pengguna mengklik di luar panel. Kecuali sesaat setelah aksi dari panel
+        // (ganti tingkat / saklar situs): reload halaman sempat mencuri fokus dan menutup panel.
+        view.webContents.on('blur', () => {
+          if (Date.now() < this.keepOpenUntil) setTimeout(() => this.visible && view.webContents.focus(), 0);
+          else this.hide();
+        });
       },
+      onLoad: () => this.update(),
     });
-    this.view.setBackgroundColor('#00000000');
-    this.view.setBorderRadius?.(12);
-    this.scope.own(this.view);
-    this.view.webContents.loadFile(path.join(__dirname, '../renderer/shield.html'));
-    // Tutup saat pengguna mengklik di luar panel. Kecuali sesaat setelah aksi dari panel
-    // (ganti tingkat / saklar situs): reload halaman sempat mencuri fokus dan menutup panel.
     this.keepOpenUntil = 0;
-    this.view.webContents.on('blur', () => {
-      if (Date.now() < this.keepOpenUntil) setTimeout(() => this.visible && this.view.webContents.focus(), 0);
-      else this.hide();
-    });
 
     const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
-      if (e.sender === this.view.webContents) fn(...args);
+      if (this.lv.is(e.sender)) fn(...args);
     });
     on('panel:resize', (h) => { this.height = Math.max(120, Math.ceil(h)); this.layout(); });
     on('panel:close', () => this.hide());
@@ -91,6 +88,7 @@ class ShieldPanel {
     this.visible = false;
     this.hiddenAt = Date.now();
     this.win.contentView.removeChildView(this.view);
+    this.lv.release(() => !this.visible);
   }
 
   layout() {
@@ -105,7 +103,7 @@ class ShieldPanel {
     if (!this.visible) return;
     const tab = this.tabs.active;
     const id = tab?.view.webContents.id;
-    this.view.webContents.send('panel:state', {
+    this.lv.send('panel:state', {
       ...adblock.shieldState(tab?.url, id, tab?.private ? tab.view.webContents.session : null),
       host: (() => { try { return new URL(tab.url).hostname; } catch { return null; } })(),
       stats: adblock.statsFor(id),

@@ -1,5 +1,5 @@
 // Bar "Cari di halaman" (⌘F): mengambang di kanan atas, tepat di bawah toolbar.
-const { WebContentsView } = require('electron');
+const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 
@@ -7,27 +7,21 @@ const WIDTH = 360;
 const HEIGHT = 44;
 
 class FindBar {
+  get view() { return this.lv.view; }
+
   constructor(win, tabs) {
     this.win = win;
     this.scope = windowScope(win);
     this.tabs = tabs;
     this.visible = false;
     this.text = '';
-    this.view = new WebContentsView({
-      webPreferences: {
-        preload: path.join(__dirname, '../preload/find.js'),
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
-      },
+    // Lapisan dibuat saat pertama dipakai dan dilepas setelah lama tersembunyi (lihat lazy-view.js).
+    this.lv = lazyView(this.scope, {
+      preload: 'find.js', file: 'find.html', radius: 10,
     });
-    this.view.setBackgroundColor('#00000000');
-    this.view.setBorderRadius?.(10);
-    this.scope.own(this.view);
-    this.view.webContents.loadFile(path.join(__dirname, '../renderer/find.html'));
 
     const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
-      if (e.sender === this.view.webContents) fn(...args);
+      if (this.lv.is(e.sender)) fn(...args);
     });
     on('find:query', (text) => this.find(String(text), { newSearch: true }));
     on('find:next', (back) => this.find(this.text, { forward: !back }));
@@ -48,13 +42,14 @@ class FindBar {
     }
     this.layout();
     this.view.webContents.focus();
-    this.view.webContents.send('find:open', this.text);
+    this.lv.send('find:open', this.text);
   }
 
   close() {
     if (!this.visible) return;
     this.visible = false;
     this.win.contentView.removeChildView(this.view);
+    this.lv.release(() => !this.visible);
     const page = this.page();
     page?.stopFindInPage('keepSelection');
     page?.focus();
@@ -72,7 +67,7 @@ class FindBar {
     this.text = text;
     if (!text) {
       page.stopFindInPage('clearSelection');
-      this.view.webContents.send('find:result', { matches: 0, active: 0, empty: true });
+      this.lv.send('find:result', { matches: 0, active: 0, empty: true });
       return;
     }
     page.findInPage(text, { forward, findNext: newSearch });
@@ -81,7 +76,7 @@ class FindBar {
   // Dipanggil dari event 'found-in-page' tab.
   result(webContents, r) {
     if (!this.visible || webContents !== this.page() || !r.finalUpdate) return;
-    this.view.webContents.send('find:result', { matches: r.matches, active: r.activeMatchOrdinal });
+    this.lv.send('find:result', { matches: r.matches, active: r.activeMatchOrdinal });
   }
 
   layout() {

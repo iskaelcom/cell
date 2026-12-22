@@ -1,5 +1,5 @@
 // Popup riwayat download: muncul di bawah ikon download di toolbar.
-const { WebContentsView } = require('electron');
+const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 const downloads = require('./downloads');
@@ -8,6 +8,8 @@ const WIDTH = 360;
 const TOOLBAR_HEIGHT = 40;
 
 class DownloadsPanel {
+  get view() { return this.lv.view; }
+
   constructor(win) {
     this.win = win;
     this.scope = windowScope(win);
@@ -16,26 +18,21 @@ class DownloadsPanel {
     this.right = 0;
     this.hiddenAt = 0;
     this.keepOpenUntil = 0;
-    this.view = new WebContentsView({
-      webPreferences: {
-        preload: path.join(__dirname, '../preload/downloads.js'),
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
+    // Lapisan dibuat saat pertama dipakai dan dilepas setelah lama tersembunyi (lihat lazy-view.js).
+    this.lv = lazyView(this.scope, {
+      preload: 'downloads.js', file: 'downloads.html', radius: 12,
+      setup: (view) => {
+        // Tutup saat klik di luar, kecuali sesaat setelah aksi di panel (membuka file/Finder mencuri fokus).
+        view.webContents.on('blur', () => {
+          if (Date.now() < this.keepOpenUntil) return;
+          this.hide();
+        });
       },
-    });
-    this.view.setBackgroundColor('#00000000');
-    this.view.setBorderRadius?.(12);
-    this.scope.own(this.view);
-    this.view.webContents.loadFile(path.join(__dirname, '../renderer/downloads.html'));
-    // Tutup saat klik di luar, kecuali sesaat setelah aksi di panel (membuka file/Finder mencuri fokus).
-    this.view.webContents.on('blur', () => {
-      if (Date.now() < this.keepOpenUntil) return;
-      this.hide();
+      onLoad: () => this.update(),
     });
 
     const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
-      if (e.sender === this.view.webContents) fn(...args);
+      if (this.lv.is(e.sender)) fn(...args);
     });
     const action = (fn) => (...args) => { this.keepOpenUntil = Date.now() + 1500; fn(...args); };
     on('dlp:resize', (h) => { this.height = Math.max(100, Math.ceil(h)); this.layout(); });
@@ -69,6 +66,7 @@ class DownloadsPanel {
     this.visible = false;
     this.hiddenAt = Date.now();
     this.win.contentView.removeChildView(this.view);
+    this.lv.release(() => !this.visible);
   }
 
   layout() {
@@ -80,7 +78,7 @@ class DownloadsPanel {
   }
 
   update() {
-    if (this.visible) this.view.webContents.send('dlp:list', downloads.list());
+    if (this.visible) this.lv.send('dlp:list', downloads.list());
   }
 }
 

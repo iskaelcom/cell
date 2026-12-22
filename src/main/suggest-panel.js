@@ -1,6 +1,6 @@
 // Dropdown saran di bawah address bar (dari riwayat + baris pencarian).
 // Fokus tetap di address bar; panel ini hanya menampilkan dan menerima klik.
-const { WebContentsView } = require('electron');
+const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 const settings = require('./settings');
@@ -17,6 +17,8 @@ const looksLikeUrl = (text) => {
 };
 
 class SuggestPanel {
+  get view() { return this.lv.view; }
+
   constructor(win, { navigate }) {
     this.win = win;
     this.scope = windowScope(win);
@@ -27,21 +29,14 @@ class SuggestPanel {
     this.anchor = { left: 0, width: MIN_WIDTH };
     this.height = 0;
     this.hideTimer = null;
-    this.view = new WebContentsView({
-      webPreferences: {
-        preload: path.join(__dirname, '../preload/suggest.js'),
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
-      },
+    // Lapisan dibuat saat pertama dipakai dan dilepas setelah lama tersembunyi (lihat lazy-view.js).
+    this.lv = lazyView(this.scope, {
+      preload: 'suggest.js', file: 'suggest.html', radius: 12,
+      onLoad: () => this.send(),
     });
-    this.view.setBackgroundColor('#00000000');
-    this.view.setBorderRadius?.(12);
-    this.scope.own(this.view);
-    this.view.webContents.loadFile(path.join(__dirname, '../renderer/suggest.html'));
 
     const on = (channel, fn, sender) => this.scope.ipc(channel, (e, ...args) => {
-      if (e.sender === (sender === 'panel' ? this.view.webContents : this.win.webContents)) fn(...args);
+      if (sender === 'panel' ? this.lv.is(e.sender) : e.sender === this.win.webContents) fn(...args);
     });
     // Dari toolbar
     on('ui:suggest', (text, deleting, anchor) => this.query(String(text), !!deleting, anchor));
@@ -139,10 +134,11 @@ class SuggestPanel {
     if (!this.visible) return;
     this.visible = false;
     this.win.contentView.removeChildView(this.view);
+    this.lv.release(() => !this.visible);
   }
 
   send() {
-    this.view.webContents.send('sg:items', { items: this.items, selected: this.selected });
+    this.lv.send('sg:items', { items: this.items, selected: this.selected });
   }
 
   layout() {

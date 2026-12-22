@@ -98,7 +98,7 @@ class TabManager {
     }
     if (tab !== this.active || this.win.isDestroyed()) return;
     this.win.webContents.send('backdrop', url);
-    this.bar?.view.webContents.send('backdrop', url);
+    this.bar?.lv.send('backdrop', url);
   }
 
   // Kirim state paling banyak ±8x per detik (dipakai saat warna berubah selama scroll).
