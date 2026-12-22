@@ -10,6 +10,7 @@ const permissions = require('./permissions');
 const exitCleaner = require('./exit-cleaner');
 const zoom = require('./zoom');
 const workspaces = require('./workspaces');
+const prayerCities = require('./prayer-cities');
 const { site } = require('./site');
 const i18n = require('./i18n');
 
@@ -31,6 +32,12 @@ function snapshot() {
       tintToolbar: settings.get('tintToolbar') !== false,
       pipButton: settings.get('pipButton') !== false,
       swipeNavigation: settings.get('swipeNavigation') !== false,
+      prayer: {
+        enabled: !!settings.get('prayerTimes'),
+        city: prayerCities.CITIES.some((c) => c.name === settings.get('prayerCity')) ? settings.get('prayerCity') : null,
+        auto: prayerCities.resolve(null).name,
+        cities: prayerCities.CITIES.map((c) => c.name),
+      },
       toolbarColor: settings.get('toolbarColor') || null,
       themeUi: settings.get('themeUi') !== false,
       toolbarColors: Object.entries(settings.TOOLBAR_COLORS).map(([id, c]) => ({ id, name: i18n.t(c.name), color: c.color })),
@@ -88,6 +95,8 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
     if (key === 'pipButton') settings.set('pipButton', !!value);
+    if (key === 'prayerTimes') settings.set('prayerTimes', !!value);
+    if (key === 'prayerCity') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);
     if (key === 'workspaces') settings.set('workspaces', !!value);
     if (key === 'swipeNavigation') settings.set('swipeNavigation', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);

@@ -54,5 +54,18 @@ main { min-height: 100%; display: flex; flex-direction: column; align-items: cen
 .tile:hover .hide { display: grid; }
 .hide:hover { color: var(--fg); }
 #empty { margin-top: 44px; color: var(--muted); }
-#empty[hidden] { display: none; }
+#prayer[hidden], #empty[hidden] { display: none; }
 @media (max-width: 560px) { #sites { grid-template-columns: repeat(2, 104px); } }
+
+/* Jadwal sholat di bawah tanggal */
+#prayer { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pts { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card); border: 0.5px solid var(--line); }
+.pt { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; padding: 6px 10px; border-radius: 10px; color: var(--muted); font-size: 11px; }
+.pt b { font-size: 15px; font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
+.pt.minor { opacity: 0.6; }
+.pt.next { background: var(--accent); color: rgba(255, 255, 255, 0.85); }
+.pt.next b { color: #fff; }
+.city { color: var(--muted); font-size: 12px; }
+.city { text-align: center; line-height: 1.6; }
+.city a { color: var(--accent); text-decoration: none; }
+.city a:hover { text-decoration: underline; }

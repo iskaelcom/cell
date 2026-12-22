@@ -28,6 +28,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **11. Gestur trackpad** — geser dua jari ke kiri/kanan untuk mundur/maju.
 - [x] **12. Zoom per situs yang diingat**
 - [x] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
+- [x] **18. Jadwal sholat di tab baru** — opsional, dihitung di perangkat (metode Kemenag), kota dipilih di Pengaturan.
 
 ## Data
 

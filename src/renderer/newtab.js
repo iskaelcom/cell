@@ -40,6 +40,54 @@ function render(sites) {
   $('empty').hidden = sites.length > 0;
 }
 
+// ---- Jadwal sholat (opsional, Pengaturan → Umum) ----
+const PRAYER_NAMES = { fajr: 'Subuh', sunrise: 'Terbit', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya' };
+let prayerCity = null;
+function renderPrayer() {
+  const box = $('prayer');
+  box.hidden = !prayerCity;
+  if (!prayerCity) return;
+  const now = new Date();
+  const list = window.prayerTimes.today(prayerCity, now);
+  const next = list.find((p) => p.key !== 'sunrise' && p.at > now);
+  const fmt = (d) => d.toLocaleTimeString(LOCALE, { timeZone: prayerCity.tz, hour: '2-digit', minute: '2-digit' });
+  const items = list.map((p) => {
+    const el = document.createElement('div');
+    el.className = 'pt' + (p === next ? ' next' : '') + (p.key === 'sunrise' ? ' minor' : '');
+    const name = document.createElement('span'); name.textContent = window.i18n.t(PRAYER_NAMES[p.key]);
+    const time = document.createElement('b'); time.textContent = fmt(p.at);
+    el.append(name, time);
+    return el;
+  });
+  const city = document.createElement('div');
+  city.className = 'city';
+  if (next) {
+    const mins = Math.ceil((next.at - now) / 60000);
+    const left = mins >= 60 ? `${Math.floor(mins / 60)} ${window.i18n.t('jam')} ${mins % 60} ${window.i18n.t('menit')}` : `${mins} ${window.i18n.t('menit')}`;
+    city.textContent = window.i18n.t('{city} · {name} {left} lagi', { city: prayerCity.name, name: window.i18n.t(PRAYER_NAMES[next.key]), left });
+  } else city.textContent = prayerCity.name;
+  // Kota masih tebakan dari zona waktu: ajak memilih kota supaya jadwalnya tepat.
+  if (prayerCity.guessed) {
+    const pick = document.createElement('a');
+    pick.href = '#';
+    pick.textContent = window.i18n.t('Perkiraan dari zona waktu — pilih kotamu');
+    pick.onclick = (e) => { e.preventDefault(); api.open('cell://settings#general', false); };
+    city.append(document.createElement('br'), pick);
+  }
+  const row = document.createElement('div');
+  row.className = 'pts';
+  row.append(...items);
+  box.replaceChildren(row, city);
+}
+
+let lastMinute = -1;
 tick();
-setInterval(tick, 1000);
+setInterval(() => {
+  tick();
+  const m = new Date().getMinutes();
+  if (m !== lastMinute) { lastMinute = m; renderPrayer(); }
+}, 1000);
+const loadPrayer = () => api.prayer().then((c) => { prayerCity = c; renderPrayer(); });
+loadPrayer();
+api.onRefresh(loadPrayer); // pengaturan berubah (misalnya kota dipilih): langsung diperbarui
 api.sites().then(render);

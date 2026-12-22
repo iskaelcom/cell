@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('cellTheme', {
 
 contextBridge.exposeInMainWorld('nt', {
   sites: () => ipcRenderer.invoke('nt:sites'),
+  prayer: () => ipcRenderer.invoke('nt:prayer'),
+  onRefresh: (cb) => ipcRenderer.on('nt:refresh', () => cb()),
   open: (url, background) => ipcRenderer.invoke('nt:open', url, background),
   hide: (host) => ipcRenderer.invoke('nt:hide', host),
 });

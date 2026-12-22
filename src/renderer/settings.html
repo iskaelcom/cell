@@ -9,6 +9,7 @@
 <body>
   <aside>
     <div class="brand">Pengaturan</div>
+    <input id="search" type="search" placeholder="Cari pengaturan" spellcheck="false" autocomplete="off">
     <nav>
       <a href="#general" data-section="general"><span class="ico blue"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span>Umum</a>
       <div class="nav-label">Pemblokir Iklan</div>
@@ -21,7 +22,9 @@
     </nav>
   </aside>
 
+  <div id="cityList" role="listbox" hidden></div>
   <main>
+    <div id="noResults" hidden>Tidak ada pengaturan yang cocok.</div>
     <!-- Umum -->
     <section id="general">
       <h1>Umum</h1>
@@ -60,6 +63,14 @@
               <option value="blank">Kosong</option>
               <option value="speed">Jam &amp; situs favorit</option>
             </select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Jadwal sholat di tab baru</div><div class="hint">Dihitung di perangkat (metode Kemenag), lokasi tidak dikirim ke mana pun.</div></div>
+            <button class="switch" id="prayerTimes" role="switch"><span></span></button>
+          </div>
+          <div class="row" id="prayerCityRow">
+            <div class="text"><div class="label">Kota</div><div class="hint">Lokasi jadwal sholat. Ketik untuk mencari.</div></div>
+            <input id="prayerCity" placeholder="Ketik nama kota" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="false">
           </div>
           <div class="row">
             <div class="text"><div class="label">Geser dua jari untuk mundur/maju</div><div class="hint">Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.</div></div>

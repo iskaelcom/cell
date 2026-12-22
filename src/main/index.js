@@ -214,6 +214,8 @@ app.whenReady().then(async () => {
     onChanged: () => {
       for (const tabs of allTabs()) { tabs.syncWorkspaces(); tabs.panel?.update(); }
       rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
+      // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
+      for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');
       // Warna tema ke popup & halaman Cell (hanya kalau berubah).
       const c = theme.color();
       if (c !== lastTheme) {

@@ -84,7 +84,7 @@ body { margin:0; font:var(--size)/1.65 ui-serif, "New York", Georgia, serif; -we
 #bar { position:sticky; top:0; z-index:9; display:flex; justify-content:center; gap:6px; padding:10px; background:var(--bg); border-bottom:1px solid var(--line); font:13px -apple-system, sans-serif; }
 #bar button { min-width:34px; height:30px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--fg); font:inherit; cursor:pointer; }
 #bar button.on { border-color:var(--fg); }
-#bar .dot { width:30px; padding:0; border-radius:50%; }
+#bar .dot { width:30px; min-width:30px; height:30px; padding:0; border-radius:50%; flex:none; }
 #bar .dot[data-theme="light"] { background:#fff; } #bar .dot[data-theme="sepia"] { background:#f6efe0; } #bar .dot[data-theme="dark"] { background:#1c1c1e; }
 #bar .sep { width:1px; background:var(--line); margin:0 6px; }
 #bar #exit { margin-left:10px; }

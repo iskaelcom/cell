@@ -262,6 +262,7 @@ class TabManager {
   // Klik situs di halaman tab baru: buka di tab itu sendiri (atau tab baru di latar belakang).
   openFromNewTab(webContents, url, background) {
     const tab = this.tabs.find((t) => t.view.webContents === webContents);
+    if (tab && url === 'cell://settings#general') { this.openSettings('general'); return; } // tautan "pilih kota" jadwal sholat
     if (!tab || !/^https?:\/\//i.test(url)) return;
     if (background) { this.create(url, { activate: false }); return; }
     if (tab.id !== this.activeId) this.activate(tab.id);

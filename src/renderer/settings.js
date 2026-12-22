@@ -14,7 +14,57 @@ function showSection(name) {
   document.title = t('Pengaturan');
   updateApplybar();
 }
-addEventListener('hashchange', () => showSection(location.hash.slice(1)));
+addEventListener('hashchange', () => { clearSearch(); showSection(location.hash.slice(1)); });
+
+// ---- Cari pengaturan: tampilkan semua bagian, sembunyikan baris yang tidak cocok ----
+function clearMarks() {
+  document.querySelectorAll('mark.hit').forEach((m) => m.replaceWith(m.textContent));
+  document.querySelectorAll('main .label, main .hint, main h2').forEach((el) => el.normalize());
+}
+function markIn(el, q) {
+  const text = el.textContent;
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0 || el.children.length) return; // hanya teks polos
+  const m = document.createElement('mark'); m.className = 'hit'; m.textContent = text.slice(i, i + q.length);
+  el.replaceChildren(text.slice(0, i), m, text.slice(i + q.length));
+}
+function runSearch() {
+  const q = $('search').value.trim().toLowerCase();
+  clearMarks();
+  document.querySelectorAll('.nomatch').forEach((el) => el.classList.remove('nomatch'));
+  document.body.classList.toggle('searching', !!q);
+  $('noResults').hidden = true;
+  if (!q) return;
+  let any = false;
+  for (const section of document.querySelectorAll('main section')) {
+    let sectionHit = false;
+    const title = section.querySelector('h1')?.textContent.toLowerCase() || '';
+    for (const group of section.querySelectorAll('.group')) {
+      const h2 = group.querySelector('h2');
+      const groupHit = (h2?.textContent.toLowerCase() || '').includes(q) || title.includes(q);
+      let rowHit = false;
+      for (const row of group.querySelectorAll('.card > .row, .card > form.row')) {
+        const label = row.querySelector('.label');
+        const hint = row.querySelector('.hint');
+        const hit = [label, hint].some((el) => el?.textContent.toLowerCase().includes(q));
+        if (hit) { rowHit = true; label && markIn(label, q); hint && markIn(hint, q); }
+        else if (!groupHit) row.classList.add('nomatch');
+      }
+      if (groupHit && h2) markIn(h2, q);
+      if (!groupHit && !rowHit) group.classList.add('nomatch');
+      else sectionHit = true;
+    }
+    if (!sectionHit) section.classList.add('nomatch');
+    any ||= sectionHit;
+  }
+  $('noResults').hidden = any;
+}
+function clearSearch() { if ($('search').value) { $('search').value = ''; runSearch(); } }
+$('search').addEventListener('input', runSearch);
+$('search').addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
+// ⌘F di halaman Pengaturan: fokus ke kotak cari.
+addEventListener('keydown', (e) => { if (e.metaKey && e.key === 'f') { e.preventDefault(); $('search').focus(); $('search').select(); } });
+document.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', clearSearch));
 api.onSection(showSection);
 
 // ---- Toast ----
@@ -49,6 +99,11 @@ function renderGeneral() {
   setSwitch($('restoreSession'), g.restoreSession);
   $('bookmarksBar').value = g.bookmarksBar;
   $('newTabPage').value = g.newTabPage;
+  setSwitch($('prayerTimes'), g.prayer.enabled);
+  $('prayerCityRow').hidden = !g.prayer.enabled;
+  // Kota: ketik untuk mencari (datalist); kosong = perkiraan dari zona waktu.
+  if (document.activeElement !== $('prayerCity')) $('prayerCity').value = g.prayer.city || '';
+  $('prayerCity').placeholder = t('Perkiraan: {city} — ketik nama kota', { city: g.prayer.auto });
   setSwitch($('tintToolbar'), g.tintToolbar);
   setSwitch($('pipButton'), g.pipButton);
   setSwitch($('swipeNavigation'), g.swipeNavigation);
@@ -78,6 +133,66 @@ $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi')))
 $('swipeNavigation').onclick = () => call(api.setGeneral('swipeNavigation', !isOn($('swipeNavigation'))));
 $('pipButton').onclick = () => call(api.setGeneral('pipButton', !isOn($('pipButton'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
+$('prayerTimes').onclick = () => {
+  const on = !isOn($('prayerTimes'));
+  // Jadwal tampil di halaman tab baru: nyalakan sekalian kalau masih "Kosong".
+  const needPage = on && $('newTabPage').value !== 'speed';
+  call(api.setGeneral('prayerTimes', on)).then(() => needPage && call(api.setGeneral('newTabPage', 'speed')));
+};
+// Kolom kota dengan daftar saran sendiri (datalist bawaan Chromium tampilannya tidak serasi).
+const cityInput = $('prayerCity');
+const cityList = $('cityList');
+let cityMatches = [];
+let cityIndex = 0;
+function showCities() {
+  const q = cityInput.value.trim().toLowerCase();
+  const all = data.general.prayer.cities;
+  // Yang diawali huruf ketikan dulu, lalu yang mengandungnya.
+  cityMatches = q ? [...all.filter((c) => c.toLowerCase().startsWith(q)), ...all.filter((c) => !c.toLowerCase().startsWith(q) && c.toLowerCase().includes(q))] : all;
+  cityIndex = Math.min(cityIndex, Math.max(0, cityMatches.length - 1));
+  cityList.replaceChildren(...(cityMatches.length ? cityMatches.map((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'opt' + (i === cityIndex ? ' active' : '') + (c === data.general.prayer.city ? ' chosen' : '');
+    el.setAttribute('role', 'option');
+    const k = q ? c.toLowerCase().indexOf(q) : -1;
+    if (k >= 0) { const m = document.createElement('b'); m.textContent = c.slice(k, k + q.length); el.append(c.slice(0, k), m, c.slice(k + q.length)); }
+    else el.textContent = c;
+    el.onmousedown = (e) => { e.preventDefault(); pickCity(c); };
+    el.onmousemove = () => { if (cityIndex !== i) { cityIndex = i; showCities(); } };
+    return el;
+  }) : [Object.assign(document.createElement('div'), { className: 'none', textContent: t('Kota tidak ditemukan') })]));
+  const r = cityInput.getBoundingClientRect();
+  Object.assign(cityList.style, { left: `${r.left}px`, top: `${r.bottom + 4}px`, width: `${Math.max(r.width, 200)}px` });
+  cityList.hidden = false;
+  cityInput.setAttribute('aria-expanded', 'true');
+  cityList.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+}
+function hideCities() { cityList.hidden = true; cityInput.setAttribute('aria-expanded', 'false'); }
+function pickCity(city) {
+  hideCities();
+  cityInput.value = city || '';
+  cityInput.blur();
+  if ((city || null) !== data.general.prayer.city) call(api.setGeneral('prayerCity', city || null), city ? t('Kota: {city}', { city }) : '');
+}
+cityInput.onfocus = () => { cityInput.select(); cityIndex = 0; showCities(); };
+cityInput.oninput = () => { cityIndex = 0; showCities(); };
+cityInput.onkeydown = (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    cityIndex = (cityIndex + (e.key === 'ArrowDown' ? 1 : -1) + cityMatches.length) % Math.max(1, cityMatches.length);
+    showCities();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (!cityInput.value.trim()) pickCity(null);
+    else if (cityMatches[cityIndex]) pickCity(cityMatches[cityIndex]);
+  } else if (e.key === 'Escape') { cityInput.value = data.general.prayer.city || ''; hideCities(); cityInput.blur(); }
+};
+cityInput.onblur = () => {
+  hideCities();
+  if (!cityInput.value.trim() && data.general.prayer.city) pickCity(null); // dikosongkan = perkiraan dari zona waktu
+  else cityInput.value = data.general.prayer.city || '';
+};
+document.querySelector('main').addEventListener('scroll', hideCities);
 $('newTabPage').onchange = () => call(api.setGeneral('newTabPage', $('newTabPage').value));
 $('bookmarksBar').onchange = () => call(api.setGeneral('bookmarksBar', $('bookmarksBar').value));
 $('restoreSession').onclick = () => call(api.setGeneral('restoreSession', !isOn($('restoreSession'))));

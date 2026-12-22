@@ -22,6 +22,8 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  prayerTimes: false,      // jadwal sholat di halaman tab baru
+  prayerCity: null,        // null = tebak dari zona waktu
   workspaces: false,       // workspace (opsional)
   workspaceList: null,     // [{ id, name, color }]
   defaultZoom: 100,        // zoom bawaan (persen)
