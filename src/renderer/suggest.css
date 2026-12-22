@@ -1,0 +1,30 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #6e6e73;
+  --line: rgba(0, 0, 0, 0.1);
+  --sel: #0a84ff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #2c2c2e; --fg: #f2f2f7; --muted: #98989d; --line: rgba(255, 255, 255, 0.12); }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--fg); user-select: none; }
+svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+#list { list-style: none; padding: 5px; background: var(--bg); border: 0.5px solid var(--line); border-radius: 12px; }
+li { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 7px; white-space: nowrap; }
+li.sel { background: var(--sel); color: #fff; }
+.ic { width: 18px; height: 18px; flex: none; display: grid; place-items: center; color: var(--muted); }
+.ic img { width: 16px; height: 16px; border-radius: 3px; }
+li.sel .ic { color: #fff; }
+.title { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); flex: 1 1 0; }
+li.sel .sub { color: rgba(255, 255, 255, 0.8); }
+.sep { color: var(--muted); flex: none; }
+li.sel .sep { color: rgba(255, 255, 255, 0.6); }
+
+/* Markah: bintang kecil di depan judul */
+li.bookmark .title::before { content: '★ '; color: #ff9f0a; }
+li.sel.bookmark .title::before { color: #fff; }

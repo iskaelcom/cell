@@ -1,0 +1,17 @@
+{
+  "name": "cell-browser",
+  "productName": "Cell",
+  "version": "0.1.0",
+  "description": "Browser kecil dan sederhana berbasis Chromium, tanpa telemetry.",
+  "main": "src/main/index.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3"
+  }
+}

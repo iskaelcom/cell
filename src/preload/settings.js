@@ -1,0 +1,26 @@
+// Jembatan untuk halaman Settings (cell://settings).
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Bahasa antarmuka: kamus diambil sekali saat halaman dimuat.
+const I18N = ipcRenderer.sendSync('i18n:get');
+const translate = (text, vars) => {
+  let s = I18N.dict[text] ?? text;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
+  return s;
+};
+contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
+
+contextBridge.exposeInMainWorld('cs', {
+  get: () => ipcRenderer.invoke('cs:get'),
+  setGeneral: (key, value) => ipcRenderer.invoke('cs:setGeneral', key, value),
+  openDownloads: () => ipcRenderer.invoke('cs:openDownloads'),
+  chooseDownloadDir: () => ipcRenderer.invoke('cs:chooseDownloadDir'),
+  resetDownloadDir: () => ipcRenderer.invoke('cs:resetDownloadDir'),
+  clearData: (kind) => ipcRenderer.invoke('cs:clearData', kind),
+  setLevel: (level, custom) => ipcRenderer.invoke('cs:setLevel', level, custom),
+  updateLists: () => ipcRenderer.invoke('cs:updateLists'),
+  setCustom: (text) => ipcRenderer.invoke('cs:setCustom', text),
+  setSiteLevel: (site, level) => ipcRenderer.invoke('cs:setSiteLevel', site, level),
+  onStatus: (cb) => ipcRenderer.on('cs:status', (_e, status) => cb(status)),
+  onSection: (cb) => ipcRenderer.on('page:hash', (_e, section) => cb(section)),
+});

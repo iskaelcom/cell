@@ -1,0 +1,79 @@
+:root {
+  --bg: #ececec;
+  --fg: #222;
+  --muted: #6e6e73;
+  --hover: rgba(0, 0, 0, 0.08);
+  --border: rgba(0, 0, 0, 0.12);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #2a2a2c; --fg: #ececec; --muted: #98989d; --hover: rgba(255, 255, 255, 0.12); --border: rgba(0, 0, 0, 0.5); }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--fg); user-select: none; }
+svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+#bmbar {
+  position: relative;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  background: var(--bar, var(--bar-neutral));
+  border-bottom: 1px solid var(--border);
+  transition: opacity 0.15s ease;
+}
+/* Mengambang di atas halaman (muncul saat kursor di toolbar): solid, berbayang, turun singkat */
+body.floating { padding-bottom: 6px; }
+/* saat mengambang, latar sedikit lebih pekat supaya terbaca di atas halaman */
+body.floating #bmbar { background: var(--bar-solid, var(--bar, var(--bar-neutral))); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12); animation: drop 0.14s ease-out; }
+@keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
+
+#bmItems { flex: 1; min-width: 0; display: flex; gap: 2px; overflow: hidden; }
+.bm { flex: none; max-width: 180px; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+.bm:hover { background: var(--hover); }
+.bm-ic { width: 14px; height: 14px; flex: none; border-radius: 3px; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--muted); background: var(--hover); }
+img.bm-ic { background: none; }
+.bm-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bmMore { width: 24px; height: 24px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--fg); display: grid; place-items: center; }
+#bmMore:hover { background: var(--hover); }
+#bmMore[hidden], #bmEmpty[hidden] { display: none; }
+#bmEmpty { color: var(--muted); font-size: 12px; padding-left: 4px; }
+
+/* ---- Warna situs + efek kaca (vibrancy macOS di balik jendela) ---- */
+:root { --bar-neutral: rgba(236, 236, 236, 0.78); --bar-glass: rgba(236, 236, 236, 0.5); }
+@media (prefers-color-scheme: dark) { :root { --bar-neutral: rgba(42, 42, 44, 0.78); --bar-glass: rgba(42, 42, 44, 0.5); } }
+/* Warna situs gelap: teks & ikon terang */
+:root[data-tint="dark"] {
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.72);
+  --field: rgba(0, 0, 0, 0.22);
+  --tab: rgba(255, 255, 255, 0.14);
+  --hover: rgba(255, 255, 255, 0.2);
+  --border: rgba(0, 0, 0, 0.18);
+}
+/* Warna situs terang: teks & ikon gelap */
+:root[data-tint="light"] {
+  --fg: #1d1d1f;
+  --muted: rgba(0, 0, 0, 0.55);
+  --field: rgba(255, 255, 255, 0.62);
+  --tab: rgba(0, 0, 0, 0.06);
+  --hover: rgba(0, 0, 0, 0.1);
+  --border: rgba(0, 0, 0, 0.1);
+}
+
+/* ---- Kaca buram: potongan atas halaman diburamkan di balik toolbar (seperti Safari) ---- */
+#backdropClip { position: fixed; left: 0; right: 0; top: 0; height: 30px; overflow: hidden; pointer-events: none; z-index: -1; }
+#backdrop {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center top;
+  filter: blur(16px) saturate(1.8);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+:root.glass #backdrop { opacity: 1; }
+/* Di atas latar buram, warna situs dibuat lebih tipis supaya konten terlihat tembus */
+:root.glass { --bar: var(--bar-glass); }

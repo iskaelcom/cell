@@ -1,0 +1,305 @@
+:root {
+  --bg: #ececec;
+  --fg: #222;
+  --muted: #6e6e73;
+  --field: #ffffff;
+  --tab: rgba(0, 0, 0, 0.05);
+  --hover: rgba(0, 0, 0, 0.08);
+  --border: rgba(0, 0, 0, 0.12);
+  --accent: #0a84ff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #2a2a2c;
+    --fg: #ececec;
+    --muted: #98989d;
+    --field: #1c1c1e;
+    --tab: rgba(255, 255, 255, 0.06);
+    --hover: rgba(255, 255, 255, 0.12);
+    --border: rgba(0, 0, 0, 0.5);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--fg);
+  font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+}
+
+/* Kolom kiri dan kanan sama lebar, jadi deretan tab pas di tengah jendela. */
+#bar {
+  position: relative;
+  background: var(--bar, var(--bar-neutral));
+  transition: background-color 0.25s ease;
+  height: 40px;
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 82px; /* ruang untuk traffic light */
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+#bar { grid-template-columns: 98px 1fr 170px; }
+
+.group { display: flex; gap: 2px; }
+.group.right { justify-content: flex-end; }
+
+button {
+  -webkit-app-region: no-drag;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg);
+}
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: 0.3; }
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#reload .i-stop, #reload.loading .i-reload { display: none; }
+#reload.loading .i-stop { display: block; }
+
+/* ---- Deretan tab ---- */
+#tabs {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tab, .more {
+  -webkit-app-region: no-drag;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  background: var(--tab);
+  overflow: hidden;
+}
+.tab {
+  flex: 0 1 150px;
+  min-width: 28px;
+  gap: 6px;
+  padding: 0 6px;
+  transition: flex-basis 0.15s ease;
+}
+.tab:not(.active):hover, .more:hover { background: var(--hover); }
+
+.tab .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tab span.icon { background: var(--hover); }
+.tab.loading .icon { animation: pulse 0.8s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: 0.3; } }
+
+.tab .title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+/* Tab pasif mode ikon saja (ketika tab banyak) */
+.tab.compact:not(.active) { flex: 0 0 28px; padding: 0; justify-content: center; }
+.tab.compact .title { display: none; }
+
+/* ---- Tab aktif = kolom URL ---- */
+.tab.active {
+  flex: 0 1 380px;
+  min-width: 160px;
+  padding: 0 4px 0 8px;
+  background: var(--field);
+  box-shadow: 0 0 0 0.5px var(--border), 0 1px 2px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: visible;
+}
+.tab.active .title { display: none; }
+.tab.active:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+#address { flex: 1; min-width: 0; height: 100%; position: relative; }
+#url {
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: center;
+  outline: none;
+}
+#url::placeholder { color: var(--muted); }
+#address.focused #url { text-align: left; }
+
+#display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 4px;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#host { overflow: hidden; text-overflow: ellipsis; }
+#lock { width: 12px; height: 12px; flex: none; color: var(--muted); }
+#address.focused #display, #lock.hidden { display: none; }
+
+/* Indikator loading tipis di bawah tab aktif */
+.tab.active.loading::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent) no-repeat;
+  background-size: 40% 100%;
+  animation: loading 1s linear infinite;
+}
+@keyframes loading {
+  from { background-position: -70% 0; }
+  to { background-position: 170% 0; }
+}
+.tab.active.loading .icon { animation: none; }
+
+.x {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.x svg { width: 12px; height: 12px; }
+.x:hover { background: var(--hover); color: var(--fg); }
+
+.more { flex: none; padding: 0 8px; font-size: 11px; font-weight: 600; color: var(--muted); }
+
+/* Tombol tutup hanya di tab aktif, supaya tab pasif mudah diklik. */
+.tab:not(.active) .x { display: none; }
+/* Tab pasif yang masih berjudul: × muncul di ujung kanan saat hover, ikon tidak tertutup. */
+.tab:not(.active):not(.compact):hover .x { display: grid; width: 16px; height: 16px; border-radius: 4px; }
+
+/* Tombol perisai pemblokir iklan */
+#shield { margin-right: 6px; position: relative; overflow: visible; }
+#downloads { position: relative; overflow: visible; }
+#badge {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  min-width: 15px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+#badge[hidden] { display: none; }
+#shield svg path:first-child { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
+#shield .slash { display: none; }
+#shield.off svg path:first-child { fill: none; stroke: var(--muted); }
+#shield.off .slash { display: block; stroke: var(--muted); }
+#shield:disabled svg path:first-child { fill: none; stroke: currentColor; }
+
+/* Ikon roda gigi untuk tab Settings */
+.tab span.icon.gear { background: none; color: var(--muted); }
+.tab span.icon.gear svg { width: 14px; height: 14px; }
+
+/* Tombol download: lingkar progres saat ada download berjalan, titik biru kalau ada yang baru selesai */
+#downloads .ring { position: absolute; inset: 0; width: 28px; height: 28px; transform: rotate(-90deg); display: none; pointer-events: none; }
+#downloads .ring circle { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 75.4; stroke-dashoffset: var(--offset, 75.4); transition: stroke-dashoffset 0.25s; }
+#downloads.active .ring { display: block; }
+#downloads.active.indeterminate .ring { animation: spin 1s linear infinite; }
+#downloads.active.indeterminate .ring circle { --offset: 56; }
+#downloads.active > svg:first-child { color: var(--accent); }
+@keyframes spin { to { transform: rotate(270deg); } }
+#downloads .dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--bg); }
+#downloads .dot[hidden] { display: none; }
+
+/* Bintang markah di tab aktif */
+.star { display: none; width: 20px; height: 20px; flex: none; place-items: center; border-radius: 5px; color: var(--muted); }
+.tab.active .star:not([hidden]) { display: grid; }
+.star svg { width: 13px; height: 13px; }
+.star:hover { background: var(--hover); color: var(--fg); }
+.star.on { color: #ff9f0a; }
+.star.on svg { fill: currentColor; }
+
+
+
+/* ---- Warna situs + efek kaca (vibrancy macOS di balik jendela) ---- */
+:root { --bar-neutral: rgba(236, 236, 236, 0.78); --bar-glass: rgba(236, 236, 236, 0.5); }
+@media (prefers-color-scheme: dark) { :root { --bar-neutral: rgba(42, 42, 44, 0.78); --bar-glass: rgba(42, 42, 44, 0.5); } }
+/* Warna situs gelap: teks & ikon terang */
+:root[data-tint="dark"] {
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.72);
+  --field: rgba(0, 0, 0, 0.22);
+  --tab: rgba(255, 255, 255, 0.14);
+  --hover: rgba(255, 255, 255, 0.2);
+  --border: rgba(0, 0, 0, 0.18);
+  --accent: #ffffff;
+}
+/* Warna situs terang: teks & ikon gelap */
+:root[data-tint="light"] {
+  --fg: #1d1d1f;
+  --muted: rgba(0, 0, 0, 0.55);
+  --field: rgba(255, 255, 255, 0.62);
+  --tab: rgba(0, 0, 0, 0.06);
+  --hover: rgba(0, 0, 0, 0.1);
+  --border: rgba(0, 0, 0, 0.1);
+}
+:root[data-tint] .tab.active { box-shadow: none; }
+
+/* ---- Kaca buram: potongan atas halaman diburamkan di balik toolbar (seperti Safari) ---- */
+#backdropClip { position: fixed; left: 0; right: 0; top: 0; height: var(--glass-h, 40px); overflow: hidden; pointer-events: none; z-index: -1; }
+#backdrop {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center top;
+  filter: blur(16px) saturate(1.8);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+:root.glass #backdrop { opacity: 1; }
+/* Di atas latar buram, warna situs dibuat lebih tipis supaya konten terlihat tembus */
+:root.glass { --bar: var(--bar-glass); }

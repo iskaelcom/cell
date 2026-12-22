@@ -1,0 +1,18 @@
+// Jembatan untuk popup riwayat download.
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Bahasa antarmuka: kamus diambil sekali saat halaman dimuat.
+const I18N = ipcRenderer.sendSync('i18n:get');
+const translate = (text, vars) => {
+  let s = I18N.dict[text] ?? text;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
+  return s;
+};
+contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
+
+const CHANNELS = new Set(['dlp:resize', 'dlp:close', 'dlp:open', 'dlp:reveal', 'dlp:cancel', 'dlp:retry', 'dlp:remove', 'dlp:clear', 'dlp:folder']);
+
+contextBridge.exposeInMainWorld('dl', {
+  send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },
+  onList: (cb) => ipcRenderer.on('dlp:list', (_e, list) => cb(list)),
+});

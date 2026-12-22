@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self'">
+  <title>Markah</title>
+  <link rel="stylesheet" href="history.css">
+  <link rel="stylesheet" href="bookmarks.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Markah</h1>
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          <input id="q" type="search" placeholder="Cari markah" spellcheck="false" autocomplete="off">
+        </label>
+      </div>
+    </header>
+    <div id="list" class="card" hidden></div>
+    <div id="empty" class="empty" hidden>
+      <svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+      <div id="emptyText">Belum ada markah</div>
+      <div class="hint">Klik ikon bintang di bilah alamat atau tekan ⌘D untuk menandai halaman.</div>
+    </div>
+  </main>
+
+  <template id="row">
+    <div class="row">
+      <span class="fav"></span>
+      <div class="text"><div class="title"></div><div class="url"></div></div>
+      <button class="edit" title="Ubah judul"><svg viewBox="0 0 16 16"><path d="M10.5 3.5l2 2L6 12H4v-2z"/></svg></button>
+      <button class="remove" title="Hapus markah"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+    </div>
+  </template>
+  <script src="i18n.js"></script>
+  <script src="bookmarks.js"></script>
+</body>
+</html>

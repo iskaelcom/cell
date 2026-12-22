@@ -1,0 +1,28 @@
+// Jembatan aman antara UI toolbar dan proses utama.
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Bahasa antarmuka: kamus diambil sekali saat halaman dimuat.
+const I18N = ipcRenderer.sendSync('i18n:get');
+const translate = (text, vars) => {
+  let s = I18N.dict[text] ?? text;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
+  return s;
+};
+contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
+
+const CHANNELS = new Set([
+  'tab:new', 'tab:close', 'tab:activate', 'tab:navigate',
+  'nav:back', 'nav:forward', 'nav:reload', 'nav:stop',
+  'ui:focusPage', 'ui:menu', 'ui:overflow', 'ui:tabMenu', 'ui:editing', 'ui:shield', 'ui:downloads', 'ui:suggest', 'ui:suggestMove', 'ui:suggestHide', 'ui:bookmark', 'ui:toolbarHover',
+]);
+
+contextBridge.exposeInMainWorld('cell', {
+  send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },
+  onState: (cb) => ipcRenderer.on('state', (_e, state) => cb(state)),
+  onFocusAddress: (cb) => ipcRenderer.on('focus-address', () => cb()),
+  onBlurAddress: (cb) => ipcRenderer.on('blur-address', () => cb()),
+  onOpenDownloads: (cb) => ipcRenderer.on('open-downloads', () => cb()),
+  onInline: (cb) => ipcRenderer.on('suggest:inline', (_e, data) => cb(data)),
+  onFill: (cb) => ipcRenderer.on('suggest:fill', (_e, text) => cb(text)),
+  onBackdrop: (cb) => ipcRenderer.on('backdrop', (_e, url) => cb(url)),
+});

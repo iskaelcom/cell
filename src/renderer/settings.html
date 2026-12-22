@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>Pengaturan</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <aside>
+    <div class="brand">Pengaturan</div>
+    <nav>
+      <a href="#general" data-section="general"><span class="ico blue"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span>Umum</a>
+      <div class="nav-label">Pemblokir Iklan</div>
+      <a href="#adblock" data-section="adblock"><span class="ico indigo"><svg viewBox="0 0 16 16"><path d="M8 1.8 2.8 3.6v4c0 3.1 2.2 5.4 5.2 6.6 3-1.2 5.2-3.5 5.2-6.6v-4z"/></svg></span>Tingkat &amp; Daftar Filter</a>
+      <a href="#filters" data-section="filters"><span class="ico teal"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"/></svg></span>Filter Saya</a>
+      <a href="#sites" data-section="sites"><span class="ico green"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M2.4 8h11.2M8 2.2c1.6 1.7 2.4 3.6 2.4 5.8S9.6 12.1 8 13.8C6.4 12.1 5.6 10.2 5.6 8S6.4 3.9 8 2.2z"/></svg></span>Per Situs</a>
+      <div class="nav-label">Lainnya</div>
+      <a href="#privacy" data-section="privacy"><span class="ico gray"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>Privasi</a>
+      <a href="#about" data-section="about"><span class="ico gray"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/></svg></span>Tentang Cell</a>
+    </nav>
+  </aside>
+
+  <main>
+    <!-- Umum -->
+    <section id="general">
+      <h1>Umum</h1>
+      <div class="group">
+        <h2>Bahasa</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Bahasa tampilan</div><div class="hint">Menu, toolbar, dan semua halaman Cell.</div></div>
+            <select id="language"></select>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Pencarian</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Search engine</div><div class="hint">Dipakai saat kamu mengetik kata di address bar.</div></div>
+            <select id="searchEngine"></select>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Tampilan</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Bilah markah</div><div class="hint">Baris tipis berisi markah di bawah toolbar (⇧⌘B).</div></div>
+            <select id="bookmarksBar">
+              <option value="always">Selalu</option>
+              <option value="newtab">Hanya di tab baru</option>
+              <option value="never">Sembunyikan</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Toolbar ikut berwarna seperti situs yang dibuka, dengan efek kaca buram.</div></div>
+            <button class="switch" id="tintToolbar" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Saat Cell dibuka</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Buka lagi tab terakhir</div><div class="hint">Tab yang terbuka saat Cell ditutup akan dipulihkan.</div></div>
+            <button class="switch" id="restoreSession" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Download</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Folder download</div><div class="hint mono" id="downloads"></div></div>
+            <button class="btn" id="openDownloads">Buka</button>
+            <button class="btn" id="chooseDownloads">Ubah…</button>
+          </div>
+          <div class="row" id="resetRow" hidden>
+            <div class="text"><div class="hint">Memakai folder pilihanmu, bukan folder Downloads bawaan.</div></div>
+            <button class="btn" id="resetDownloads">Kembalikan ke bawaan</button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Tanya lokasi setiap mengunduh</div><div class="hint">Muncul dialog simpan untuk memilih folder dan nama berkas.</div></div>
+            <button class="switch" id="askWhereToSave" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pemblokir: tingkat & daftar -->
+    <section id="adblock">
+      <div class="title-row">
+        <div><h1>Pemblokir Iklan</h1><p class="sub" id="summary"></p></div>
+        <button class="btn" id="updateLists">Perbarui daftar</button>
+      </div>
+      <div class="group">
+        <h2>Tingkat pemblokiran</h2>
+        <div class="levels" id="levels"></div>
+      </div>
+      <div class="group">
+        <h2>Lapisan</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Sembunyikan kotak iklan (CSS)</div><div class="hint">Menyembunyikan ruang iklan yang tidak terblokir di jaringan.</div></div>
+            <button class="switch" id="css" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Scriptlet anti-iklan</div><div class="hint">Paling ampuh, tapi bisa merusak situs seperti YouTube.</div></div>
+            <button class="switch" id="scripts" role="switch"><span></span></button>
+          </div>
+        </div>
+        <p class="note" id="layersNote">Pilih tingkat Custom untuk mengubah lapisan dan daftar filter sendiri.</p>
+      </div>
+      <div id="groups"></div>
+    </section>
+
+    <!-- Filter saya -->
+    <section id="filters">
+      <h1>Filter Saya</h1>
+      <p class="sub">Satu filter per baris, dengan sintaks uBlock Origin / Adblock Plus. Elemen yang kamu blokir lewat pemilih elemen juga tersimpan di sini.</p>
+      <div class="card editor">
+        <textarea id="customText" spellcheck="false" placeholder="! Contoh:
+||iklan.example.com^
+example.com##.banner-iklan
+@@||situs-penting.com^$document"></textarea>
+      </div>
+    </section>
+
+    <!-- Pengaturan per situs -->
+    <section id="sites">
+      <h1>Pengaturan per Situs</h1>
+      <p class="sub">Atur tingkat pemblokiran khusus untuk situs tertentu. Situs lain mengikuti tingkat global (<span id="globalName"></span>). Bisa juga diatur lewat popup perisai.</p>
+      <div class="card">
+        <form class="row add" id="addSite">
+          <input id="siteInput" placeholder="Tambah situs, misalnya youtube.com" spellcheck="false" autocomplete="off">
+          <select id="siteLevelInput"></select>
+          <button class="btn" type="submit">Tambah</button>
+        </form>
+        <div id="siteList"></div>
+      </div>
+    </section>
+
+    <!-- Privasi -->
+    <section id="privacy">
+      <h1>Privasi</h1>
+      <div class="group">
+        <h2>Selalu aktif</h2>
+        <div class="card checks">
+          <div class="row"><span class="ok"></span><div class="text"><div class="label">Tanpa telemetry</div><div class="hint">Cell tidak mengirim data pemakaian atau laporan crash ke mana pun.</div></div></div>
+          <div class="row"><span class="ok"></span><div class="text"><div class="label">Cookie pihak ketiga tidak dikirim</div><div class="hint">Situs lain yang ditanam di halaman tidak bisa melacakmu lewat cookie.</div></div></div>
+          <div class="row"><span class="ok"></span><div class="text"><div class="label">Tanpa prefetch dan ping</div><div class="hint">Tidak ada koneksi ke situs yang belum kamu buka.</div></div></div>
+          <div class="row"><span class="ok"></span><div class="text"><div class="label">HTTPS diutamakan</div><div class="hint">Alamat dibuka lewat koneksi aman bila tersedia.</div></div></div>
+          <div class="row"><span class="ok"></span><div class="text"><div class="label">Izin situs selalu ditanyakan</div><div class="hint">Kamera, mikrofon, lokasi, dan notifikasi butuh persetujuanmu.</div></div></div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Data penjelajahan</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Simpan riwayat</div><div class="hint">Catat situs yang kamu buka di halaman Riwayat (⌘Y). Hanya disimpan di Mac ini.</div></div>
+            <button class="switch" id="saveHistory" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Riwayat</div><div class="hint" id="historyCount"></div></div>
+            <button class="btn danger" id="clearHistory">Hapus riwayat…</button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Cache</div><div class="hint">Gambar dan file sementara. Aman dihapus.</div></div>
+            <button class="btn" id="clearCache">Hapus cache</button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Cookie dan data situs</div><div class="hint">Kamu akan keluar dari semua situs.</div></div>
+            <button class="btn danger" id="clearCookies">Hapus…</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tentang -->
+    <section id="about">
+      <div class="about">
+        <div class="logo"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="6"/><circle cx="31" cy="15" r="2.2"/><circle cx="15" cy="30" r="1.6"/></svg></div>
+        <h1>Cell</h1>
+        <p class="sub">Browser kecil dan sederhana. Tanpa telemetry.</p>
+        <div class="card versions" id="versions"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="applybar" id="applybar" hidden>
+    <span id="applyText">Ada perubahan yang belum diterapkan</span>
+    <button class="btn" id="revert">Batal</button>
+    <button class="btn primary" id="apply">Terapkan</button>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="i18n.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

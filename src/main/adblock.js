@@ -1,0 +1,402 @@
+// Pemblokir iklan ala uBlock Origin: daftar filter yang bisa dipilih, filter buatan sendiri,
+// situs tepercaya (pemblokir mati), dan statistik per tab.
+const { app, net, ipcMain } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { EventEmitter } = require('events');
+const settings = require('./settings');
+const { site } = require('./site');
+const { t } = require('./i18n');
+
+const LISTS = [
+  { id: 'easylist', name: 'EasyList', group: 'Iklan', default: true,
+    desc: 'Daftar utama pemblokir iklan.', url: 'https://easylist.to/easylist/easylist.txt' },
+  { id: 'ubo-filters', name: 'uBlock filters', group: 'Iklan', default: true,
+    desc: 'Filter bawaan uBlock Origin.', url: 'https://ublockorigin.github.io/uAssets/filters/filters.txt' },
+  { id: 'ubo-quick-fixes', name: 'uBlock filters – Quick fixes', group: 'Iklan', default: true,
+    desc: 'Perbaikan cepat untuk situs yang sering berubah (misalnya YouTube).', url: 'https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt' },
+  { id: 'abpindo', name: 'ABPindo', group: 'Regional', default: true,
+    desc: 'Iklan di situs-situs Indonesia.', url: 'https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt' },
+  { id: 'easyprivacy', name: 'EasyPrivacy', group: 'Privasi', default: true,
+    desc: 'Memblokir tracker dan analytics.', url: 'https://easylist.to/easylist/easyprivacy.txt' },
+  { id: 'ubo-privacy', name: 'uBlock filters – Privacy', group: 'Privasi', default: true,
+    desc: 'Tracker tambahan versi uBlock.', url: 'https://ublockorigin.github.io/uAssets/filters/privacy.txt' },
+  { id: 'peter-lowe', name: "Peter Lowe's Ad and tracking server list", group: 'Privasi', default: true,
+    desc: 'Daftar server iklan dan tracker.', url: 'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext' },
+  { id: 'ubo-badware', name: 'uBlock filters – Badware risks', group: 'Keamanan', default: true,
+    desc: 'Situs penipuan dan berbahaya.', url: 'https://ublockorigin.github.io/uAssets/filters/badware.txt' },
+  { id: 'ubo-unbreak', name: 'uBlock filters – Unbreak', group: 'Lainnya', default: true,
+    desc: 'Memperbaiki situs yang rusak karena filter lain.', url: 'https://ublockorigin.github.io/uAssets/filters/unbreak.txt' },
+  { id: 'cookie-notices', name: 'EasyList Cookie', group: 'Gangguan', default: false,
+    desc: 'Menyembunyikan banner persetujuan cookie.', url: 'https://secure.fanboy.co.nz/fanboy-cookiemonster.txt' },
+  { id: 'annoyances', name: "Fanboy's Annoyance", group: 'Gangguan', default: false,
+    desc: 'Popup, widget chat, dan gangguan lain.', url: 'https://secure.fanboy.co.nz/fanboy-annoyance.txt' },
+];
+const RESOURCES_URL = 'https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets/ublock-origin/resources.json';
+const MAX_AGE = 4 * 24 * 60 * 60 * 1000; // daftar diperbarui otomatis tiap 4 hari
+
+// Tingkat pemblokiran. "Scriptlet" (skrip yang disuntikkan ke halaman) paling ampuh tapi juga
+// paling sering merusak situs: di tes, YouTube jadi kosong dan Enter di beranda Bing mati.
+const SOFT_LISTS = ['easylist', 'easyprivacy', 'peter-lowe', 'abpindo', 'ubo-unbreak'];
+const MEDIUM_LISTS = [...SOFT_LISTS, 'ubo-filters', 'ubo-quick-fixes', 'ubo-privacy', 'ubo-badware'];
+const LEVELS = {
+  soft: { name: 'Soft', desc: 'Hanya memblokir server iklan dan tracker. Paling aman, situs hampir tidak pernah rusak.',
+    lists: SOFT_LISTS, css: false, scripts: false },
+  medium: { name: 'Medium', desc: 'Ditambah daftar uBlock dan menyembunyikan kotak iklan yang tersisa. Disarankan.',
+    lists: MEDIUM_LISTS, css: true, scripts: false },
+  hard: { name: 'Hard', desc: 'Semua daftar plus scriptlet anti-iklan. Paling bersih, tapi beberapa situs (YouTube, Bing) bisa rusak.',
+    lists: LISTS.map((l) => l.id), css: true, scripts: true },
+  custom: { name: 'Custom', desc: 'Pilih sendiri daftar filter dan lapisan pemblokiran.' },
+};
+
+// Tingkat global (berlaku untuk situs yang tidak punya pengaturan sendiri).
+const globalLevel = () => (LEVELS[settings.get('adblockLevel')] ? settings.get('adblockLevel') : 'medium');
+
+// Daftar filter dan lapisan untuk satu tingkat.
+function configFor(level) {
+  if (level !== 'custom') return { level, ...LEVELS[level] };
+  return {
+    level,
+    lists: settings.get('filterLists') || MEDIUM_LISTS,
+    css: settings.get('customCss') !== false,
+    scripts: settings.get('customScripts') === true,
+  };
+}
+
+const mode = () => configFor(globalLevel());
+const events = new EventEmitter(); // 'stats' (webContentsId), 'status'
+
+let ElectronBlocker = null;
+let session = null;
+let status = { building: false, message: '', filters: 0 };
+
+const dir = () => path.join(app.getPath('userData'), 'filters');
+const fileOf = (name) => path.join(dir(), name);
+const hash = (text) => crypto.createHash('sha1').update(text).digest('hex');
+const enabledIds = () => mode().lists;
+
+function setStatus(patch) {
+  status = { ...status, ...patch };
+  events.emit('status', status);
+}
+
+// ---- Unduh daftar (termasuk !#include) dengan cache lokal ----
+async function download(url, depth = 0) {
+  // net.fetch memakai stack jaringan Chromium (otomatis pindah ke IPv4 kalau IPv6 gagal);
+  // fetch bawaan Node sempat timeout ke pgl.yoyo.org.
+  const res = await net.fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) Cell/0.1 filter-updater' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const text = await res.text();
+  if (depth >= 2 || !text.includes('!#include ')) return text;
+  const lines = await Promise.all(text.split('\n').map(async (line) => {
+    const m = line.match(/^!#include\s+(\S+)/);
+    if (!m) return line;
+    try { return await download(new URL(m[1], url).href, depth + 1); } catch { return ''; }
+  }));
+  return lines.join('\n');
+}
+
+async function cached(name, url, force) {
+  const file = fileOf(name);
+  try {
+    if (!force && Date.now() - fs.statSync(file).mtimeMs < MAX_AGE) return fs.readFileSync(file, 'utf8');
+  } catch { /* belum ada */ }
+  try {
+    const text = await download(url);
+    fs.mkdirSync(dir(), { recursive: true });
+    fs.writeFileSync(file, text);
+    return text;
+  } catch (e) {
+    console.error(`[adblock] gagal mengunduh ${name}:`, e.message);
+    try { return fs.readFileSync(file, 'utf8'); } catch { return ''; }
+  }
+}
+
+const countFilters = (text) => text.split('\n').filter((l) => l.trim() && !/^\s*[![]/.test(l)).length;
+
+// ---- Pengaturan per situs ----
+// siteLevels: { "youtube.com": "soft", "bing.com": "off", ... }. Situs yang tidak ada di sini
+// mengikuti tingkat global. "off" = pemblokir mati (situs tepercaya).
+const SITE_LEVELS = ['off', 'soft', 'medium', 'hard'];
+
+function siteLevels() {
+  return settings.get('siteLevels') || {};
+}
+
+function siteOf(url) {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) ? site(u.hostname) : null;
+  } catch { return null; }
+}
+
+// Ubah input bebas (URL lengkap, host, atau nama situs) jadi nama situs.
+function normalizeSite(input) {
+  const host = String(input || '').trim().toLowerCase()
+    .replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '');
+  return host ? site(host) : null;
+}
+
+function levelFor(pageUrl) {
+  const s = siteOf(pageUrl);
+  return (s && siteLevels()[s]) || globalLevel();
+}
+
+const isTrusted = (pageUrl) => levelFor(pageUrl) === 'off';
+
+// Tingkat yang sedang dipakai (global + semua pengaturan situs), tanpa "off".
+function levelsInUse() {
+  return [...new Set([globalLevel(), ...Object.values(siteLevels())])].filter((l) => l !== 'off');
+}
+
+// ---- Susun engine untuk setiap tingkat yang dipakai ----
+const engines = new Map(); // level -> { engine, key, filters }
+let building = null;
+let rebuildAfter = null;
+
+// Kalau build masih berjalan lalu pengaturan berubah lagi, build diulang sekali setelahnya
+// supaya perubahan terakhir yang dipakai.
+function build(opts = {}) {
+  if (building) {
+    rebuildAfter = { forceDownload: !!(opts.forceDownload || rebuildAfter?.forceDownload) };
+    return building.then(() => build(rebuildAfter || {}));
+  }
+  rebuildAfter = null;
+  return buildNow(opts);
+}
+
+function buildNow({ forceDownload = false } = {}) {
+  building = (async () => {
+    setStatus({ building: true, message: t(forceDownload ? 'Mengunduh daftar filter…' : 'Menyiapkan pemblokir…') });
+    const wanted = levelsInUse();
+    const listIds = [...new Set(wanted.flatMap((l) => configFor(l).lists))];
+    const texts = new Map(await Promise.all(LISTS.filter((l) => listIds.includes(l.id))
+      .map(async (l) => [l.id, await cached(l.id + '.txt', l.url, forceDownload)])));
+    const resources = await cached('resources.json', RESOURCES_URL, forceDownload);
+    const custom = settings.get('customFilters') || '';
+
+    for (const level of wanted) {
+      const parts = configFor(level).lists.map((id) => texts.get(id) || '');
+      const key = hash([...parts, resources, custom].join('\u0000'));
+      if (engines.get(level)?.key === key) continue;
+
+      let engine = null;
+      const bin = fileOf(`engine-${level}.bin`);
+      const keyFile = fileOf(`engine-${level}.key`);
+      try {
+        if (fs.readFileSync(keyFile, 'utf8') === key) engine = ElectronBlocker.deserialize(fs.readFileSync(bin));
+      } catch { /* belum ada cache */ }
+      if (!engine) {
+        setStatus({ message: t('Menyusun filter {level}…', { level: t(LEVELS[level].name) }) });
+        await new Promise((r) => setImmediate(r));
+        engine = ElectronBlocker.parse([...parts, custom].join('\n'), { loadCosmeticFilters: true, loadNetworkFilters: true });
+        if (resources) engine.updateResources(resources, hash(resources));
+        try {
+          fs.mkdirSync(dir(), { recursive: true });
+          fs.writeFileSync(bin, engine.serialize());
+          fs.writeFileSync(keyFile, key);
+        } catch (e) { console.error('[adblock] gagal menyimpan cache:', e.message); }
+      }
+      engine.on('request-blocked', (r) => record(r, true));
+      engine.on('request-redirected', (r) => record(r, true));
+      engine.on('request-allowed', (r) => record(r, false));
+      engine.on('request-whitelisted', (r) => record(r, false));
+      engines.set(level, { engine, key, filters: parts.reduce((n, t) => n + countFilters(t), countFilters(custom)) });
+    }
+    // Buang engine yang tidak dipakai lagi (hemat memori).
+    for (const level of [...engines.keys()]) if (!wanted.includes(level)) engines.delete(level);
+
+    setStatus({ building: false, message: '', filters: engines.get(globalLevel())?.filters || 0 });
+  })().catch((e) => {
+    console.error('[adblock] gagal:', e);
+    setStatus({ building: false, message: t('Gagal menyiapkan pemblokir: {error}', { error: e.message }) });
+  }).finally(() => { building = null; });
+  return building;
+}
+
+// ---- Pasang ke session: setiap request diarahkan ke engine sesuai tingkat situsnya ----
+function topUrlOf(details) {
+  if (details.resourceType === 'mainFrame') return details.url;
+  try { return details.webContents?.getURL() || details.frame?.top?.url || null; } catch { return null; }
+}
+
+function engineFor(pageUrl) {
+  const level = levelFor(pageUrl);
+  if (level === 'off') return null;
+  return (engines.get(level) || engines.get(globalLevel()))?.engine || null;
+}
+
+function attach(ses) {
+  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    const engine = engineFor(topUrlOf(details));
+    if (!engine) return callback({});
+    return engine.onBeforeRequest(details, callback);
+  });
+  ses.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
+    const engine = engineFor(topUrlOf(details));
+    if (!engine) return callback({});
+    return engine.onHeadersReceived(details, callback);
+  });
+
+  // Kosmetik (CSS + scriptlet) lewat preload Ghostery, dengan lapisan sesuai tingkat situs.
+  ses.registerPreloadScript({ type: 'frame', filePath: require.resolve('@ghostery/adblocker-electron-preload') });
+  ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters', async (event, url, msg) => {
+    let top = url;
+    try { top = event.sender.getURL() || url; } catch { /* pakai URL frame */ }
+    const level = levelFor(top);
+    const engine = engineFor(top);
+    if (!engine) return;
+    const { css, scripts } = configFor(engines.has(level) ? level : globalLevel());
+    if (!css && !scripts) return;
+    // Scriptlet yang gagal di halaman tidak boleh jadi "unhandled rejection" di proses utama.
+    const sender = event.sender;
+    return engine.onInjectCosmeticFilters({
+      frameId: event.frameId,
+      processId: event.processId,
+      sender: {
+        insertCSS: (...args) => sender.insertCSS(...args).catch(() => {}),
+        executeJavaScript: scripts ? (...args) => sender.executeJavaScript(...args).catch(() => {}) : () => Promise.resolve(),
+        getURL: () => sender.getURL(),
+      },
+    }, url, msg);
+  });
+  ipcMain.handle('@ghostery/adblocker/is-mutation-observer-enabled', (event) => {
+    let top = null;
+    try { top = event.sender.getURL(); } catch { /* abaikan */ }
+    return engineFor(top)?.config.enableMutationObserver ?? false;
+  });
+}
+
+// ---- Statistik per tab (webContents) ----
+const stats = new Map();
+
+function record(request, blocked) {
+  const id = request.tabId;
+  if (id === undefined || id === null || request.type === 'mainFrame') return;
+  let s = stats.get(id);
+  if (!s) stats.set(id, (s = { blocked: 0, domains: new Map() }));
+  const domain = request.hostname || request.domain || '?';
+  const d = s.domains.get(domain) || { blocked: 0, allowed: 0 };
+  if (blocked) { d.blocked++; s.blocked++; } else d.allowed++;
+  s.domains.set(domain, d);
+  events.emit('stats', id);
+}
+
+function resetStats(id) {
+  stats.delete(id);
+  events.emit('stats', id);
+}
+
+function statsFor(id) {
+  const s = stats.get(id);
+  if (!s) return { blocked: 0, domains: [] };
+  const domains = [...s.domains].map(([domain, d]) => ({ domain, ...d }))
+    .sort((a, b) => b.blocked - a.blocked || b.allowed - a.allowed);
+  return { blocked: s.blocked, domains };
+}
+
+// ---- Ubah pengaturan per situs ----
+// level: off | soft | medium | hard, atau null = ikuti tingkat global.
+function setSiteLevel(siteOrUrl, level) {
+  const s = siteOf(siteOrUrl) || normalizeSite(siteOrUrl);
+  if (!s) return Promise.resolve();
+  const map = { ...siteLevels() };
+  if (level && SITE_LEVELS.includes(level)) map[s] = level;
+  else delete map[s];
+  settings.set('siteLevels', map);
+  return build(); // muat engine untuk tingkat yang baru dipakai, buang yang tidak dipakai
+}
+
+function toggleSite(pageUrl) {
+  return setSiteLevel(pageUrl, isTrusted(pageUrl) ? null : 'off');
+}
+
+function siteRules() {
+  return Object.entries(siteLevels()).map(([s, level]) => ({ site: s, level })).sort((a, b) => a.site.localeCompare(b.site));
+}
+
+function shieldState(pageUrl, webContentsId) {
+  const s = siteOf(pageUrl);
+  const own = s ? siteLevels()[s] || null : null;
+  const effective = own || globalLevel();
+  return {
+    available: engines.size > 0 && !!s,
+    site: s,
+    on: effective !== 'off',
+    siteLevel: own,                 // null = ikuti global
+    levelId: effective,             // tingkat yang berlaku di situs ini
+    level: effective === 'off' ? t('Mati') : t(LEVELS[effective].name),
+    globalLevel: globalLevel(),
+    globalName: t(LEVELS[globalLevel()].name),
+    blocked: statsFor(webContentsId).blocked,
+  };
+}
+
+// ---- Pengaturan dari halaman Settings ----
+function catalog() {
+  const enabled = enabledIds();
+  return LISTS.map((l) => {
+    let updatedAt = null;
+    try { updatedAt = fs.statSync(fileOf(l.id + '.txt')).mtimeMs; } catch { /* belum diunduh */ }
+    return { id: l.id, name: l.name, group: t(l.group), desc: t(l.desc), url: l.url, enabled: enabled.includes(l.id), updatedAt };
+  });
+}
+
+function levels() {
+  const current = mode();
+  return {
+    current: current.level,
+    css: current.css,
+    scripts: current.scripts,
+    options: Object.entries(LEVELS).map(([id, l]) => ({ id, name: t(l.name), desc: t(l.desc), lists: l.lists || null, css: l.css, scripts: l.scripts })),
+  };
+}
+
+// level: soft | medium | hard | custom. custom: { lists, css, scripts } untuk mode Custom.
+function setLevel(level, custom) {
+  if (!LEVELS[level]) return build();
+  settings.set('adblockLevel', level);
+  if (level === 'custom' && custom) {
+    settings.set('filterLists', LISTS.map((l) => l.id).filter((id) => (custom.lists || []).includes(id)));
+    settings.set('customCss', !!custom.css);
+    settings.set('customScripts', !!custom.scripts);
+  }
+  return build();
+}
+
+function setCustomFilters(text) {
+  settings.set('customFilters', String(text));
+  return build();
+}
+
+// Dari pemilih elemen: sembunyikan elemen ini di host tersebut.
+function addElementFilter(host, selector) {
+  const current = (settings.get('customFilters') || '').replace(/\s+$/, '');
+  settings.set('customFilters', (current ? current + '\n' : '') + `${host}##${selector}`);
+  return build();
+}
+
+async function init(ses) {
+  session = ses;
+  // Pindahkan "situs tepercaya" versi lama ke pengaturan per situs.
+  const legacy = settings.get('adblockOff') || [];
+  if (legacy.length) {
+    const map = { ...siteLevels() };
+    for (const s of legacy) map[s] ??= 'off';
+    settings.set('siteLevels', map);
+    settings.set('adblockOff', []);
+  }
+  if (process.env.CELL_ADBLOCK === '0') return; // saklar pengembangan untuk debugging
+  ({ ElectronBlocker } = await import('@ghostery/adblocker-electron'));
+  attach(ses);
+  await build();
+}
+
+module.exports = {
+  init, build, events, statusOf: () => status,
+  catalog, levels, setLevel, setCustomFilters, addElementFilter,
+  customFilters: () => settings.get('customFilters') || '',
+  siteRules, setSiteLevel, toggleSite, isTrusted, levelFor,
+  shieldState, statsFor, resetStats,
+};

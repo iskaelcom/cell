@@ -1,0 +1,18 @@
+/* Tambahan untuk halaman Markah (dasarnya history.css). */
+#list[hidden] { display: none; }
+.empty .hint { font-size: 12px; }
+.edit { width: 24px; height: 24px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; visibility: hidden; }
+.row:hover .edit { visibility: visible; }
+.edit:hover { background: var(--line); color: var(--fg); }
+.edit svg { width: 13px; height: 13px; }
+.title-input {
+  width: 100%;
+  font: inherit;
+  font-weight: 500;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  padding: 1px 5px;
+  outline: none;
+}

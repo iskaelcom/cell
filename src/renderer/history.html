@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self'">
+  <title>Riwayat</title>
+  <link rel="stylesheet" href="history.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Riwayat</h1>
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          <input id="q" type="search" placeholder="Cari judul atau alamat" spellcheck="false" autocomplete="off">
+        </label>
+        <button class="btn danger" id="clear">Hapus semua…</button>
+      </div>
+    </header>
+    <div id="off" class="notice" hidden>Penyimpanan riwayat sedang dimatikan. Nyalakan lagi di Pengaturan → Privasi.</div>
+    <div id="days"></div>
+    <div id="empty" class="empty" hidden>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      <div id="emptyText">Belum ada riwayat</div>
+    </div>
+  </main>
+
+  <template id="row">
+    <div class="row">
+      <span class="fav"></span>
+      <div class="text"><div class="title"></div><div class="url"></div></div>
+      <span class="time"></span>
+      <button class="remove" title="Hapus dari riwayat"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+    </div>
+  </template>
+  <script src="i18n.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>

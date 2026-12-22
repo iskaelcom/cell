@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <link rel="stylesheet" href="downloads.css">
+</head>
+<body>
+  <div id="panel">
+    <header>
+      <span class="title">Download</span>
+      <span id="count" class="count"></span>
+    </header>
+    <ul id="list"></ul>
+    <div id="empty" class="empty" hidden>
+      <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>
+      <div>Belum ada download</div>
+    </div>
+    <footer>
+      <button id="clear">Bersihkan daftar</button>
+      <button id="folder">Buka folder</button>
+    </footer>
+  </div>
+
+  <template id="row">
+    <li>
+      <span class="ficon"><span class="ext"></span></span>
+      <div class="info">
+        <div class="name"></div>
+        <div class="bar"><i></i></div>
+        <div class="meta"></div>
+      </div>
+      <div class="actions">
+        <button class="act retry" title="Ulangi download"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M12 2v3H9"/></svg></button>
+        <button class="act cancel" title="Batalkan"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+        <button class="act reveal" title="Tampilkan di Finder"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4"/><path d="m10 10 3.5 3.5"/></svg></button>
+        <button class="act remove" title="Hapus dari daftar"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+      </div>
+    </li>
+  </template>
+  <script src="i18n.js"></script>
+  <script src="downloads.js"></script>
+</body>
+</html>

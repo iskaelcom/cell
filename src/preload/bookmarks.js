@@ -1,0 +1,19 @@
+// Jembatan untuk halaman Markah (cell://bookmarks).
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Bahasa antarmuka: kamus diambil sekali saat halaman dimuat.
+const I18N = ipcRenderer.sendSync('i18n:get');
+const translate = (text, vars) => {
+  let s = I18N.dict[text] ?? text;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
+  return s;
+};
+contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
+
+contextBridge.exposeInMainWorld('bm', {
+  list: (query) => ipcRenderer.invoke('bm:list', query),
+  remove: (id) => ipcRenderer.invoke('bm:remove', id),
+  update: (id, patch) => ipcRenderer.invoke('bm:update', id, patch),
+  open: (url, background) => ipcRenderer.invoke('bm:open', url, background),
+  onChanged: (cb) => ipcRenderer.on('bm:changed', () => cb()),
+});

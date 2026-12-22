@@ -1,0 +1,312 @@
+// UI toolbar. Tab tampil dalam urutan tetap; tab aktif sekaligus menjadi kolom URL.
+const $ = (id) => document.getElementById(id);
+const api = window.cell;
+const t = window.i18n.t;
+const strip = $('tabs');
+const address = $('address');
+const url = $('url');
+
+const TAB_MIN = 28;        // lebar tab pasif mode ikon
+const ACTIVE_MIN = 160;    // lebar minimum tab aktif
+const ACTIVE_WANT = 300;   // lebar ideal tab aktif saat menghitung ruang
+const GAP = 4;
+const COMPACT_BELOW = 80;  // tab pasif jadi ikon saja kalau lebarnya kurang dari ini
+
+let state = { tabs: [], activeId: null, canBack: false, canForward: false };
+const nodes = new Map();   // id tab -> elemen, dipakai ulang supaya kolom URL tidak kehilangan fokus
+
+const activeTab = () => state.tabs.find((t) => t.id === state.activeId);
+const isBlank = (u) => !u || u === 'about:blank';
+const isEditing = () => address.classList.contains('focused');
+
+function hostOf(u) {
+  try {
+    const x = new URL(u);
+    return /^https?:$/.test(x.protocol) ? x.host.replace(/^www\./, '') : u;
+  } catch { return u; }
+}
+
+// Tampilan kolom URL saat tidak diedit: ikon gembok + domain, rata tengah.
+function renderDisplay(tab) {
+  const blank = !tab || isBlank(tab.url) || tab.url.startsWith('data:');
+  $('host').textContent = blank ? '' : hostOf(tab.url);
+  $('lock').classList.toggle('hidden', blank || !tab.url.startsWith('https:'));
+  url.placeholder = blank ? t('Cari atau ketik alamat') : '';
+}
+
+// ---- Warna situs: latar setengah tembus + teks terang/gelap sesuai kecerahan ----
+const tintCanvas = document.createElement('canvas').getContext('2d');
+function applyTint(color) {
+  const root = document.documentElement;
+  if (!color) {
+    delete root.dataset.tint;
+    root.style.removeProperty('--bar');
+    root.style.removeProperty('--bar-solid');
+    root.style.removeProperty('--bar-glass');
+    return;
+  }
+  tintCanvas.fillStyle = '#000';
+  tintCanvas.fillStyle = color; // menormalkan warna CSS apa pun jadi #rrggbb / rgba()
+  const v = tintCanvas.fillStyle;
+  let r, g, b;
+  if (v.startsWith('#')) [r, g, b] = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
+  else [r, g, b] = (v.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  root.dataset.tint = lum < 0.6 ? 'dark' : 'light';
+  root.style.setProperty('--bar', `rgba(${r}, ${g}, ${b}, 0.78)`);
+  root.style.setProperty('--bar-solid', `rgba(${r}, ${g}, ${b}, 0.94)`);
+  root.style.setProperty('--bar-glass', `rgba(${r}, ${g}, ${b}, 0.45)`);
+}
+
+function render() {
+  const tab = activeTab();
+  if (!isEditing()) { url.value = ''; renderDisplay(tab); }
+  $('back').disabled = !state.canBack;
+  $('forward').disabled = !state.canForward;
+  $('reload').classList.toggle('loading', !!tab?.loading);
+  renderShield(state.shield);
+  renderDownloads(state.downloads);
+  applyTint(state.tint);
+  renderTabs();
+}
+
+function renderShield(shield) {
+  const btn = $('shield');
+  btn.disabled = !shield?.available;
+  btn.classList.toggle('off', !!shield?.available && !shield.on);
+  btn.title = !shield?.available
+    ? t('Pemblokir iklan')
+    : shield.on
+      ? t('Pemblokir iklan {level} aktif di {site}', { level: shield.level, site: shield.site })
+      : t('Pemblokir iklan mati di {site}', { site: shield.site });
+  const count = shield?.available && shield.on ? shield.blocked : 0;
+  $('badge').textContent = count > 99 ? '99+' : String(count);
+  $('badge').hidden = !count;
+}
+
+function renderDownloads(d) {
+  const btn = $('downloads');
+  if (!d) return;
+  btn.classList.toggle('active', d.active > 0);
+  btn.classList.toggle('indeterminate', d.active > 0 && d.progress === null);
+  if (d.progress !== null) btn.style.setProperty('--offset', String(75.4 * (1 - d.progress)));
+  btn.querySelector('.dot').hidden = !(d.unseen > 0 && d.active === 0);
+  btn.title = d.active ? t('{n} download berjalan', { n: d.active }) : t('Download (⇧⌘J)');
+}
+
+function renderTabs() {
+  const tabs = state.tabs;
+  const n = tabs.length;
+  const ai = Math.max(0, tabs.findIndex((t) => t.id === state.activeId));
+  const width = strip.clientWidth;
+
+  // Berapa tab pasif (atau chip "+N") yang muat di samping tab aktif.
+  const slots = Math.max(0, Math.floor((width - ACTIVE_MIN + GAP) / (TAB_MIN + GAP)));
+  let from = 0;
+  let to = n;
+  if (n - 1 > slots) {
+    // Terlalu banyak: tampilkan tab di sekitar tab aktif, sisanya jadi chip "+N" di ujung.
+    const keep = Math.max(0, slots - 2);
+    from = Math.max(0, ai - Math.floor(keep / 2));
+    to = Math.min(n, from + keep + 1);
+    from = Math.max(0, to - keep - 1);
+  }
+  const hiddenLeft = from;
+  const hiddenRight = n - to;
+  const passiveCount = to - from - 1 + (hiddenLeft ? 1 : 0) + (hiddenRight ? 1 : 0);
+  const compact = passiveCount > 0 && (width - ACTIVE_WANT - passiveCount * GAP) / passiveCount < COMPACT_BELOW;
+
+  const wanted = [];
+  if (hiddenLeft) wanted.push(chip('left', hiddenLeft));
+  for (const t of tabs.slice(from, to)) wanted.push(updateNode(t, compact));
+  if (hiddenRight) wanted.push(chip('right', hiddenRight));
+
+  // Susun ulang hanya elemen yang posisinya berubah.
+  wanted.forEach((el, i) => { if (strip.children[i] !== el) strip.insertBefore(el, strip.children[i] || null); });
+  while (strip.children.length > wanted.length) strip.lastChild.remove();
+
+  // Buang elemen tab yang sudah ditutup.
+  for (const id of nodes.keys()) if (!tabs.some((t) => t.id === id)) nodes.delete(id);
+}
+
+function updateNode(tab, compact) {
+  let el = nodes.get(tab.id);
+  if (!el) {
+    el = createNode(tab.id);
+    nodes.set(tab.id, el);
+  }
+  const active = tab.id === state.activeId;
+  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '');
+  el.title = active ? '' : (tab.title || tab.url || t('Tab Baru'));
+  el._title.textContent = tab.title || hostOf(tab.url) || t('Tab Baru');
+  setIcon(el, tab);
+
+  if (active) {
+    if (address.parentNode !== el) el.insertBefore(address, el._star);
+    const canMark = /^https?:/.test(tab.url || '');
+    el._star.hidden = !canMark;
+    el._star.classList.toggle('on', !!state.bookmarked);
+    el._star.title = t(state.bookmarked ? 'Hapus dari markah (⌘D)' : 'Simpan ke markah (⌘D)');
+  }
+  return el;
+}
+
+function createNode(id) {
+  const el = document.createElement('div');
+  el._icon = document.createElement('span');
+  el._title = document.createElement('span');
+  el._title.className = 'title';
+  el._star = document.createElement('span');
+  el._star.className = 'star';
+  el._star.append($('star-icon').content.cloneNode(true));
+  el._x = document.createElement('span');
+  el._x.className = 'x';
+  el._x.title = t('Tutup tab (⌘W)');
+  el._x.append($('x-icon').content.cloneNode(true));
+  el.append(el._icon, el._title, el._star, el._x);
+  el._star.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:bookmark'); });
+
+  el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });
+  el.addEventListener('click', () => { if (id !== state.activeId) api.send('tab:activate', id); });
+  el.addEventListener('auxclick', (e) => { if (e.button === 1) api.send('tab:close', id); });
+  el.addEventListener('contextmenu', (e) => {
+    if (id === state.activeId && address.contains(e.target)) return; // klik kanan di kolom URL: menu edit biasa
+    e.preventDefault();
+    api.send('ui:tabMenu', id, e.clientX, e.clientY);
+  });
+  return el;
+}
+
+function setIcon(el, tab) {
+  const internal = String(tab.url).startsWith('cell://');
+  const key = internal ? tab.url : tab.favicon || 'letter:' + (tab.title || hostOf(tab.url) || '•').trim().charAt(0).toUpperCase();
+  if (el._iconKey === key) return;
+  el._iconKey = key;
+  let icon;
+  if (internal) {
+    icon = document.createElement('span');
+    const tpl = tab.url.startsWith('cell://history') ? 'clock-icon' : tab.url.startsWith('cell://bookmarks') ? 'star-icon' : 'gear-icon';
+    icon.append($(tpl).content.cloneNode(true));
+  } else if (tab.favicon) {
+    icon = document.createElement('img');
+    icon.src = tab.favicon;
+    icon.onerror = () => { el._iconKey = null; tab.favicon = null; setIcon(el, tab); };
+  } else {
+    icon = document.createElement('span');
+    icon.textContent = key.slice(7);
+  }
+  icon.className = internal ? 'icon gear' : 'icon';
+  el._icon.replaceWith(icon);
+  el._icon = icon;
+}
+
+const chips = {};
+function chip(side, count) {
+  let el = chips[side];
+  if (!el) {
+    el = chips[side] = document.createElement('div');
+    el.className = 'more';
+    el.title = t('Semua tab');
+    el.addEventListener('click', () => {
+      const r = el.getBoundingClientRect();
+      api.send('ui:overflow', r.left, r.bottom + 4);
+    });
+  }
+  el.textContent = `+${count}`;
+  return el;
+}
+
+// ---- Kolom URL ----
+let justFocused = false;
+url.addEventListener('focus', () => {
+  const tab = activeTab();
+  url.value = tab && !isBlank(tab.url) && !tab.url.startsWith('data:') ? tab.url : '';
+  address.classList.add('focused');
+  api.send('ui:editing', true);
+  url.select();
+  justFocused = true;
+});
+url.addEventListener('mouseup', (e) => {
+  if (justFocused) e.preventDefault(); // pertahankan seleksi teks setelah klik pertama
+  justFocused = false;
+});
+url.addEventListener('blur', () => {
+  api.send('ui:suggestHide', true);
+  address.classList.remove('focused');
+  api.send('ui:editing', false);
+  url.value = '';
+  renderDisplay(activeTab());
+});
+// ---- Saran otomatis ----
+function anchorRect() {
+  const r = (address.parentNode || address).getBoundingClientRect();
+  return { left: r.left, width: r.width };
+}
+url.addEventListener('input', (e) => {
+  api.send('ui:suggest', url.value, String(e.inputType || '').startsWith('delete'), anchorRect());
+});
+// Pelengkap otomatis: tambahkan sisa nama situs dan seleksi bagian tambahannya.
+api.onInline(({ typed, completion }) => {
+  if (!isEditing() || url.value !== typed || url.selectionStart !== typed.length) return;
+  const base = typed.trimEnd();
+  if (!completion.toLowerCase().startsWith(base.toLowerCase())) return;
+  url.value = base + completion.slice(base.length);
+  url.setSelectionRange(base.length, url.value.length);
+});
+// Panah atas/bawah: isi address bar dengan saran yang dipilih.
+api.onFill((text) => {
+  if (!isEditing()) return;
+  url.value = text;
+  url.setSelectionRange(text.length, text.length);
+});
+
+url.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    api.send('ui:suggestMove', e.key === 'ArrowDown' ? 1 : -1);
+    return;
+  }
+  if (e.key === 'Enter' && url.value.trim()) {
+    api.send('tab:navigate', url.value);
+    url.blur();
+  } else if (e.key === 'Escape') {
+    api.send('ui:suggestHide', false);
+    url.blur();
+    api.send('ui:focusPage');
+  }
+});
+
+// ---- Tombol ----
+$('back').onclick = () => api.send('nav:back');
+$('forward').onclick = () => api.send('nav:forward');
+$('reload').onclick = () => api.send(activeTab()?.loading ? 'nav:stop' : 'nav:reload');
+$('new').onclick = () => api.send('tab:new');
+$('downloads').onclick = () => api.send('ui:downloads', $('downloads').getBoundingClientRect().right);
+api.onOpenDownloads(() => $('downloads').click());
+$('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);
+$('menu').onclick = () => {
+  // Buka dari tepi kanan tombol: macOS membalik menu yang tidak muat ke kanan,
+  // jadi tepi kanan menu sejajar dengan tepi kanan tombol ☰.
+  const r = $('menu').getBoundingClientRect();
+  api.send('ui:menu', r.right, r.bottom + 4);
+};
+
+api.onState((s) => { state = s; render(); });
+api.onFocusAddress(() => url.focus());
+api.onBlurAddress(() => { if (document.activeElement === url) url.blur(); });
+// ---- Kaca buram: gambar bagian atas halaman sebagai latar buram ----
+const backdropClip = document.createElement('div');
+backdropClip.id = 'backdropClip';
+const backdrop = document.createElement('div');
+backdrop.id = 'backdrop';
+backdropClip.append(backdrop);
+document.body.prepend(backdropClip);
+api.onBackdrop((url) => {
+  document.documentElement.classList.toggle('glass', !!url);
+  if (url) backdrop.style.backgroundImage = `url("${url}")`;
+});
+
+window.addEventListener('resize', render);
+// Kursor di toolbar: munculkan bilah markah yang sedang tersembunyi (mode "Selalu" di tab berisi halaman).
+document.documentElement.addEventListener('mouseenter', () => api.send('ui:toolbarHover', true));
+document.documentElement.addEventListener('mouseleave', () => api.send('ui:toolbarHover', false));

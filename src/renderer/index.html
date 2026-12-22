@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self'">
+  <title>Cell</title>
+  <link rel="stylesheet" href="toolbar.css">
+</head>
+<body>
+  <div id="bar">
+    <div class="group left">
+      <button id="back" title="Kembali (⌘[)" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <button id="forward" title="Maju (⌘])" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      <button id="reload" title="Muat ulang (⌘R)"><svg class="i-reload" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M12 2v3H9"/></svg><svg class="i-stop" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+    </div>
+
+    <!-- Semua tab, urutan tetap. Tab aktif berisi kolom URL. -->
+    <div id="tabs"></div>
+
+    <div class="group right">
+      <button id="downloads" title="Download (⇧⌘J)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M3 13.5h10"/></svg><svg class="ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/></svg><span class="dot" hidden></span></button>
+      <button id="shield" title="Pemblokir iklan" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 2.8 3.6v4c0 3.1 2.2 5.4 5.2 6.6 3-1.2 5.2-3.5 5.2-6.6v-4z"/><path class="slash" d="M2.5 2.5l11 11"/></svg><span id="badge" hidden></span></button>
+      <button id="new" title="Tab Baru (⌘T)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+      <button id="menu" title="Menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Kolom URL: dipindahkan ke dalam tab yang aktif. -->
+  <div hidden>
+    <div id="address">
+      <div id="display"><svg id="lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span id="host"></span></div>
+      <input id="url" type="text" spellcheck="false" autocomplete="off" placeholder="Cari atau ketik alamat">
+    </div>
+  </div>
+  <template id="gear-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></template>
+  <template id="clock-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.6"/></svg></template>
+  <template id="star-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 2.3 1.7 3.5 3.9.6-2.8 2.7.7 3.8L8 11.1l-3.5 1.8.7-3.8-2.8-2.7 3.9-.6z"/></svg></template>
+  <template id="x-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6M11 5l-6 6"/></svg></template>
+
+  <script src="i18n.js"></script>
+  <script src="toolbar.js"></script>
+</body>
+</html>

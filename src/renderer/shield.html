@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <link rel="stylesheet" href="shield.css">
+</head>
+<body>
+  <div id="panel">
+    <header>
+      <div>
+        <div id="host" class="host"></div>
+        <div id="sub" class="sub"></div>
+      </div>
+      <button id="toggle" class="switch" role="switch" aria-checked="true" title="Pemblokir di situs ini"><span></span></button>
+    </header>
+
+    <div class="level">
+      <div class="scope" id="scope">
+        <button data-scope="site" class="active">Situs ini</button>
+        <button data-scope="global">Semua situs</button>
+      </div>
+      <div class="level-head">
+        <span id="levelLabel">Tingkat di situs ini</span>
+        <span id="levelName" class="level-name"></span>
+      </div>
+      <input id="slider" type="range" min="0" max="2" step="1" value="1">
+      <div class="ticks"><span>Soft</span><span>Medium</span><span>Hard</span></div>
+      <div class="level-foot">
+        <div id="levelHint" class="level-hint"></div>
+        <button id="follow" class="link" hidden>Ikuti global</button>
+      </div>
+    </div>
+
+    <div class="count">
+      <span id="blocked">0</span>
+      <span class="label">diblokir di halaman ini</span>
+    </div>
+
+    <div class="section-title">Domain di halaman ini</div>
+    <ul id="domains"></ul>
+    <div id="empty" class="empty">Belum ada request pihak ketiga.</div>
+
+    <footer>
+      <button id="pick">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h4M3 3v4M13 13H9M13 13V9M7 7l6 6"/></svg>
+        Blokir elemen
+      </button>
+      <button id="settings">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h7M12 4.5h1.5M2.5 11.5H4M6.5 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.2" cy="11.5" r="1.5"/></svg>
+        Pengaturan
+      </button>
+    </footer>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="shield.js"></script>
+</body>
+</html>
