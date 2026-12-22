@@ -84,6 +84,20 @@
         </div>
       </div>
       <div class="group">
+        <h2>Workspace</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Aktifkan workspace</div><div class="hint">Pisahkan tab ke beberapa kumpulan, misalnya Kerja dan Pribadi. Pindah dengan tombol di toolbar atau ⌃1–9. Tab di workspace lain ditidurkan.</div></div>
+            <button class="switch" id="workspacesOn" role="switch"><span></span></button>
+          </div>
+          <div id="workspaceList"></div>
+          <form class="row add" id="workspaceForm">
+            <input id="workspaceInput" placeholder="Nama workspace baru, misalnya Kerja" spellcheck="false" autocomplete="off" maxlength="40">
+            <button class="btn" type="submit">Tambah</button>
+          </form>
+        </div>
+      </div>
+      <div class="group">
         <h2>Zoom</h2>
         <div class="card">
           <div class="row">

@@ -9,6 +9,7 @@ const privacy = require('./privacy');
 const permissions = require('./permissions');
 const exitCleaner = require('./exit-cleaner');
 const zoom = require('./zoom');
+const workspaces = require('./workspaces');
 const { site } = require('./site');
 const i18n = require('./i18n');
 
@@ -54,6 +55,7 @@ function snapshot() {
       sites: adblock.siteRules(),
       status: adblock.statusOf(),
     },
+    workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
     clearOnExit: { choices: exitCleaner.choices(), keep: exitCleaner.keepList() },
@@ -86,6 +88,7 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
     if (key === 'pipButton') settings.set('pipButton', !!value);
+    if (key === 'workspaces') settings.set('workspaces', !!value);
     if (key === 'swipeNavigation') settings.set('swipeNavigation', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);
     if (key === 'stripTracking') settings.set('stripTracking', !!value);
@@ -133,6 +136,11 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     settings.set('clearOnExitKeep', [...new Set(clean)]);
   });
   handle('cs:clearNow', () => exitCleaner.run());
+  handle('cs:workspace', (action, id, value) => {
+    if (action === 'add') workspaces.add(value?.name);
+    if (action === 'update') workspaces.update(String(id), value || {});
+    if (action === 'remove') workspaces.remove(String(id));
+  });
   handle('cs:setDefaultZoom', (percent) => { if (zoom.STEPS.includes(Number(percent))) settings.set('defaultZoom', Number(percent)); });
   handle('cs:removeSiteZoom', (host) => { const m = { ...zoom.siteZooms() }; delete m[String(host)]; settings.set('siteZoom', m); });
   handle('cs:setCustom', (text) => adblock.setCustomFilters(String(text)));

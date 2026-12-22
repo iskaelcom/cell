@@ -5,6 +5,11 @@ const t = window.i18n.t;
 const strip = $('tabs');
 const address = $('address');
 const url = $('url');
+// Elemen di dalam kolom URL: disimpan sekarang, karena kolom URL bisa sesaat lepas dari dokumen
+// (tab aktif ditutup / pindah workspace) sehingga getElementById tidak menemukannya.
+const hostEl = $('host');
+const lockEl = $('lock');
+const insecureEl = $('insecure');
 
 const TAB_MIN = 28;        // lebar tab pasif mode ikon
 const ACTIVE_MIN = 160;    // lebar minimum tab aktif
@@ -29,11 +34,11 @@ function hostOf(u) {
 // Tampilan kolom URL saat tidak diedit: ikon gembok + domain, rata tengah.
 function renderDisplay(tab) {
   const blank = !tab || isBlank(tab.url) || tab.url.startsWith('data:');
-  $('host').textContent = blank ? '' : hostOf(tab.url);
-  $('lock').classList.toggle('hidden', blank || !tab.url.startsWith('https:'));
+  hostEl.textContent = blank ? '' : hostOf(tab.url);
+  lockEl.classList.toggle('hidden', blank || !tab.url.startsWith('https:'));
   // Situs tanpa HTTPS: tanda "Tidak aman" (kecuali alamat lokal untuk pengembangan).
   const local = /^http:\/\/(localhost|127\.|\[::1\]|192\.168\.|10\.)/i.test(tab?.url || '');
-  $('insecure').classList.toggle('hidden', blank || !String(tab?.url).startsWith('http:') || local);
+  insecureEl.classList.toggle('hidden', blank || !String(tab?.url).startsWith('http:') || local);
   url.placeholder = blank ? t('Cari atau ketik alamat') : '';
 }
 
@@ -70,7 +75,19 @@ function render() {
   renderShield(state.shield);
   renderDownloads(state.downloads);
   applyTint(state.tint);
+  renderWorkspace(state.workspace);
   renderTabs();
+}
+
+// Tombol workspace (hanya kalau fitur aktif): titik warna + nama.
+function renderWorkspace(ws) {
+  const btn = $('workspace');
+  btn.hidden = !ws;
+  document.documentElement.classList.toggle('has-ws', !!ws);
+  if (!ws) return;
+  btn.querySelector('.ws-name').textContent = ws.name;
+  btn.style.setProperty('--ws', ws.color);
+  btn.title = t('Workspace: {name}', { name: ws.name });
 }
 
 function renderShield(shield) {
@@ -191,7 +208,7 @@ function createNode(id) {
   el._x.className = 'x';
   el._x.title = t('Tutup tab (⌘W)');
   el._x.append($('x-icon').content.cloneNode(true));
-  el.append(el._icon, el._title, el._zoom, el._book, el._star, el._x);
+  el.append(el._icon, el._book, el._title, el._zoom, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
   el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
   el._star.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:bookmark'); });
@@ -311,6 +328,7 @@ $('back').onclick = () => api.send('nav:back');
 $('forward').onclick = () => api.send('nav:forward');
 $('reload').onclick = () => api.send(activeTab()?.loading ? 'nav:stop' : 'nav:reload');
 $('new').onclick = () => api.send('tab:new');
+$('workspace').onclick = () => { const r = $('workspace').getBoundingClientRect(); api.send('ui:workspace', r.left, r.bottom + 4); };
 $('downloads').onclick = () => api.send('ui:downloads', $('downloads').getBoundingClientRect().right);
 api.onOpenDownloads(() => $('downloads').click());
 $('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);

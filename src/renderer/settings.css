@@ -295,3 +295,12 @@ select.allow { color: var(--green); }
 
 .actions-row { display: flex; justify-content: flex-end; margin-top: 8px; }
 #exitKeepGroup[hidden] { display: none; }
+
+/* Workspace: titik warna (input color) + nama yang bisa diedit */
+.ws-row input[type=color] { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; flex: none; }
+.ws-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.ws-row input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.ws-row input.ws-name { flex: 1; min-width: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; font: inherit; padding: 4px 6px; }
+.ws-row input.ws-name:hover { border-color: var(--border); }
+.ws-row input.ws-name:focus { border-color: var(--accent); outline: none; }
+#workspaceList[hidden], #workspaceForm[hidden] { display: none; }

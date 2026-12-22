@@ -344,3 +344,10 @@ svg {
 .zoom { display: none; flex: none; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--tab); color: var(--fg); font-size: 11px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
 .tab.active .zoom:not([hidden]) { display: block; }
 .zoom:hover { background: var(--hover); }
+
+/* Workspace: kolom kiri melebar untuk tombol titik warna + nama */
+.has-ws #bar { grid-template-columns: auto 1fr 170px; }
+#workspace[hidden] { display: none; }
+#workspace { width: auto; max-width: 110px; padding: 0 8px 0 7px; display: flex; align-items: center; gap: 6px; font: 500 12px -apple-system, sans-serif; }
+#workspace .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ws); flex: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ws) 25%, transparent); }
+#workspace .ws-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

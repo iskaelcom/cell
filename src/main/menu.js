@@ -103,6 +103,12 @@ function buildAppMenu(tabs) {
         { type: 'separator' },
         ...tabItems,
         { label: t('Tab Terakhir'), accelerator: 'CmdOrCtrl+9', click: () => tabs.select(-1) },
+        ...(require('./workspaces').enabled() ? [
+          { type: 'separator' },
+          ...require('./workspaces').list().slice(0, 9).map((w, i) => ({
+            label: t('Workspace: {name}', { name: w.name }), accelerator: `Ctrl+${i + 1}`, click: () => tabs.switchWorkspaceIndex(i),
+          })),
+        ] : []),
       ],
     },
     {

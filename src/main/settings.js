@@ -22,6 +22,8 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  workspaces: false,       // workspace (opsional)
+  workspaceList: null,     // [{ id, name, color }]
   defaultZoom: 100,        // zoom bawaan (persen)
   siteZoom: {},            // zoom per situs { host: persen }
   stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link

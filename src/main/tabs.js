@@ -5,6 +5,7 @@ const path = require('path');
 const settings = require('./settings');
 const adblock = require('./adblock');
 const privacy = require('./privacy');
+const workspaces = require('./workspaces');
 const sandboxes = require('./sandboxes');
 const reader = require('./reader');
 const zoom = require('./zoom');
@@ -51,6 +52,9 @@ class TabManager {
     this.nextId = 1;
     this.closedUrls = [];
     this.editingAddress = false;
+    // Workspace: id yang tampil di jendela ini, dan tab tidur milik workspace lain { id: { tabs, active } }.
+    this.workspace = workspaces.list()[0].id;
+    this.stash = {};
 
     win.on('resize', () => this.layout());
     // Electron memberi fokus ke toolbar setiap kali jendela aktif lagi. Kembalikan ke halaman,
@@ -344,7 +348,7 @@ class TabManager {
   }
 
   // opener: tab asal (link/popup dari tab privat ikut sandbox tab asalnya).
-  create(url, { activate = true, index, private: isPrivate = this.privateWindow, opener = null } = {}) {
+  create(url, { activate = true, index, private: isPrivate = this.privateWindow, opener = null, sleep = null } = {}) {
     // Tab baru tanpa alamat: halaman tab baru Cell kalau dipilih di Pengaturan (bukan untuk tab privat).
     if (!url && !isPrivate && settings.get('newTabPage') === 'speed') url = 'cell://newtab';
     const internal = pageOf(url);
@@ -378,6 +382,11 @@ class TabManager {
       tab.title = t(page.title);
       const hash = String(url).split('#')[1] || '';
       view.webContents.loadFile(path.join(__dirname, '../renderer', page.file), hash ? { hash } : {}).catch(() => {});
+    } else if (url && sleep) {
+      // Tab tidur (workspace): dimuat saat pertama kali dibuka.
+      tab.sleeping = true;
+      tab.title = sleep.title || '';
+      tab.favicon = sleep.favicon || null;
     } else if (url) {
       view.webContents.loadURL(url).catch(() => {});
     }
@@ -476,10 +485,100 @@ class TabManager {
     wc.on('enter-html-full-screen', () => { tab.fullscreen = true; this.layout(); });
     wc.on('leave-html-full-screen', () => { tab.fullscreen = false; this.layout(); });
     wc.on('did-start-navigation', (d) => {
-      if (d.isMainFrame && !d.isSameDocument) adblock.resetStats(wc.id);
+      if (d.isMainFrame && !d.isSameDocument) {
+        adblock.resetStats(wc.id);
+        const ua = privacy.uaFor(d.url, wc.session);
+        if (wc.getUserAgent() !== ua) wc.setUserAgent(ua);
+      }
     });
     wc.on('found-in-page', (_e, result) => this.find?.result(wc, result));
     wc.on('context-menu', (_e, params) => pageContextMenu(this, tab, params));
+  }
+
+  // ---- Workspace ----
+  workspacesOn() { return !this.privateWindow && workspaces.enabled(); }
+
+  // Simpan tab biasa (bukan privat) yang sedang tampil sebagai tab tidur workspace `id`, lalu tutup view-nya.
+  stashCurrent() {
+    const own = this.tabs.filter((t) => !t.private);
+    const keep = own.filter((t) => !isBlank(t.url) && !t.url.startsWith('data:'));
+    const prev = this.stash[this.workspace]?.tabs || [];
+    this.stash[this.workspace] = {
+      tabs: [...prev, ...keep.map(({ url, title, favicon }) => ({ url, title, favicon }))],
+      active: Math.max(0, prev.length + keep.findIndex((t) => t.id === this.activeId)),
+    };
+    if (!this.stash[this.workspace].tabs.length) delete this.stash[this.workspace];
+    for (const tab of own) {
+      this.tabs.splice(this.tabs.indexOf(tab), 1);
+      if (tab.id === this.activeId) { this.win.contentView.removeChildView(tab.view); this.activeId = null; }
+      tab.view.webContents.close();
+    }
+  }
+
+  // Bangunkan daftar tab tidur workspace `id` di jendela ini (tab-nya dimuat saat dibuka).
+  unstash(id) {
+    const saved = this.stash[id];
+    delete this.stash[id];
+    const created = (saved?.tabs || []).map((d) => this.create(d.url, { activate: false, sleep: d, private: false }));
+    return created[saved?.active] || created[0] || null;
+  }
+
+  switchWorkspace(id) {
+    if (!this.workspacesOn() || id === this.workspace || !workspaces.list().some((w) => w.id === id)) return;
+    this.stashCurrent();
+    this.workspace = id;
+    const tab = this.unstash(id);
+    if (tab) this.activate(tab.id);
+    else this.create();
+    this.saveSoon();
+  }
+
+  switchWorkspaceIndex(i) {
+    const w = workspaces.list()[i];
+    if (w) this.switchWorkspace(w.id);
+  }
+
+  moveTabToWorkspace(tabId, id) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab || tab.private || id === this.workspace) return;
+    const entry = (this.stash[id] ||= { tabs: [], active: 0 });
+    entry.tabs.push({ url: tab.url, title: tab.title, favicon: tab.favicon });
+    this.close(tabId, { quiet: true });
+  }
+
+  // Setelah pengaturan berubah: fitur dimatikan → semua tab tidur kembali ke jendela;
+  // workspace dihapus → tab-nya pindah ke workspace pertama.
+  syncWorkspaces() {
+    const ids = workspaces.list().map((w) => w.id);
+    const first = ids[0];
+    const wake = (key) => { this.unstash(key); };
+    if (!this.workspacesOn()) {
+      Object.keys(this.stash).forEach(wake);
+      this.workspace = first;
+    } else {
+      for (const key of Object.keys(this.stash)) {
+        if (ids.includes(key)) continue;
+        if (first === this.workspace) wake(key);
+        else { (this.stash[first] ||= { tabs: [], active: 0 }).tabs.push(...this.stash[key].tabs); delete this.stash[key]; }
+      }
+      if (!ids.includes(this.workspace)) { this.workspace = first; wake(first); }
+    }
+    this.emit();
+    this.saveSoon();
+  }
+
+  workspaceMenu(x, y) {
+    const list = workspaces.list();
+    Menu.buildFromTemplate([
+      ...list.map((w, i) => ({
+        label: w.name, type: 'radio', checked: w.id === this.workspace,
+        accelerator: i < 9 ? `Ctrl+${i + 1}` : undefined, registerAccelerator: false,
+        click: () => this.switchWorkspace(w.id),
+      })),
+      { type: 'separator' },
+      { label: t('Workspace Baru'), click: () => { const w = workspaces.add(t('Workspace {n}', { n: list.length + 1 })); this.switchWorkspace(w.id); this.onWorkspacesChanged?.(); } },
+      { label: t('Kelola Workspace…'), click: () => this.openSettings('general') },
+    ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
   }
 
   activate(id) {
@@ -492,6 +591,7 @@ class TabManager {
     this.find?.close();
     if (prev && prev !== tab) this.win.contentView.removeChildView(prev.view);
     this.activeId = id;
+    if (tab.sleeping) { tab.sleeping = false; tab.view.webContents.loadURL(tab.url).catch(() => {}); }
     this.win.contentView.addChildView(tab.view);
     this.bar?.raise(); // bilah markah tetap di atas halaman
     this.layout();
@@ -503,11 +603,12 @@ class TabManager {
     this.saveSoon();
   }
 
-  close(id) {
+  // quiet: tab dipindah ke workspace lain, bukan ditutup (tidak masuk "buka kembali tab").
+  close(id, { quiet = false } = {}) {
     const i = this.tabs.findIndex((t) => t.id === id);
     if (i < 0) return;
     const [tab] = this.tabs.splice(i, 1);
-    if (!isBlank(tab.url) && !tab.private) this.closedUrls.push(tab.url);
+    if (!quiet && !isBlank(tab.url) && !tab.private) this.closedUrls.push(tab.url);
     // Tab privat ditutup: hapus data privat kalau tidak ada lagi tab privat di jendela mana pun.
     if (tab.private) this.onPrivateClosed?.(tab.sandbox);
     if (id === this.activeId) {
@@ -619,6 +720,7 @@ class TabManager {
         return { id, title, url, favicon, loading, private: !!p, sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null, readerable: !!rest.readerable, reader: !!rest.reader };
       }),
       private: !!this.active?.private,
+      workspace: this.workspacesOn() ? (({ id, name, color }) => ({ id, name, color }))(workspaces.get(this.workspace)) : null,
     });
   }
 
@@ -635,6 +737,8 @@ class TabManager {
     settings.write('session.json', {
       urls: open.map((t) => t.url),
       active: Math.max(0, open.findIndex((t) => t.id === this.activeId)),
+      workspace: this.workspace,
+      stash: this.stash,
     });
   }
 
@@ -647,12 +751,18 @@ class TabManager {
         body: t('{n} tab terakhir sudah dipulihkan.', { n: session.urls.length }),
       }).show();
     }
+    // Tab tidur workspace lain ikut dipulihkan (kalau workspace dimatikan, syncWorkspaces menggabungkannya).
+    if (session?.stash && typeof session.stash === 'object') {
+      this.stash = session.stash;
+      if (session.workspace) this.workspace = session.workspace;
+    }
     if (session?.urls?.length) {
       session.urls.forEach((url) => this.create(url, { activate: false }));
       this.activate((this.tabs[session.active] || this.tabs[0]).id);
     } else {
       this.create();
     }
+    if (Object.keys(this.stash).length || !workspaces.list().some((w) => w.id === this.workspace)) this.syncWorkspaces();
   }
 
   // ---- IPC dari toolbar ----
@@ -676,6 +786,7 @@ class TabManager {
     on('ui:bookmark', () => this.toggleBookmark());
     on('ui:reader', () => this.toggleReader());
     on('ui:zoomReset', () => this.zoomActive(0));
+    on('ui:workspace', (x, y) => this.workspaceMenu(x, y));
     // Kontrol di halaman mode baca (lewat preload tab): simpan pengaturan / keluar.
     this.scope.ipc('page:reader', (e, detail) => {
       const tab = this.tabs.find((x) => x.view.webContents === e.sender);
@@ -729,6 +840,10 @@ class TabManager {
         { type: 'separator' },
         { label: t('Muat Ulang'), click: () => this.tabs[i]?.view.webContents.reload() },
         { label: t('Buka Kembali Tab Tertutup'), enabled: this.closedUrls.length > 0, click: () => this.reopen() },
+        ...(this.workspacesOn() && !this.tabs[i].private ? [
+          { type: 'separator' },
+          { label: t('Pindahkan ke Workspace'), submenu: workspaces.list().filter((w) => w.id !== this.workspace).map((w) => ({ label: w.name, click: () => this.moveTabToWorkspace(id, w.id) })).concat(workspaces.list().length > 1 ? [] : [{ label: t('Belum ada workspace lain'), enabled: false }]) },
+        ] : []),
       ]), x, y);
     });
     on('ui:overflow', (x, y) => popupAt(Menu.buildFromTemplate(this.tabs.map((tab) => ({

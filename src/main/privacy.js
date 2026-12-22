@@ -24,6 +24,15 @@ function applySwitches() {
 // Hapus token "Electron/x" dan nama aplikasi supaya UA sama dengan Chrome biasa.
 const cleanUA = (ua) => ua.replace(/\s(Electron|cell-browser|Cell)\/\S+/g, '');
 
+// Login Google menolak browser berbasis Electron ("This browser or app may not be secure"),
+// walaupun UA-nya sudah bersih. Cara yang umum dipakai aplikasi Electron lain: di halaman login
+// Google saja, menyamar sebagai Firefox (Google tidak memeriksa client hints Chromium untuk Firefox).
+const GOOGLE_LOGIN = new Set(['accounts.google.com', 'accounts.youtube.com']);
+const FIREFOX_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0';
+const isGoogleLogin = (url) => { try { return GOOGLE_LOGIN.has(new URL(url).hostname); } catch { return false; } };
+// UA yang dipakai webContents untuk sebuah URL (supaya navigator.userAgent ikut cocok).
+const uaFor = (url, ses) => (isGoogleLogin(url) ? FIREFOX_UA : cleanUA(ses.getUserAgent()));
+
 const { site } = require('./site');
 const permissions = require('./permissions');
 const { t } = require('./i18n');
@@ -36,6 +45,10 @@ function setupSession(ses, getWindow) {
   // Cookie pihak ketiga: jangan kirim cookie ke situs yang berbeda dari halaman utama.
   ses.webRequest.onBeforeSendHeaders((d, cb) => {
     const headers = d.requestHeaders;
+    if (isGoogleLogin(d.url)) {
+      headers['User-Agent'] = FIREFOX_UA;
+      for (const k of Object.keys(headers)) if (/^sec-ch-ua/i.test(k)) delete headers[k];
+    }
     if (d.resourceType !== 'mainFrame' && headers.Cookie) {
       try {
         const top = d.webContents?.getURL();
@@ -125,4 +138,4 @@ async function clearPrivatePartition(partition) {
   await Promise.all([ses.clearStorageData(), ses.clearCache(), ses.clearAuthCache()]).catch(() => {});
 }
 
-module.exports = { applySwitches, cleanUA, setupSession, applyDoh, preparePrivateSession, clearPrivatePartition };
+module.exports = { applySwitches, cleanUA, uaFor, setupSession, applyDoh, preparePrivateSession, clearPrivatePartition };

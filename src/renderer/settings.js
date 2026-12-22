@@ -446,6 +446,42 @@ $('clearNow').onclick = () => {
   if (confirm(t('Hapus data yang dipilih sekarang? Situs yang dikecualikan tetap login.'))) call(api.clearNow(), t('Data dihapus'));
 };
 
+// ---- Workspace ----
+function renderWorkspaces() {
+  const w = data.workspaces;
+  setSwitch($('workspacesOn'), w.enabled);
+  $('workspaceList').hidden = $('workspaceForm').hidden = !w.enabled;
+  $('workspaceList').replaceChildren(...w.list.map((ws, i) => {
+    const row = document.createElement('div');
+    row.className = 'row site ws-row';
+    const color = document.createElement('input');
+    color.type = 'color'; color.value = ws.color; color.title = t('Warna');
+    color.onchange = () => call(api.workspace('update', ws.id, { color: color.value }));
+    const name = document.createElement('input');
+    name.className = 'ws-name'; name.value = ws.name; name.maxLength = 40; name.spellcheck = false;
+    name.onchange = () => call(api.workspace('update', ws.id, { name: name.value }));
+    name.onkeydown = (e) => { if (e.key === 'Enter') name.blur(); };
+    const key = document.createElement('span'); key.className = 'age'; key.textContent = i < 9 ? `⌃${i + 1}` : '';
+    row.append(color, name, key);
+    if (w.list.length > 1) {
+      const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus {site}', { site: ws.name }); rm.append(xIcon());
+      rm.onclick = () => {
+        if (confirm(t('Hapus workspace "{name}"? Tab-nya dipindah ke workspace pertama.', { name: ws.name }))) call(api.workspace('remove', ws.id));
+      };
+      row.append(rm);
+    }
+    return row;
+  }));
+}
+$('workspacesOn').onclick = () => call(api.setGeneral('workspaces', !isOn($('workspacesOn'))));
+$('workspaceForm').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('workspaceInput').value.trim();
+  if (!v) return;
+  $('workspaceInput').value = '';
+  call(api.workspace('add', null, { name: v }));
+};
+
 // ---- Zoom ----
 function renderZoom() {
   const z = data.zoom;
@@ -489,6 +525,7 @@ function render() {
   else if (!draftChanged()) draft = { ...appliedState() };
   renderGeneral();
   renderZoom();
+  renderWorkspaces();
   renderDoh();
   renderPermissions();
   renderClearOnExit();

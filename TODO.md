@@ -27,7 +27,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **10. Picture-in-Picture** — video mengambang di pojok layar, lewat tombol atau menu klik kanan.
 - [x] **11. Gestur trackpad** — geser dua jari ke kiri/kanan untuk mundur/maju.
 - [x] **12. Zoom per situs yang diingat**
-- [ ] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
+- [x] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
 
 ## Data
 
@@ -37,3 +37,4 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 ## Distribusi
 
 - [ ] **16. Cell.app + `.dmg`** — bisa dibuka dari Dock dan Launchpad tanpa `npm start`, lengkap dengan ikon aplikasi.
+- [ ] **17. Dukungan passkey** — login dengan passkey (Touch ID + iCloud Keychain), misalnya di Google. Electron belum mendukungnya, jadi perlu modul native macOS (AuthenticationServices) dan aplikasi yang ditandatangani dengan entitlement; kerjakan bersama poin 16. Sementara ini: pilih "Try another way" di halaman login.

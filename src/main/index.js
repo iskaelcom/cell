@@ -108,6 +108,12 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
 
   const tabs = new TabManager(win, { privateWindow, persist: !privateWindow && !allTabs().some((t) => t.persist) });
   windows.add(tabs);
+  // Workspace baru dari menu toolbar: perbarui shortcut ⌃1–9, tombol workspace & halaman Pengaturan.
+  tabs.onWorkspacesChanged = () => {
+    rebuildMenu();
+    for (const other of allTabs()) other.emit();
+    for (const wc of allTabs().flatMap((x) => x.pageContents('settings'))) if (!wc.isDestroyed()) wc.reload();
+  };
   tabs.bar = new BookmarksBar(win, {
     open: (url, newTab) => tabs.openBookmarkUrl(url, newTab),
     menu: (id, x, y) => tabs.bookmarkMenu(id, x, y),
@@ -206,7 +212,7 @@ app.whenReady().then(async () => {
     setBookmarksBarMode: (mode) => currentTabs()?.setBookmarksBarMode(mode),
     getBookmarksBarMode: () => currentTabs()?.bookmarksBarMode() || 'never',
     onChanged: () => {
-      for (const tabs of allTabs()) { tabs.emit(); tabs.panel?.update(); }
+      for (const tabs of allTabs()) { tabs.syncWorkspaces(); tabs.panel?.update(); }
       rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
       // Warna tema ke popup & halaman Cell (hanya kalau berubah).
       const c = theme.color();

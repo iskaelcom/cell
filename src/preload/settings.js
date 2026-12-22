@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('cs', {
   setLevel: (level, custom) => ipcRenderer.invoke('cs:setLevel', level, custom),
   updateLists: () => ipcRenderer.invoke('cs:updateLists'),
   setCustom: (text) => ipcRenderer.invoke('cs:setCustom', text),
+  workspace: (action, id, value) => ipcRenderer.invoke('cs:workspace', action, id, value),
   setDefaultZoom: (p) => ipcRenderer.invoke('cs:setDefaultZoom', p),
   removeSiteZoom: (host) => ipcRenderer.invoke('cs:removeSiteZoom', host),
   setClearOnExit: (kind, value) => ipcRenderer.invoke('cs:setClearOnExit', kind, value),

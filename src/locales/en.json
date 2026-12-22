@@ -409,5 +409,16 @@
   "Untuk situs yang belum punya zoom sendiri. ⌘+ / ⌘− mengubah zoom per situs dan diingat.": "For sites without their own zoom. ⌘+ / ⌘− change zoom per site and it's remembered.",
   "Kembalikan zoom ke {n}% (⌘0)": "Reset zoom to {n}% (⌘0)",
   "Geser dua jari untuk mundur/maju": "Swipe with two fingers to go back/forward",
-  "Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.": "Swipe right on the trackpad to go back, left to go forward."
+  "Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.": "Swipe right on the trackpad to go back, left to go forward.",
+  "Aktifkan workspace": "Enable workspaces",
+  "Pisahkan tab ke beberapa kumpulan, misalnya Kerja dan Pribadi. Pindah dengan tombol di toolbar atau ⌃1–9. Tab di workspace lain ditidurkan.": "Split tabs into sets such as Work and Personal. Switch with the toolbar button or ⌃1–9. Tabs in other workspaces are put to sleep.",
+  "Nama workspace baru, misalnya Kerja": "New workspace name, e.g. Work",
+  "Warna": "Color",
+  "Hapus workspace \"{name}\"? Tab-nya dipindah ke workspace pertama.": "Delete workspace \"{name}\"? Its tabs move to the first workspace.",
+  "Workspace: {name}": "Workspace: {name}",
+  "Workspace Baru": "New Workspace",
+  "Workspace {n}": "Workspace {n}",
+  "Kelola Workspace…": "Manage Workspaces…",
+  "Pindahkan ke Workspace": "Move to Workspace",
+  "Belum ada workspace lain": "No other workspaces yet"
 }
