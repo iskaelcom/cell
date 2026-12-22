@@ -25,20 +25,9 @@ function applySwitches() {
 const cleanUA = (ua) => ua.replace(/\s(Electron|cell-browser|Cell)\/\S+/g, '');
 
 const { site } = require('./site');
+const permissions = require('./permissions');
 const { t } = require('./i18n');
 
-const PERMISSION_LABELS = {
-  media: 'kamera/mikrofon',
-  geolocation: 'lokasi',
-  notifications: 'notifikasi',
-  midi: 'perangkat MIDI',
-  midiSysex: 'perangkat MIDI',
-  'clipboard-read': 'clipboard',
-  'display-capture': 'rekam layar',
-  hid: 'perangkat HID',
-  serial: 'port serial',
-  usb: 'perangkat USB',
-};
 const ALWAYS_ALLOW = new Set(['fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
 
 function setupSession(ses, getWindow) {
@@ -56,35 +45,41 @@ function setupSession(ses, getWindow) {
     cb({ requestHeaders: headers });
   });
 
-  // Izin situs: selalu tanya dulu, ingat jawaban selama aplikasi berjalan.
-  const decisions = new Map();
+  // Izin situs: keputusan per situs (lihat permissions.js). Kalau belum diputuskan, tanya pengguna.
   const originOf = (u) => { try { return new URL(u).origin; } catch { return null; } };
+  const { BrowserWindow } = require('electron');
 
   ses.setPermissionRequestHandler(async (wc, permission, callback, details) => {
     if (ALWAYS_ALLOW.has(permission)) return callback(true);
-    const label = PERMISSION_LABELS[permission];
+    const types = permissions.typesFor(permission, details);
     const origin = originOf(details.requestingUrl || wc.getURL());
-    if (!label || !origin) return callback(false);
-    const key = `${origin}|${permission}`;
-    if (decisions.has(key)) return callback(decisions.get(key));
-    const { response, checkboxChecked } = await dialog.showMessageBox(getWindow(), {
+    if (!types || !origin) return callback(false);
+    const decision = permissions.decide(origin, types, ses);
+    if (decision !== 'ask') return callback(decision === 'allow');
+    const what = types.map((tp) => t(permissions.LABELS[tp]).toLowerCase()).join(' & ');
+    const parent = BrowserWindow.fromWebContents(wc) || getWindow();
+    const { response, checkboxChecked } = await dialog.showMessageBox(parent, {
       type: 'question',
       buttons: [t('Izinkan'), t('Tolak')],
       defaultId: 1,
       cancelId: 1,
-      message: t('{host} ingin mengakses {what}.', { host: new URL(origin).host, what: t(label) }),
+      message: t('{host} ingin mengakses {what}.', { host: new URL(origin).host, what }),
+      detail: t('Bisa diubah kapan saja di Pengaturan → Privasi → Izin situs.'),
       checkboxLabel: t('Ingat pilihan ini'),
       checkboxChecked: true,
     });
     const allowed = response === 0;
-    if (checkboxChecked) decisions.set(key, allowed);
+    if (checkboxChecked) for (const tp of types) permissions.set(origin, tp, allowed ? 'allow' : 'deny', ses);
     callback(allowed);
   });
 
-  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => {
+  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin, details) => {
     if (ALWAYS_ALLOW.has(permission)) return true;
-    return decisions.get(`${originOf(requestingOrigin)}|${permission}`) === true;
+    const types = permissions.typesFor(permission, details);
+    const origin = originOf(requestingOrigin);
+    return !!types && !!origin && permissions.decide(origin, types, ses) === 'allow';
   });
+
 }
 
 // DNS over HTTPS. Dipanggil saat start dan setiap kali pengaturannya diubah.
@@ -109,4 +104,25 @@ function applyDoh() {
   return { mode: secureDnsMode, server };
 }
 
-module.exports = { applySwitches, cleanUA, setupSession, applyDoh };
+// Session privat: partition tanpa "persist:" = hanya di memori, tidak ada yang ditulis ke disk.
+// Setiap sandbox privat punya partition sendiri (lihat sandboxes.js).
+const prepared = new Set();
+function preparePrivateSession(partition, getWindow, extras) {
+  const { session } = require('electron');
+  const ses = session.fromPartition(partition);
+  if (!prepared.has(partition)) {
+    prepared.add(partition);
+    setupSession(ses, getWindow);
+    extras?.(ses);
+  }
+  return ses;
+}
+
+// Hapus semua cookie, cache, login, dan penyimpanan situs sebuah sandbox privat.
+async function clearPrivatePartition(partition) {
+  const { session } = require('electron');
+  const ses = session.fromPartition(partition);
+  await Promise.all([ses.clearStorageData(), ses.clearCache(), ses.clearAuthCache()]).catch(() => {});
+}
+
+module.exports = { applySwitches, cleanUA, setupSession, applyDoh, preparePrivateSession, clearPrivatePartition };

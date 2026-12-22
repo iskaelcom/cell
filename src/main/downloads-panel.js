@@ -1,5 +1,6 @@
 // Popup riwayat download: muncul di bawah ikon download di toolbar.
-const { WebContentsView, ipcMain } = require('electron');
+const { WebContentsView } = require('electron');
+const { windowScope } = require('./window-scope');
 const path = require('path');
 const downloads = require('./downloads');
 
@@ -9,6 +10,7 @@ const TOOLBAR_HEIGHT = 40;
 class DownloadsPanel {
   constructor(win) {
     this.win = win;
+    this.scope = windowScope(win);
     this.visible = false;
     this.height = 160;
     this.right = 0;
@@ -24,6 +26,7 @@ class DownloadsPanel {
     });
     this.view.setBackgroundColor('#00000000');
     this.view.setBorderRadius?.(12);
+    this.scope.own(this.view);
     this.view.webContents.loadFile(path.join(__dirname, '../renderer/downloads.html'));
     // Tutup saat klik di luar, kecuali sesaat setelah aksi di panel (membuka file/Finder mencuri fokus).
     this.view.webContents.on('blur', () => {
@@ -31,7 +34,7 @@ class DownloadsPanel {
       this.hide();
     });
 
-    const on = (channel, fn) => ipcMain.on(channel, (e, ...args) => {
+    const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
       if (e.sender === this.view.webContents) fn(...args);
     });
     const action = (fn) => (...args) => { this.keepOpenUntil = Date.now() + 1500; fn(...args); };
@@ -45,7 +48,7 @@ class DownloadsPanel {
     on('dlp:clear', action(() => downloads.clear()));
     on('dlp:folder', action(() => downloads.openFolder()));
 
-    downloads.events.on('changed', () => this.update());
+    this.scope.listen(downloads.events, 'changed', () => this.update());
     win.on('resize', () => this.layout());
   }
 

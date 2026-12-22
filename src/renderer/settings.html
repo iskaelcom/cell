@@ -54,6 +54,13 @@
               <option value="never">Sembunyikan</option>
             </select>
           </div>
+          <div class="row">
+            <div class="text"><div class="label">Halaman tab baru</div><div class="hint">Tab privat selalu kosong.</div></div>
+            <select id="newTabPage">
+              <option value="blank">Kosong</option>
+              <option value="speed">Jam &amp; situs favorit</option>
+            </select>
+          </div>
           <div class="row colors-row">
             <div class="text"><div class="label">Warna toolbar</div><div class="hint">Dipakai di tab kosong, halaman Cell, dan situs tanpa warna.</div></div>
             <div class="swatches" id="swatches"></div>
@@ -164,6 +171,26 @@ example.com##.banner-iklan
         </div>
       </div>
       <div class="group">
+        <h2>Penjelajahan privat</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Mode privat (⇧⌘N)</div><div class="hint">Data privat (cookie, cache, login) selalu terpisah dan dihapus saat ditutup.</div></div>
+            <select id="privateMode">
+              <option value="window">Jendela privat terpisah</option>
+              <option value="tab">Tab privat di jendela yang sama</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Pemisahan data privat</div><div class="hint" id="isolationHint"></div></div>
+            <select id="privateIsolation">
+              <option value="shared">Bersama (seperti Chrome)</option>
+              <option value="window">Per jendela</option>
+              <option value="tab">Per tab (seperti Safari)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="group">
         <h2>DNS aman (DNS over HTTPS)</h2>
         <div class="card">
           <div class="row">
@@ -183,6 +210,31 @@ example.com##.banner-iklan
             <button class="btn" type="submit">Simpan</button>
           </form>
         </div>
+      </div>
+      <div class="group">
+        <h2>Izin situs</h2>
+        <div class="card" id="permDefaults"></div>
+        <p class="note">Bawaan untuk situs yang belum pernah kamu beri jawaban. "Blokir semua" menolak tanpa bertanya.</p>
+      </div>
+      <div class="group">
+        <h2>Izin per situs</h2>
+        <div id="permSites"></div>
+      </div>
+      <div class="group">
+        <h2>Saat Cell ditutup, hapus</h2>
+        <div class="card" id="exitKinds"></div>
+        <p class="note">Untuk penjelajahan biasa. Data privat selalu dihapus saat jendela/tab privat ditutup.</p>
+      </div>
+      <div class="group" id="exitKeepGroup">
+        <h2>Jangan hapus cookie situs ini (tetap login)</h2>
+        <div class="card">
+          <form class="row add" id="exitKeepForm">
+            <input id="exitKeepInput" placeholder="Tambah situs, misalnya google.com" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Tambah</button>
+          </form>
+          <div id="exitKeepList"></div>
+        </div>
+        <div class="actions-row"><button class="btn" id="clearNow">Hapus sekarang</button></div>
       </div>
       <div class="group">
         <h2>Data penjelajahan</h2>

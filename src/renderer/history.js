@@ -55,6 +55,9 @@ function row(e) {
 
 function render(data) {
   $('off').hidden = data.enabled;
+  $('privateNote').hidden = !data.private;
+  document.querySelector('h1').textContent = t(data.private ? 'Riwayat Privat' : 'Riwayat');
+  document.title = t(data.private ? 'Riwayat Privat' : 'Riwayat');
   $('clear').disabled = data.total === 0;
   const groups = new Map();
   for (const e of data.entries) {

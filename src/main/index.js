@@ -14,24 +14,81 @@ const { ShieldPanel } = require('./shield-panel');
 const { DownloadsPanel } = require('./downloads-panel');
 const { SuggestPanel } = require('./suggest-panel');
 const { BookmarksBar } = require('./bookmarks-bar');
+const { FindBar } = require('./find-bar');
 const theme = require('./theme');
 const downloads = require('./downloads');
+const history = require('./history');
+const sandboxes = require('./sandboxes');
+const permissions = require('./permissions');
+const exitCleaner = require('./exit-cleaner');
 const { registerSettingsIpc } = require('./settings-page');
 const { registerHistoryIpc } = require('./history-page');
 const { registerBookmarksIpc } = require('./bookmarks-page');
+const { registerNewTabIpc } = require('./newtab-page');
 
 privacy.applySwitches();
 
-let win = null;
-let tabs = null;
+// Semua jendela Cell: jendela biasa (menyimpan sesi) dan jendela privat.
+const windows = new Set(); // TabManager per jendela
 let lastTheme = null;
 
-function createWindow() {
-  win = new BrowserWindow({
+// Penanda "Cell sedang berjalan". Kalau masih ada saat Cell dibuka, berarti sebelumnya tertutup tidak wajar.
+const fs = require('fs');
+let previousRunCrashed = false;
+function markRunning() {
+  const lock = path.join(app.getPath('userData'), 'running.lock');
+  previousRunCrashed = fs.existsSync(lock);
+  try { fs.writeFileSync(lock, String(process.pid)); } catch { /* abaikan */ }
+  app.on('will-quit', () => { try { fs.unlinkSync(lock); } catch { /* abaikan */ } });
+}
+
+const allTabs = () => [...windows];
+// Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
+function currentTabs() {
+  const focused = BrowserWindow.getFocusedWindow();
+  return allTabs().find((t) => t.win === focused) || allTabs().at(-1) || null;
+}
+// Menu memanggil "tabs.xxx": diteruskan ke jendela yang sedang aktif.
+const tabsProxy = new Proxy({}, {
+  get(_t, key) {
+    const tabs = currentTabs();
+    if (!tabs) return () => {};
+    const v = tabs[key];
+    return typeof v === 'function' ? v.bind(tabs) : v;
+  },
+});
+const rebuildMenu = () => buildAppMenu(tabsProxy);
+// Pemilik sebuah webContents (tab di jendela mana pun).
+const ownerOf = (wc) => allTabs().find((t) => t.tabs.some((x) => x.view.webContents === wc)) || null;
+
+// ---- Sandbox privat ----
+// Setiap sandbox baru disiapkan sekali: perlindungan privasi, pemblokir iklan (pengaturan situs sementara), unduhan.
+sandboxes.configure((partition) => privacy.preparePrivateSession(partition, () => currentTabs()?.win, (ses) => {
+  adblock.attachSession(ses);
+  adblock.markPrivate(ses);
+  permissions.markTemporary(ses);
+  downloads.track(ses, { ephemeral: true });
+}));
+
+// Sandbox dilepas: hapus cookie/cache/login, riwayat privat, dan pengaturan situs sementaranya.
+sandboxes.events.on('released', (id, partition) => {
+  privacy.clearPrivatePartition(partition);
+  history.clear({ private: true, sandbox: id });
+  adblock.forgetPrivate(session.fromPartition(partition));
+  permissions.forgetTemporary(session.fromPartition(partition));
+  for (const tabs of allTabs()) tabs.emit();
+});
+
+const sandboxInUse = (id) => allTabs().some((t) => t.tabs.some((x) => x.private && x.sandbox === id));
+const releaseIfUnused = (id) => { if (id && !sandboxInUse(id)) sandboxes.release(id); };
+
+function createWindow({ privateWindow = false, restore = false, empty = false } = {}) {
+  const win = new BrowserWindow({
     width: 1280,
     height: 820,
     minWidth: 640,
     minHeight: 400,
+    title: privateWindow ? t('Cell — Privat') : 'Cell',
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 13 },
     // Efek kaca macOS: toolbar setengah tembus memperlihatkan blur di balik jendela.
@@ -45,42 +102,68 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  // Jendela baru sedikit bergeser dari jendela aktif, seperti di macOS.
+  const from = currentTabs()?.win;
+  if (from && !from.isDestroyed()) { const [x, y] = from.getPosition(); win.setPosition(x + 28, y + 28); }
 
-  tabs = new TabManager(win);
+  const tabs = new TabManager(win, { privateWindow, persist: !privateWindow && !allTabs().some((t) => t.persist) });
+  windows.add(tabs);
   tabs.bar = new BookmarksBar(win, {
     open: (url, newTab) => tabs.openBookmarkUrl(url, newTab),
     menu: (id, x, y) => tabs.bookmarkMenu(id, x, y),
     overflow: (ids, x, y) => tabs.bookmarkOverflow(ids, x, y),
     hover: (inside) => tabs.setBarHover('bar', inside),
   });
+  tabs.find = new FindBar(win, tabs);
+  tabs.openPrivateWindow = () => createWindow({ privateWindow: true });
+  tabs.onPrivateClosed = (sandboxId) => releaseIfUnused(sandboxId);
+
   tabs.downloadsPanel = new DownloadsPanel(win);
   tabs.suggest = new SuggestPanel(win, { navigate: (url) => tabs.navigate(url) });
   tabs.panel = new ShieldPanel(win, tabs, {
     openSettings: () => tabs.openSettings('adblock'),
     pickElement: () => tabs.pickElement(),
   });
-  buildAppMenu(tabs);
-  tabs.onBarChanged = () => buildAppMenu(tabs);
+  // Bilah markah berubah di satu jendela: perbarui semua jendela & tanda centang menu.
+  tabs.onBarChanged = () => { for (const other of allTabs()) if (other !== tabs) other.emit(); rebuildMenu(); };
+
   win.loadFile(path.join(__dirname, '../renderer/index.html'));
-  win.webContents.once('did-finish-load', () => tabs.restoreOrNew());
+  win.webContents.once('did-finish-load', () => {
+    if (restore) tabs.restoreOrNew({ crashed: previousRunCrashed });
+    else if (!empty) tabs.create();
+  });
   // Toolbar dimuat ulang (misalnya setelah ganti bahasa): kirim ulang state tab.
   win.webContents.on('did-finish-load', () => tabs.emit());
+  win.on('focus', rebuildMenu);
   win.on('close', () => tabs.saveSession());
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => {
+    const used = [...new Set(tabs.tabs.filter((x) => x.private).map((x) => x.sandbox))];
+    windows.delete(tabs);
+    // Sandbox privat yang tidak dipakai jendela lain: hapus datanya.
+    used.forEach(releaseIfUnused);
+    rebuildMenu();
+  });
+  rebuildMenu();
+  return tabs;
 }
 
 // Bahasa diganti: bangun ulang menu dan muat ulang semua tampilan Cell (bukan halaman web).
 i18n.events.on('changed', () => {
-  if (!win || win.isDestroyed()) return;
-  buildAppMenu(tabs);
+  rebuildMenu();
   app.setAboutPanelOptions({ applicationName: 'Cell', applicationVersion: app.getVersion(), credits: t('Browser kecil dan sederhana. Tanpa telemetry.') });
-  win.webContents.reload();
-  for (const p of [tabs.panel, tabs.downloadsPanel, tabs.suggest]) { p?.hide(); p?.view.webContents.reload(); }
-  tabs.bar?.view.webContents.reload();
-  tabs.relabel();
+  for (const tabs of allTabs()) {
+    if (tabs.win.isDestroyed()) continue;
+    tabs.win.webContents.reload();
+    for (const p of [tabs.panel, tabs.downloadsPanel, tabs.suggest]) { p?.hide(); p?.view.webContents.reload(); }
+    tabs.find?.close(); tabs.find?.view.webContents.reload();
+    tabs.bar?.view.webContents.reload();
+    tabs.relabel();
+  }
 });
 
 app.whenReady().then(async () => {
+  markRunning();
+  exitCleaner.install();
   app.userAgentFallback = privacy.cleanUA(app.userAgentFallback);
   app.setAboutPanelOptions({
     applicationName: 'Cell',
@@ -90,40 +173,54 @@ app.whenReady().then(async () => {
 
   const ses = session.defaultSession;
   privacy.applyDoh();
-  privacy.setupSession(ses, () => win);
+  privacy.setupSession(ses, () => currentTabs()?.win);
   downloads.track(ses);
-  // Tunggu pemblokir aktif (maksimal 2 detik) supaya tab pertama sudah terlindungi.
+  const isPage = (name) => (wc) => allTabs().some((t) => t.isPage(wc, name));
+  const pageContents = (name) => allTabs().flatMap((t) => t.pageContents(name));
+  // Buka alamat di jendela tempat halaman Cell itu berada.
+  const openFrom = (wc, url, background) => (ownerOf(wc) || currentTabs())?.create(url, { activate: !background });
+  registerNewTabIpc({
+    isNewTab: isPage('newtab'),
+    openUrl: (wc, url, background) => ownerOf(wc)?.openFromNewTab(wc, url, background),
+  });
   registerBookmarksIpc({
-    isBookmarks: (wc) => !!tabs?.isPage(wc, 'bookmarks'),
-    bookmarksContents: () => tabs?.pageContents('bookmarks') || [],
-    openUrl: (url, background) => tabs?.create(url, { activate: !background }),
+    isBookmarks: isPage('bookmarks'),
+    bookmarksContents: () => pageContents('bookmarks'),
+    openUrl: (url, background, wc) => openFrom(wc, url, background),
   });
   registerHistoryIpc({
-    isHistory: (wc) => !!tabs?.isPage(wc, 'history'),
-    historyContents: () => tabs?.pageContents('history') || [],
-    openUrl: (url, background) => tabs?.create(url, { activate: !background }),
+    isHistory: isPage('history'),
+    isPrivate: (wc) => !!ownerOf(wc)?.privateWindow,
+    // Riwayat Privat menampilkan situs dari sandbox-sandbox di jendela ini.
+    sandboxesOf: (wc) => {
+      const owner = ownerOf(wc);
+      if (!owner) return [];
+      return [...new Set([...owner.tabs.filter((x) => x.private).map((x) => x.sandbox), owner.windowSandbox?.id].filter(Boolean))];
+    },
+    historyContents: () => pageContents('history'),
+    openUrl: (url, background, wc) => openFrom(wc, url, background),
   });
   registerSettingsIpc({
-    isSettings: (wc) => !!tabs?.isSettings(wc),
-    settingsContents: () => tabs?.settingsContents() || [],
-    setBookmarksBarMode: (mode) => tabs?.setBookmarksBarMode(mode),
-    getBookmarksBarMode: () => tabs?.bookmarksBarMode() || 'never',
+    isSettings: isPage('settings'),
+    settingsContents: () => pageContents('settings'),
+    setBookmarksBarMode: (mode) => currentTabs()?.setBookmarksBarMode(mode),
+    getBookmarksBarMode: () => currentTabs()?.bookmarksBarMode() || 'never',
     onChanged: () => {
-      tabs?.emit();
-      tabs?.panel?.update();
+      for (const tabs of allTabs()) { tabs.emit(); tabs.panel?.update(); }
+      rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
       // Warna tema ke popup & halaman Cell (hanya kalau berubah).
       const c = theme.color();
       if (c !== lastTheme) {
         lastTheme = c;
-        theme.broadcast([tabs?.panel, tabs?.downloadsPanel, tabs?.suggest].map((p) => p?.view.webContents)
-          .concat(...['settings', 'history', 'bookmarks'].map((n) => tabs?.pageContents(n) || [])));
+        theme.broadcast(allTabs().flatMap((tabs) => [tabs.panel, tabs.downloadsPanel, tabs.suggest, tabs.find].map((p) => p?.view.webContents))
+          .concat(...['settings', 'history', 'bookmarks', 'newtab'].map(pageContents)));
       }
     },
   });
   // Tunggu pemblokir siap (maksimal 2 detik) supaya tab pertama sudah terlindungi.
   await Promise.race([adblock.init(ses), new Promise((r) => setTimeout(r, 2000))]);
 
-  createWindow();
+  createWindow({ restore: true });
 });
 
 app.on('window-all-closed', () => app.quit());

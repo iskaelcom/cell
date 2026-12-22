@@ -16,7 +16,7 @@ let state = { tabs: [], activeId: null, canBack: false, canForward: false };
 const nodes = new Map();   // id tab -> elemen, dipakai ulang supaya kolom URL tidak kehilangan fokus
 
 const activeTab = () => state.tabs.find((t) => t.id === state.activeId);
-const isBlank = (u) => !u || u === 'about:blank';
+const isBlank = (u) => !u || u === 'about:blank' || String(u).startsWith('cell://newtab');
 const isEditing = () => address.classList.contains('focused');
 
 function hostOf(u) {
@@ -136,7 +136,20 @@ function updateNode(tab, compact) {
     nodes.set(tab.id, el);
   }
   const active = tab.id === state.activeId;
-  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '');
+  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '');
+  if (tab.private && !el._mask) {
+    el._mask = document.createElement('span');
+    el._mask.className = 'mask';
+    el._mask.append($('mask-icon').content.cloneNode(true));
+    el.insertBefore(el._mask, el._title);
+  }
+  // Warna sandbox privat: tab dengan warna sama berbagi cookie & login, warna beda terpisah.
+  if (tab.private && tab.sandboxColor) {
+    el.style.setProperty('--sb', tab.sandboxColor);
+    el._mask.title = tab.sandboxNumber ? t('Sandbox privat {n}', { n: tab.sandboxNumber }) : t('Sandbox privat bersama');
+  } else {
+    el.style.removeProperty('--sb');
+  }
   el.title = active ? '' : (tab.title || tab.url || t('Tab Baru'));
   el._title.textContent = tab.title || hostOf(tab.url) || t('Tab Baru');
   setIcon(el, tab);

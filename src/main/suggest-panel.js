@@ -1,6 +1,7 @@
 // Dropdown saran di bawah address bar (dari riwayat + baris pencarian).
 // Fokus tetap di address bar; panel ini hanya menampilkan dan menerima klik.
-const { WebContentsView, ipcMain } = require('electron');
+const { WebContentsView } = require('electron');
+const { windowScope } = require('./window-scope');
 const path = require('path');
 const settings = require('./settings');
 const history = require('./history');
@@ -18,6 +19,7 @@ const looksLikeUrl = (text) => {
 class SuggestPanel {
   constructor(win, { navigate }) {
     this.win = win;
+    this.scope = windowScope(win);
     this.navigate = navigate;
     this.visible = false;
     this.items = [];
@@ -35,9 +37,10 @@ class SuggestPanel {
     });
     this.view.setBackgroundColor('#00000000');
     this.view.setBorderRadius?.(12);
+    this.scope.own(this.view);
     this.view.webContents.loadFile(path.join(__dirname, '../renderer/suggest.html'));
 
-    const on = (channel, fn, sender) => ipcMain.on(channel, (e, ...args) => {
+    const on = (channel, fn, sender) => this.scope.ipc(channel, (e, ...args) => {
       if (e.sender === (sender === 'panel' ? this.view.webContents : this.win.webContents)) fn(...args);
     });
     // Dari toolbar

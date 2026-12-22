@@ -303,3 +303,24 @@ svg {
 :root.glass #backdrop { opacity: 1; }
 /* Di atas latar buram, warna situs dibuat lebih tipis supaya konten terlihat tembus */
 :root.glass { --bar: var(--bar-glass); }
+
+/* Tab privat: ikon topeng */
+.mask { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--muted); }
+.mask svg { width: 14px; height: 14px; }
+
+/* Penanda sandbox privat: ikon topeng berwarna + garis tipis di bawah tab */
+.tab.private { position: relative; }
+.tab.private .mask { color: var(--sb, var(--muted)); }
+.tab.private::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sb, transparent);
+  pointer-events: none;
+}
+.tab.compact.private .mask { display: grid; }
+.tab.compact.private .icon { display: none; }

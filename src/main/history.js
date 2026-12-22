@@ -14,43 +14,60 @@ function load() {
   return entries;
 }
 
-function changed() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => settings.write('history.json', load().slice(0, MAX_ENTRIES)), 1000);
+// Riwayat privat: hanya di memori, tidak pernah ditulis ke disk, dihapus saat jendela/tab privat terakhir ditutup.
+let privateEntries = [];
+const list = (priv) => (priv ? privateEntries : load());
+
+function changed(priv = false) {
+  if (!priv) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => settings.write('history.json', load().slice(0, MAX_ENTRIES)), 1000);
+  }
   if (!emitTimer) emitTimer = setTimeout(() => { emitTimer = null; events.emit('changed'); }, 300);
+}
+
+// Tulis ke disk sekarang juga (misalnya sebelum Cell keluar), tanpa menunggu jeda.
+function flush() {
+  clearTimeout(saveTimer);
+  settings.write('history.json', load().slice(0, MAX_ENTRIES));
 }
 
 const enabled = () => settings.get('saveHistory') !== false;
 const recordable = (url) => /^https?:\/\//i.test(url || '');
 
-// Halaman baru dibuka di sebuah tab.
-function visit(url, title) {
-  if (!enabled() || !recordable(url)) return;
-  const list = load();
+// Halaman baru dibuka di sebuah tab. private: dari tab privat (dicatat di memori saja).
+// sandbox: id sandbox privat (riwayat privat ditampilkan & dihapus per sandbox).
+function visit(url, title, { private: priv = false, sandbox = null } = {}) {
+  if ((!priv && !enabled()) || !recordable(url)) return;
+  const l = list(priv);
   // Reload atau navigasi ulang ke alamat yang sama dalam 30 menit: perbarui saja, jangan dobel.
-  if (list[0] && list[0].url === url && Date.now() - list[0].visitedAt < 30 * 60 * 1000) {
-    list[0].visitedAt = Date.now();
-    if (title) list[0].title = title;
+  if (l[0] && l[0].url === url && l[0].sandbox === (priv ? sandbox : undefined) && Date.now() - l[0].visitedAt < 30 * 60 * 1000) {
+    l[0].visitedAt = Date.now();
+    if (title) l[0].title = title;
   } else {
-    list.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url, title: title || '', favicon: null, visitedAt: Date.now() });
+    const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url, title: title || '', favicon: null, visitedAt: Date.now() };
+    if (priv) entry.sandbox = sandbox;
+    l.unshift(entry);
   }
-  changed();
+  changed(priv);
 }
 
 // Judul/ikon biasanya baru diketahui setelah halaman dimuat.
-function update(url, patch) {
-  if (!enabled() || !recordable(url)) return;
-  const entry = load().find((e) => e.url === url);
+function update(url, patch, { private: priv = false, sandbox = null } = {}) {
+  if ((!priv && !enabled()) || !recordable(url)) return;
+  const entry = list(priv).find((e) => e.url === url && (!priv || e.sandbox === sandbox));
   if (!entry) return;
   if (patch.title !== undefined && patch.title) entry.title = patch.title;
   if (patch.favicon !== undefined) entry.favicon = patch.favicon;
-  changed();
+  changed(priv);
 }
 
-function search(query = '', { limit = 300, before = Infinity } = {}) {
+// sandboxes: untuk riwayat privat, hanya entri dari sandbox-sandbox ini (null = semua).
+function search(query = '', { limit = 300, before = Infinity, private: priv = false, sandboxes = null } = {}) {
   const q = String(query).trim().toLowerCase();
   const out = [];
-  for (const e of load()) {
+  for (const e of list(priv)) {
+    if (priv && sandboxes && !sandboxes.includes(e.sandbox)) continue;
     if (e.visitedAt >= before) continue;
     if (q && !e.url.toLowerCase().includes(q) && !e.title.toLowerCase().includes(q)) continue;
     out.push(e);
@@ -59,15 +76,19 @@ function search(query = '', { limit = 300, before = Infinity } = {}) {
   return out;
 }
 
-function remove(ids) {
+function remove(ids, { private: priv = false } = {}) {
   const set = new Set(ids);
-  entries = load().filter((e) => !set.has(e.id));
-  changed();
+  if (priv) privateEntries = privateEntries.filter((e) => !set.has(e.id));
+  else entries = load().filter((e) => !set.has(e.id));
+  changed(priv);
 }
 
-function clear() {
-  entries = [];
-  changed();
+// sandbox / sandboxes: untuk riwayat privat, hapus hanya entri sandbox tersebut.
+function clear({ private: priv = false, sandbox = null, sandboxes = null } = {}) {
+  const only = sandboxes || (sandbox ? [sandbox] : null);
+  if (priv) privateEntries = only ? privateEntries.filter((e) => !only.includes(e.sandbox)) : [];
+  else entries = [];
+  changed(priv);
 }
 
 // Alamat tanpa skema dan "www.", misalnya "https://www.bing.com/x" -> "bing.com/x".
@@ -116,4 +137,21 @@ function complete(text) {
   return best && best.target.toLowerCase() !== q ? best.target : null;
 }
 
-module.exports = { events, visit, update, search, remove, clear, enabled, suggest, complete, count: () => load().length };
+// Situs yang paling sering dibuka (untuk halaman tab baru), dikelompokkan per host.
+function topSites(limit = 8, hidden = []) {
+  const byHost = new Map();
+  for (const e of load()) {
+    let host;
+    try { host = new URL(e.url).hostname.replace(/^www\./, ''); } catch { continue; }
+    if (hidden.includes(host)) continue;
+    const s = byHost.get(host) || { host, url: new URL(e.url).origin + '/', title: '', favicon: null, visits: 0, last: 0 };
+    s.visits++;
+    if (e.visitedAt > s.last) { s.last = e.visitedAt; s.favicon = e.favicon || s.favicon; }
+    // Judul hanya dari halaman depan situs; judul artikel (misalnya "Cat - Wikipedia") tidak cocok jadi nama situs.
+    if (e.title && new URL(e.url).pathname === '/') s.title = e.title;
+    byHost.set(host, s);
+  }
+  return [...byHost.values()].sort((a, b) => b.visits - a.visits || b.last - a.last).slice(0, limit);
+}
+
+module.exports = { flush, events, visit, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };

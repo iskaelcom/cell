@@ -1,5 +1,6 @@
 // Lapisan bilah markah, selalu di atas halaman web (di bawah popup).
-const { WebContentsView, ipcMain } = require('electron');
+const { WebContentsView } = require('electron');
+const { windowScope } = require('./window-scope');
 const path = require('path');
 
 const TOOLBAR_HEIGHT = 40;
@@ -8,6 +9,7 @@ const HEIGHT = 30;
 class BookmarksBar {
   constructor(win, handlers) {
     this.win = win;
+    this.scope = windowScope(win);
     this.shown = false;
     this.view = new WebContentsView({
       webPreferences: {
@@ -18,10 +20,11 @@ class BookmarksBar {
       },
     });
     this.view.setBackgroundColor('#00000000');
+    this.scope.own(this.view);
     this.view.webContents.loadFile(path.join(__dirname, '../renderer/bmbar.html'));
     this.view.webContents.on('did-finish-load', () => this.send());
 
-    const on = (channel, fn) => ipcMain.on(channel, (e, ...args) => {
+    const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
       if (e.sender === this.view.webContents) fn(...args);
     });
     on('bb:open', (url, newTab) => handlers.open(String(url), newTab));

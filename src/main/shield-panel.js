@@ -1,5 +1,6 @@
 // Popup perisai: panel kecil di bawah tombol perisai, di atas halaman web.
-const { WebContentsView, ipcMain } = require('electron');
+const { WebContentsView } = require('electron');
+const { windowScope } = require('./window-scope');
 const path = require('path');
 const adblock = require('./adblock');
 
@@ -9,6 +10,7 @@ const TOOLBAR_HEIGHT = 40;
 class ShieldPanel {
   constructor(win, tabs, { openSettings, pickElement }) {
     this.win = win;
+    this.scope = windowScope(win);
     this.tabs = tabs;
     this.visible = false;
     this.height = 300;
@@ -24,6 +26,7 @@ class ShieldPanel {
     });
     this.view.setBackgroundColor('#00000000');
     this.view.setBorderRadius?.(12);
+    this.scope.own(this.view);
     this.view.webContents.loadFile(path.join(__dirname, '../renderer/shield.html'));
     // Tutup saat pengguna mengklik di luar panel. Kecuali sesaat setelah aksi dari panel
     // (ganti tingkat / saklar situs): reload halaman sempat mencuri fokus dan menutup panel.
@@ -33,7 +36,7 @@ class ShieldPanel {
       else this.hide();
     });
 
-    const on = (channel, fn) => ipcMain.on(channel, (e, ...args) => {
+    const on = (channel, fn) => this.scope.ipc(channel, (e, ...args) => {
       if (e.sender === this.view.webContents) fn(...args);
     });
     on('panel:resize', (h) => { this.height = Math.max(120, Math.ceil(h)); this.layout(); });
@@ -49,13 +52,13 @@ class ShieldPanel {
     };
     on('panel:toggleSite', () => {
       const tab = this.tabs.active;
-      if (tab) afterChange(adblock.toggleSite(tab.url));
+      if (tab) afterChange(adblock.toggleSite(tab.url, tab.private ? tab.view.webContents.session : null));
     });
     // Tingkat khusus untuk situs ini (null = ikuti global).
     on('panel:setSiteLevel', (level) => {
       const tab = this.tabs.active;
       if (!tab || (level !== null && !['soft', 'medium', 'hard'].includes(level))) return;
-      afterChange(adblock.setSiteLevel(tab.url, level));
+      afterChange(adblock.setSiteLevel(tab.url, level, tab.private ? tab.view.webContents.session : null));
     });
     on('panel:setLevel', async (level) => {
       if (!['soft', 'medium', 'hard'].includes(level)) return;
@@ -103,7 +106,7 @@ class ShieldPanel {
     const tab = this.tabs.active;
     const id = tab?.view.webContents.id;
     this.view.webContents.send('panel:state', {
-      ...adblock.shieldState(tab?.url, id),
+      ...adblock.shieldState(tab?.url, id, tab?.private ? tab.view.webContents.session : null),
       host: (() => { try { return new URL(tab.url).hostname; } catch { return null; } })(),
       stats: adblock.statsFor(id),
       status: adblock.statusOf(),

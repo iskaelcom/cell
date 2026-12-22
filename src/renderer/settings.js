@@ -48,6 +48,7 @@ function renderGeneral() {
   $('searchEngine').replaceChildren(...g.engines.map((e) => new Option(e.label, e.id, false, e.id === g.searchEngine)));
   setSwitch($('restoreSession'), g.restoreSession);
   $('bookmarksBar').value = g.bookmarksBar;
+  $('newTabPage').value = g.newTabPage;
   setSwitch($('tintToolbar'), g.tintToolbar);
   setSwitch($('themeUi'), g.themeUi);
   const gray = { id: null, name: t('Abu-abu (bawaan)'), color: null };
@@ -73,6 +74,7 @@ $('searchEngine').onchange = () => call(api.setGeneral('searchEngine', $('search
 $('language').onchange = () => api.setGeneral('language', $('language').value).catch(() => {});
 $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
+$('newTabPage').onchange = () => call(api.setGeneral('newTabPage', $('newTabPage').value));
 $('bookmarksBar').onchange = () => call(api.setGeneral('bookmarksBar', $('bookmarksBar').value));
 $('restoreSession').onclick = () => call(api.setGeneral('restoreSession', !isOn($('restoreSession'))));
 $('openDownloads').onclick = () => api.openDownloads();
@@ -311,12 +313,132 @@ function renderDoh() {
     ? 'Ketat: kalau penyedia tidak bisa dihubungi, situs tidak dibuka.'
     : 'Otomatis: kalau penyedia gagal, kembali ke DNS biasa supaya internet tetap jalan.');
 }
+$('privateIsolation').onchange = () => call(api.setGeneral('privateIsolation', $('privateIsolation').value), t('Berlaku untuk jendela & tab privat yang baru dibuka'));
+$('privateMode').onchange = () => call(api.setGeneral('privateMode', $('privateMode').value));
 $('dohMode').onchange = () => call(api.setGeneral('dohMode', $('dohMode').value), t('DNS aman diperbarui'));
 $('dohProvider').onchange = () => call(api.setGeneral('dohProvider', $('dohProvider').value), t('DNS aman diperbarui'));
 $('dohCustomRow').onsubmit = (e) => {
   e.preventDefault();
   if (!/^https:\/\/\S+$/i.test($('dohCustom').value.trim())) { toast(t('Alamat harus diawali https://'), 3000); return; }
   call(api.setGeneral('dohCustom', $('dohCustom').value), t('DNS aman diperbarui'));
+};
+
+// ---- Izin situs ----
+function permSelect(value, options) {
+  const sel = document.createElement('select');
+  sel.append(...options.map(([v, l]) => new Option(l, v, false, v === value)));
+  sel.className = value === 'deny' ? 'deny' : value === 'allow' ? 'allow' : '';
+  return sel;
+}
+function renderPermissions() {
+  const p = data.permissions;
+  // Bawaan per jenis izin
+  $('permDefaults').replaceChildren(...p.types.map((tp) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const text = document.createElement('div');
+    text.className = 'text label';
+    text.textContent = t(tp.label);
+    const sel = permSelect(tp.default, [['ask', t('Tanya')], ['deny', t('Blokir semua')]]);
+    sel.onchange = () => call(api.setPermissionDefault(tp.id, sel.value));
+    row.append(text, sel);
+    return row;
+  }));
+  // Daftar per situs
+  if (!p.sites.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = t('Belum ada. Izin yang kamu berikan atau tolak akan muncul di sini.');
+    $('permSites').replaceChildren(empty);
+    return;
+  }
+  $('permSites').replaceChildren(...p.sites.map(({ origin, perms }) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const head = document.createElement('div');
+    head.className = 'perm-head';
+    const name = document.createElement('span');
+    name.className = 'origin';
+    name.textContent = origin.replace(/^https:\/\//, '');
+    name.title = origin;
+    const rm = document.createElement('button');
+    rm.className = 'remove';
+    rm.title = t('Hapus semua izin situs ini');
+    rm.append(xIcon());
+    rm.onclick = () => call(api.removePermissionSite(origin), t('Izin {site} dihapus', { site: name.textContent }));
+    head.append(name, rm);
+    card.append(head);
+    for (const tp of p.types) {
+      if (!perms[tp.id]) continue;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const text = document.createElement('div');
+      text.className = 'text label';
+      text.textContent = t(tp.label);
+      const sel = permSelect(perms[tp.id], [['allow', t('Izinkan')], ['deny', t('Tolak')], ['ask', t('Tanya')]]);
+      sel.onchange = () => call(api.setPermission(origin, tp.id, sel.value));
+      row.append(text, sel);
+      card.append(row);
+    }
+    return card;
+  }));
+}
+
+// ---- Hapus data saat Cell ditutup ----
+const EXIT_KINDS = [
+  ['cookies', 'Cookie & data situs', 'Login, keranjang belanja, preferensi, dan penyimpanan situs.'],
+  ['cache', 'Cache', 'Gambar dan berkas sementara.'],
+  ['history', 'Riwayat', 'Daftar situs yang pernah dibuka.'],
+  ['downloads', 'Daftar unduhan', 'Hanya daftarnya; berkas yang sudah diunduh tidak dihapus.'],
+];
+function renderClearOnExit() {
+  const { choices, keep } = data.clearOnExit;
+  $('exitKinds').replaceChildren(...EXIT_KINDS.map(([kind, label, hint]) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const text = document.createElement('div');
+    text.className = 'text';
+    const l = document.createElement('div'); l.className = 'label'; l.textContent = t(label);
+    const h = document.createElement('div'); h.className = 'hint'; h.textContent = t(hint);
+    text.append(l, h);
+    const sw = document.createElement('button');
+    sw.className = 'switch';
+    sw.setAttribute('role', 'switch');
+    sw.append(document.createElement('span'));
+    setSwitch(sw, choices[kind]);
+    sw.onclick = () => call(api.setClearOnExit(kind, !choices[kind]));
+    row.append(text, sw);
+    return row;
+  }));
+  // Pengecualian hanya relevan kalau cookie dihapus
+  $('exitKeepGroup').hidden = !choices.cookies;
+  $('clearNow').disabled = !Object.values(choices).some(Boolean);
+  if (!keep.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = t('Belum ada. Semua cookie akan dihapus.');
+    $('exitKeepList').replaceChildren(empty);
+  } else {
+    $('exitKeepList').replaceChildren(...keep.map((s) => {
+      const row = document.createElement('div');
+      row.className = 'row site';
+      const name = document.createElement('div'); name.className = 'label'; name.textContent = s;
+      const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus {site}', { site: s }); rm.append(xIcon());
+      rm.onclick = () => call(api.setClearOnExitKeep(keep.filter((x) => x !== s)));
+      row.append(name, rm);
+      return row;
+    }));
+  }
+}
+$('exitKeepForm').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('exitKeepInput').value.trim();
+  if (!v) return;
+  $('exitKeepInput').value = '';
+  call(api.setClearOnExitKeep([...data.clearOnExit.keep, v]), t('Situs ditambahkan'));
+};
+$('clearNow').onclick = () => {
+  if (confirm(t('Hapus data yang dipilih sekarang? Situs yang dikecualikan tetap login.'))) call(api.clearNow(), t('Data dihapus'));
 };
 
 // ---- Privasi ----
@@ -345,6 +467,15 @@ function render() {
   else if (!draftChanged()) draft = { ...appliedState() };
   renderGeneral();
   renderDoh();
+  renderPermissions();
+  renderClearOnExit();
+  $('privateMode').value = data.general.privateMode;
+  $('privateIsolation').value = data.general.privateIsolation;
+  $('isolationHint').textContent = t({
+    shared: 'Semua jendela & tab privat berbagi cookie dan login. Dihapus saat yang terakhir ditutup.',
+    window: 'Setiap jendela privat punya data sendiri. Dihapus saat jendela itu ditutup.',
+    tab: 'Setiap tab privat punya data sendiri; link dari sebuah tab ikut data tab itu. Ditandai warna.',
+  }[data.general.privateIsolation]);
   renderAdblock();
   if (document.activeElement !== $('customText') && !pending()) $('customText').value = data.adblock.custom;
   renderSites();

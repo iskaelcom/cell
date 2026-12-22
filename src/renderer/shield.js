@@ -64,6 +64,7 @@ function render(s) {
       : t(s.siteLevel ? '{level} · khusus situs ini' : '{level} · mengikuti global', { level: s.level });
 
   if (s.globalLevel) showLevel(shownLevel(s));
+  $('tempNote').hidden = !(s.temporary && scope === 'site');
   // Kalau pemblokir dimatikan di situs ini, slider "situs ini" tidak berlaku.
   $('slider').disabled = !s.available || (scope === 'site' && !s.on);
 

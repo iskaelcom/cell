@@ -138,16 +138,30 @@ function normalizeSite(input) {
   return host ? site(host) : null;
 }
 
-function levelFor(pageUrl) {
-  const s = siteOf(pageUrl);
-  return (s && siteLevels()[s]) || globalLevel();
+// Pengaturan per situs sementara untuk sandbox privat: session -> Map(situs -> tingkat | null).
+// Tidak pernah disimpan ke pengaturan; hilang saat sandbox ditutup.
+const privateOverrides = new Map();
+function markPrivate(ses) { if (!privateOverrides.has(ses)) privateOverrides.set(ses, new Map()); }
+function forgetPrivate(ses) { privateOverrides.delete(ses); }
+
+// Tingkat yang tersimpan khusus untuk situs ini (null = ikuti global). ses: session tab (untuk sandbox privat).
+function ownLevel(s, ses) {
+  const o = ses && privateOverrides.get(ses);
+  if (o && o.has(s)) return o.get(s); // diubah di sandbox privat (null = ikuti global)
+  return siteLevels()[s] || null;
 }
 
-const isTrusted = (pageUrl) => levelFor(pageUrl) === 'off';
+function levelFor(pageUrl, ses) {
+  const s = siteOf(pageUrl);
+  return (s && ownLevel(s, ses)) || globalLevel();
+}
 
-// Tingkat yang sedang dipakai (global + semua pengaturan situs), tanpa "off".
+const isTrusted = (pageUrl, ses) => levelFor(pageUrl, ses) === 'off';
+
+// Tingkat yang sedang dipakai (global + pengaturan situs + sandbox privat), tanpa "off".
 function levelsInUse() {
-  return [...new Set([globalLevel(), ...Object.values(siteLevels())])].filter((l) => l !== 'off');
+  const temp = [...privateOverrides.values()].flatMap((m) => [...m.values()]).filter(Boolean);
+  return [...new Set([globalLevel(), ...Object.values(siteLevels()), ...temp])].filter((l) => l !== 'off');
 }
 
 // ---- Susun engine untuk setiap tingkat yang dipakai ----
@@ -221,31 +235,41 @@ function topUrlOf(details) {
   try { return details.webContents?.getURL() || details.frame?.top?.url || null; } catch { return null; }
 }
 
-function engineFor(pageUrl) {
-  const level = levelFor(pageUrl);
+function engineFor(pageUrl, ses) {
+  const level = levelFor(pageUrl, ses);
   if (level === 'off') return null;
   return (engines.get(level) || engines.get(globalLevel()))?.engine || null;
 }
 
+let ipcRegistered = false;
+// Pasang pemblokir ke sebuah session (bisa dipanggil untuk session biasa dan session privat).
+function attachSession(ses) {
+  if (!ElectronBlocker) return; // pemblokir dimatikan (CELL_ADBLOCK=0)
+  attach(ses);
+}
+
 function attach(ses) {
   ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
-    const engine = engineFor(topUrlOf(details));
+    const engine = engineFor(topUrlOf(details), ses);
     if (!engine) return callback({});
     return engine.onBeforeRequest(details, callback);
   });
   ses.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
-    const engine = engineFor(topUrlOf(details));
+    const engine = engineFor(topUrlOf(details), ses);
     if (!engine) return callback({});
     return engine.onHeadersReceived(details, callback);
   });
 
   // Kosmetik (CSS + scriptlet) lewat preload Ghostery, dengan lapisan sesuai tingkat situs.
   ses.registerPreloadScript({ type: 'frame', filePath: require.resolve('@ghostery/adblocker-electron-preload') });
+  if (ipcRegistered) return;
+  ipcRegistered = true;
   ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters', async (event, url, msg) => {
     let top = url;
     try { top = event.sender.getURL() || url; } catch { /* pakai URL frame */ }
-    const level = levelFor(top);
-    const engine = engineFor(top);
+    const ses = event.sender.session;
+    const level = levelFor(top, ses);
+    const engine = engineFor(top, ses);
     if (!engine) return;
     const { css, scripts } = configFor(engines.has(level) ? level : globalLevel());
     if (!css && !scripts) return;
@@ -264,7 +288,7 @@ function attach(ses) {
   ipcMain.handle('@ghostery/adblocker/is-mutation-observer-enabled', (event) => {
     let top = null;
     try { top = event.sender.getURL(); } catch { /* abaikan */ }
-    return engineFor(top)?.config.enableMutationObserver ?? false;
+    return engineFor(top, event.sender.session)?.config.enableMutationObserver ?? false;
   });
 }
 
@@ -298,9 +322,15 @@ function statsFor(id) {
 
 // ---- Ubah pengaturan per situs ----
 // level: off | soft | medium | hard, atau null = ikuti tingkat global.
-function setSiteLevel(siteOrUrl, level) {
+function setSiteLevel(siteOrUrl, level, ses) {
   const s = siteOf(siteOrUrl) || normalizeSite(siteOrUrl);
   if (!s) return Promise.resolve();
+  // Dari sandbox privat: hanya sementara, tidak disimpan ke pengaturan.
+  const temp = ses && privateOverrides.get(ses);
+  if (temp) {
+    temp.set(s, level && SITE_LEVELS.includes(level) ? level : null);
+    return build();
+  }
   const map = { ...siteLevels() };
   if (level && SITE_LEVELS.includes(level)) map[s] = level;
   else delete map[s];
@@ -308,17 +338,17 @@ function setSiteLevel(siteOrUrl, level) {
   return build(); // muat engine untuk tingkat yang baru dipakai, buang yang tidak dipakai
 }
 
-function toggleSite(pageUrl) {
-  return setSiteLevel(pageUrl, isTrusted(pageUrl) ? null : 'off');
+function toggleSite(pageUrl, ses) {
+  return setSiteLevel(pageUrl, isTrusted(pageUrl, ses) ? null : 'off', ses);
 }
 
 function siteRules() {
   return Object.entries(siteLevels()).map(([s, level]) => ({ site: s, level })).sort((a, b) => a.site.localeCompare(b.site));
 }
 
-function shieldState(pageUrl, webContentsId) {
+function shieldState(pageUrl, webContentsId, ses) {
   const s = siteOf(pageUrl);
-  const own = s ? siteLevels()[s] || null : null;
+  const own = s ? ownLevel(s, ses) : null;
   const effective = own || globalLevel();
   return {
     available: engines.size > 0 && !!s,
@@ -330,6 +360,7 @@ function shieldState(pageUrl, webContentsId) {
     globalLevel: globalLevel(),
     globalName: t(LEVELS[globalLevel()].name),
     blocked: statsFor(webContentsId).blocked,
+    temporary: !!(ses && privateOverrides.has(ses)), // sandbox privat: pengaturan situs hanya sementara
   };
 }
 
@@ -394,9 +425,9 @@ async function init(ses) {
 }
 
 module.exports = {
-  init, build, events, statusOf: () => status,
+  init, attachSession, build, events, statusOf: () => status,
   catalog, levels, setLevel, setCustomFilters, addElementFilter,
   customFilters: () => settings.get('customFilters') || '',
-  siteRules, setSiteLevel, toggleSite, isTrusted, levelFor,
+  siteRules, setSiteLevel, toggleSite, isTrusted, levelFor, markPrivate, forgetPrivate,
   shieldState, statsFor, resetStats,
 };

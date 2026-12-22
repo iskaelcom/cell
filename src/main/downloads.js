@@ -34,7 +34,13 @@ function load() {
 
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => settings.write('downloads.json', load().slice(0, MAX_ITEMS)), 500);
+  saveTimer = setTimeout(() => settings.write('downloads.json', load().filter((d) => !d.ephemeral).slice(0, MAX_ITEMS)), 500);
+}
+
+// Tulis ke disk sekarang juga (misalnya sebelum Cell keluar), tanpa menunggu jeda.
+function flush() {
+  clearTimeout(saveTimer);
+  settings.write('downloads.json', load().filter((d) => !d.ephemeral).slice(0, MAX_ITEMS));
 }
 
 function changed({ persist = false, now = false } = {}) {
@@ -48,7 +54,8 @@ function askWhereToSave(url) {
   askFor.add(url);
 }
 
-function track(ses) {
+// ephemeral: session privat — unduhan tampil selama Cell terbuka, tapi tidak disimpan ke disk.
+function track(ses, { ephemeral = false } = {}) {
   ses.on('will-download', (_e, item, webContents) => {
     const dir = downloadDir();
     const { name, ext } = path.parse(item.getFilename());
@@ -76,6 +83,7 @@ function track(ses) {
       startedAt: Date.now(),
       endedAt: null,
     };
+    if (ephemeral) entry.ephemeral = true;
     load().unshift(entry);
     live.set(entry.id, item);
     changed({ persist: true, now: true });
@@ -157,4 +165,4 @@ function clear() {
 
 function openFolder() { shell.openPath(downloadDir()); }
 
-module.exports = { downloadDir, track, askWhereToSave, events, list, summary, markSeen, open, reveal, cancel, retry, remove, clear, openFolder };
+module.exports = { flush, downloadDir, track, askWhereToSave, events, list, summary, markSeen, open, reveal, cancel, retry, remove, clear, openFolder };

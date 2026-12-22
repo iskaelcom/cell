@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self'">
+  <title>Tab Baru</title>
+  <link rel="stylesheet" href="newtab.css">
+</head>
+<body>
+  <main>
+    <div id="clock"></div>
+    <div id="date"></div>
+    <div id="sites"></div>
+    <div id="empty" hidden>Situs yang sering kamu buka akan muncul di sini.</div>
+  </main>
+  <template id="tile">
+    <a class="tile" href="#">
+      <span class="fav"></span>
+      <span class="name"></span>
+      <button class="hide" title="Sembunyikan dari sini"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+    </a>
+  </template>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="newtab.js"></script>
+</body>
+</html>

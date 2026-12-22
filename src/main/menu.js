@@ -35,6 +35,7 @@ function buildAppMenu(tabs) {
       label: t('File'),
       submenu: [
         { label: t('Tab Baru'), accelerator: 'CmdOrCtrl+T', click: () => tabs.create() },
+        { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
         { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', click: () => tabs.reopen() },
         { type: 'separator' },
         { label: t('Tutup Tab'), accelerator: 'CmdOrCtrl+W', click: () => tabs.close(tabs.activeId) },
@@ -52,6 +53,10 @@ function buildAppMenu(tabs) {
         { role: 'pasteAndMatchStyle', label: t('Tempel dan Samakan Gaya') },
         { role: 'delete', label: t('Hapus') },
         { role: 'selectAll', label: t('Pilih Semua') },
+        { type: 'separator' },
+        { label: t('Cari di Halaman…'), accelerator: 'CmdOrCtrl+F', click: () => tabs.find?.open() },
+        { label: t('Cari Berikutnya'), accelerator: 'CmdOrCtrl+G', click: () => tabs.find?.next(false) },
+        { label: t('Cari Sebelumnya'), accelerator: 'Shift+CmdOrCtrl+G', click: () => tabs.find?.next(true) },
       ],
     },
     {
@@ -116,6 +121,7 @@ function hamburgerMenu(tabs) {
   const canPick = !!page && !page.internal && /^https?:/.test(page.url);
   return Menu.buildFromTemplate([
     { label: t('Tab Baru'), accelerator: 'CmdOrCtrl+T', click: () => tabs.create() },
+    { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
     { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', enabled: tabs.closedUrls.length > 0, click: () => tabs.reopen() },
     { type: 'separator' },
     { label: t('Blokir Elemen di Halaman…'), enabled: canPick, click: () => tabs.pickElement() },
@@ -139,7 +145,7 @@ function pageContextMenu(tabs, tab, p) {
   }
   if (p.linkURL) {
     items.push(
-      { label: t('Buka Link di Tab Baru'), click: () => tabs.create(p.linkURL, { activate: false }) },
+      { label: t('Buka Link di Tab Baru'), click: () => tabs.create(p.linkURL, { activate: false, private: tab.private, opener: tab }) },
       { label: t('Download File dari Link'), click: () => wc.downloadURL(p.linkURL) },
       { label: t('Salin Alamat Link'), click: () => clipboard.writeText(p.linkURL) },
       { type: 'separator' },
@@ -151,7 +157,7 @@ function pageContextMenu(tabs, tab, p) {
       { label: t('Simpan Gambar Sebagai…'), click: () => { askWhereToSave(p.srcURL); wc.downloadURL(p.srcURL); } },
       { label: t('Salin Gambar'), click: () => wc.copyImageAt(p.x, p.y) },
       { label: t('Salin Alamat Gambar'), click: () => clipboard.writeText(p.srcURL) },
-      { label: t('Buka Gambar di Tab Baru'), click: () => tabs.create(p.srcURL, { activate: false }) },
+      { label: t('Buka Gambar di Tab Baru'), click: () => tabs.create(p.srcURL, { activate: false, private: tab.private, opener: tab }) },
       { type: 'separator' },
     );
   }
@@ -162,7 +168,7 @@ function pageContextMenu(tabs, tab, p) {
     const short = q.length > 24 ? q.slice(0, 24) + '…' : q;
     items.push(
       { role: 'copy', label: t('Salin') },
-      { label: t('Cari "{q}"', { q: short }), click: () => tabs.create(settings.searchUrl(q)) },
+      { label: t('Cari "{q}"', { q: short }), click: () => tabs.create(settings.searchUrl(q), { private: tab.private, opener: tab }) },
       { type: 'separator' },
     );
   }

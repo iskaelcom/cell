@@ -1,0 +1,22 @@
+// Halaman tab baru (cell://newtab): jam dan situs yang paling sering dibuka.
+const { ipcMain } = require('electron');
+const settings = require('./settings');
+const history = require('./history');
+
+function registerNewTabIpc({ isNewTab, openUrl }) {
+  const handle = (channel, fn) => ipcMain.handle(channel, (e, ...args) => {
+    if (!isNewTab(e.sender)) throw new Error('ditolak');
+    return fn(e.sender, ...args);
+  });
+  const sites = () => history.topSites(8, settings.get('newTabHidden') || []);
+  handle('nt:sites', () => sites());
+  handle('nt:open', (wc, url, background) => openUrl(wc, String(url), !!background));
+  handle('nt:hide', (_wc, host) => {
+    const hidden = new Set(settings.get('newTabHidden') || []);
+    hidden.add(String(host));
+    settings.set('newTabHidden', [...hidden].slice(-200));
+    return sites();
+  });
+}
+
+module.exports = { registerNewTabIpc };

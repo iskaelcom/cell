@@ -22,6 +22,12 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  clearOnExit: null,       // { cookies, cache, history, downloads }: dihapus saat Cell ditutup
+  clearOnExitKeep: [],     // situs yang cookie & datanya tidak dihapus (tetap login)
+  privateIsolation: 'shared', // pemisahan data privat: 'shared' | 'window' | 'tab'
+  privateMode: 'window',   // ⇧⌘N: 'window' (jendela privat terpisah) | 'tab' (tab privat di jendela yang sama)
+  newTabPage: 'blank',      // 'blank' (kosong) | 'speed' (jam & situs favorit)
+  newTabHidden: [],        // host yang disembunyikan dari halaman tab baru
   dohMode: 'auto',         // DNS over HTTPS: 'off' | 'auto' | 'secure'
   dohProvider: 'cloudflare',
   dohCustom: '',           // alamat DoH sendiri (https://…)

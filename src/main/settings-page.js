@@ -6,6 +6,9 @@ const settings = require('./settings');
 const adblock = require('./adblock');
 const history = require('./history');
 const privacy = require('./privacy');
+const permissions = require('./permissions');
+const exitCleaner = require('./exit-cleaner');
+const { site } = require('./site');
 const i18n = require('./i18n');
 
 const SECTIONS = ['general', 'adblock', 'filters', 'sites', 'privacy', 'about'];
@@ -22,11 +25,14 @@ function snapshot() {
       restoreSession: settings.get('restoreSession'),
       saveHistory: settings.get('saveHistory') !== false,
       bookmarksBar: getBookmarksBarMode(),
+      newTabPage: settings.get('newTabPage') === 'speed' ? 'speed' : 'blank',
       tintToolbar: settings.get('tintToolbar') !== false,
       toolbarColor: settings.get('toolbarColor') || null,
       themeUi: settings.get('themeUi') !== false,
       toolbarColors: Object.entries(settings.TOOLBAR_COLORS).map(([id, c]) => ({ id, name: i18n.t(c.name), color: c.color })),
       historyCount: history.count(),
+      privateMode: settings.get('privateMode') === 'tab' ? 'tab' : 'window',
+      privateIsolation: ['shared', 'window', 'tab'].includes(settings.get('privateIsolation')) ? settings.get('privateIsolation') : 'shared',
       doh: {
         mode: settings.get('dohMode'),
         provider: settings.get('dohProvider'),
@@ -44,6 +50,8 @@ function snapshot() {
       sites: adblock.siteRules(),
       status: adblock.statusOf(),
     },
+    permissions: permissions.snapshot(),
+    clearOnExit: { choices: exitCleaner.choices(), keep: exitCleaner.keepList() },
     about: {
       version: app.getVersion(),
       electron: process.versions.electron,
@@ -73,6 +81,9 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);
+    if (key === 'privateMode' && ['window', 'tab'].includes(value)) settings.set('privateMode', value);
+    if (key === 'privateIsolation' && ['shared', 'window', 'tab'].includes(value)) settings.set('privateIsolation', value);
+    if (key === 'newTabPage' && ['blank', 'speed'].includes(value)) settings.set('newTabPage', value);
     if (key === 'dohMode' && ['off', 'auto', 'secure'].includes(value)) { settings.set('dohMode', value); privacy.applyDoh(); }
     if (key === 'dohProvider' && (settings.DOH_PROVIDERS[value] || value === 'custom')) { settings.set('dohProvider', value); privacy.applyDoh(); }
     if (key === 'dohCustom') { settings.set('dohCustom', String(value).trim().slice(0, 300)); privacy.applyDoh(); }
@@ -99,6 +110,21 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
   });
   handle('cs:setLevel', (level, custom) => adblock.setLevel(String(level), custom));
   handle('cs:updateLists', () => adblock.build({ forceDownload: true }));
+  handle('cs:setPermission', (origin, type, value) => {
+    if (/^https?:\/\/[^/\s]+$/i.test(String(origin))) permissions.set(String(origin), String(type), String(value));
+  });
+  handle('cs:removePermissionSite', (origin) => permissions.removeOrigin(String(origin)));
+  handle('cs:setPermissionDefault', (type, value) => permissions.setDefault(String(type), String(value)));
+  handle('cs:setClearOnExit', (kind, value) => {
+    if (!exitCleaner.KINDS.includes(kind)) return;
+    settings.set('clearOnExit', { ...exitCleaner.choices(), [kind]: !!value });
+  });
+  handle('cs:setClearOnExitKeep', (sites) => {
+    const clean = (Array.isArray(sites) ? sites : []).map((x) => String(x).trim().toLowerCase()
+      .replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '')).filter(Boolean).map((h) => site(h));
+    settings.set('clearOnExitKeep', [...new Set(clean)]);
+  });
+  handle('cs:clearNow', () => exitCleaner.run());
   handle('cs:setCustom', (text) => adblock.setCustomFilters(String(text)));
   handle('cs:setSiteLevel', (site, level) => adblock.setSiteLevel(String(site), level || null));
 
