@@ -9,6 +9,11 @@ const translate = (text, vars) => {
   return s;
 };
 contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
+// Warna tema (sama dengan warna toolbar pilihan); null = bawaan.
+contextBridge.exposeInMainWorld('cellTheme', {
+  color: ipcRenderer.sendSync('theme:get'),
+  onChange: (cb) => ipcRenderer.on('theme', (_e, color) => cb(color)),
+});
 
 const CHANNELS = new Set(['dlp:resize', 'dlp:close', 'dlp:open', 'dlp:reveal', 'dlp:cancel', 'dlp:retry', 'dlp:remove', 'dlp:clear', 'dlp:folder']);
 

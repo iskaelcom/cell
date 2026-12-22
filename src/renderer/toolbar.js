@@ -55,7 +55,7 @@ function applyTint(color) {
   root.dataset.tint = lum < 0.6 ? 'dark' : 'light';
   root.style.setProperty('--bar', `rgba(${r}, ${g}, ${b}, 0.78)`);
   root.style.setProperty('--bar-solid', `rgba(${r}, ${g}, ${b}, 0.94)`);
-  root.style.setProperty('--bar-glass', `rgba(${r}, ${g}, ${b}, 0.45)`);
+  root.style.setProperty('--bar-glass', `rgba(${r}, ${g}, ${b}, 0.25)`);
 }
 
 function render() {

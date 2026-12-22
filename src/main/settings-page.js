@@ -5,6 +5,7 @@ const downloads = require('./downloads');
 const settings = require('./settings');
 const adblock = require('./adblock');
 const history = require('./history');
+const privacy = require('./privacy');
 const i18n = require('./i18n');
 
 const SECTIONS = ['general', 'adblock', 'filters', 'sites', 'privacy', 'about'];
@@ -22,7 +23,16 @@ function snapshot() {
       saveHistory: settings.get('saveHistory') !== false,
       bookmarksBar: getBookmarksBarMode(),
       tintToolbar: settings.get('tintToolbar') !== false,
+      toolbarColor: settings.get('toolbarColor') || null,
+      themeUi: settings.get('themeUi') !== false,
+      toolbarColors: Object.entries(settings.TOOLBAR_COLORS).map(([id, c]) => ({ id, name: i18n.t(c.name), color: c.color })),
       historyCount: history.count(),
+      doh: {
+        mode: settings.get('dohMode'),
+        provider: settings.get('dohProvider'),
+        custom: settings.get('dohCustom') || '',
+        providers: Object.entries(settings.DOH_PROVIDERS).map(([id, p]) => ({ id, label: p.label })),
+      },
       downloads: downloads.downloadDir(),
       downloadsCustom: !!settings.get('downloadDir'),
       askWhereToSave: !!settings.get('askWhereToSave'),
@@ -62,6 +72,11 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'askWhereToSave') settings.set('askWhereToSave', !!value);
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
+    if (key === 'themeUi') settings.set('themeUi', !!value);
+    if (key === 'dohMode' && ['off', 'auto', 'secure'].includes(value)) { settings.set('dohMode', value); privacy.applyDoh(); }
+    if (key === 'dohProvider' && (settings.DOH_PROVIDERS[value] || value === 'custom')) { settings.set('dohProvider', value); privacy.applyDoh(); }
+    if (key === 'dohCustom') { settings.set('dohCustom', String(value).trim().slice(0, 300)); privacy.applyDoh(); }
+    if (key === 'toolbarColor') settings.set('toolbarColor', settings.TOOLBAR_COLORS[value] || /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value).toLowerCase() : null);
     if (key === 'language') i18n.setLanguage(String(value));
   });
   handle('cs:openDownloads', () => shell.openPath(downloads.downloadDir()));

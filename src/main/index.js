@@ -14,6 +14,7 @@ const { ShieldPanel } = require('./shield-panel');
 const { DownloadsPanel } = require('./downloads-panel');
 const { SuggestPanel } = require('./suggest-panel');
 const { BookmarksBar } = require('./bookmarks-bar');
+const theme = require('./theme');
 const downloads = require('./downloads');
 const { registerSettingsIpc } = require('./settings-page');
 const { registerHistoryIpc } = require('./history-page');
@@ -23,6 +24,7 @@ privacy.applySwitches();
 
 let win = null;
 let tabs = null;
+let lastTheme = null;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -87,6 +89,7 @@ app.whenReady().then(async () => {
   });
 
   const ses = session.defaultSession;
+  privacy.applyDoh();
   privacy.setupSession(ses, () => win);
   downloads.track(ses);
   // Tunggu pemblokir aktif (maksimal 2 detik) supaya tab pertama sudah terlindungi.
@@ -105,7 +108,17 @@ app.whenReady().then(async () => {
     settingsContents: () => tabs?.settingsContents() || [],
     setBookmarksBarMode: (mode) => tabs?.setBookmarksBarMode(mode),
     getBookmarksBarMode: () => tabs?.bookmarksBarMode() || 'never',
-    onChanged: () => { tabs?.emit(); tabs?.panel?.update(); },
+    onChanged: () => {
+      tabs?.emit();
+      tabs?.panel?.update();
+      // Warna tema ke popup & halaman Cell (hanya kalau berubah).
+      const c = theme.color();
+      if (c !== lastTheme) {
+        lastTheme = c;
+        theme.broadcast([tabs?.panel, tabs?.downloadsPanel, tabs?.suggest].map((p) => p?.view.webContents)
+          .concat(...['settings', 'history', 'bookmarks'].map((n) => tabs?.pageContents(n) || [])));
+      }
+    },
   });
   // Tunggu pemblokir siap (maksimal 2 detik) supaya tab pertama sudah terlindungi.
   await Promise.race([adblock.init(ses), new Promise((r) => setTimeout(r, 2000))]);

@@ -49,6 +49,17 @@ function renderGeneral() {
   setSwitch($('restoreSession'), g.restoreSession);
   $('bookmarksBar').value = g.bookmarksBar;
   setSwitch($('tintToolbar'), g.tintToolbar);
+  setSwitch($('themeUi'), g.themeUi);
+  const gray = { id: null, name: t('Abu-abu (bawaan)'), color: null };
+  $('swatches').replaceChildren(...[gray, ...g.toolbarColors].map((c) => {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (c.id ? '' : ' gray') + (c.id === g.toolbarColor ? ' active' : '');
+    if (c.color) b.style.background = c.color;
+    b.title = c.name;
+    b.setAttribute('aria-label', c.name);
+    b.onclick = () => call(api.setGeneral('toolbarColor', c.id));
+    return b;
+  }), customSwatch(g.toolbarColor));
   $('downloads').textContent = g.downloads;
   $('downloads').title = g.downloads;
   $('resetRow').hidden = !g.downloadsCustom;
@@ -60,6 +71,7 @@ function renderGeneral() {
 $('searchEngine').onchange = () => call(api.setGeneral('searchEngine', $('searchEngine').value), t('Search engine diganti'));
 // Ganti bahasa: halaman ini dimuat ulang otomatis oleh Cell dalam bahasa baru.
 $('language').onchange = () => api.setGeneral('language', $('language').value).catch(() => {});
+$('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
 $('bookmarksBar').onchange = () => call(api.setGeneral('bookmarksBar', $('bookmarksBar').value));
 $('restoreSession').onclick = () => call(api.setGeneral('restoreSession', !isOn($('restoreSession'))));
@@ -71,6 +83,29 @@ $('saveHistory').onclick = () => call(api.setGeneral('saveHistory', !isOn($('sav
 $('clearHistory').onclick = () => {
   if (confirm(t('Hapus semua riwayat penjelajahan?'))) call(api.clearData('history'), t('Riwayat dihapus'));
 };
+
+// Lingkaran warna bebas: membuka pemilih warna macOS, toolbar berubah langsung saat digeser.
+function customSwatch(current) {
+  const isCustom = /^#[0-9a-f]{6}$/i.test(current || '');
+  const wrap = document.createElement('label');
+  wrap.className = 'swatch custom' + (isCustom ? ' active' : '');
+  wrap.title = t('Warna bebas…');
+  wrap.setAttribute('aria-label', t('Warna bebas…'));
+  if (isCustom) wrap.style.background = current;
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.value = isCustom ? current : '#3e63dd';
+  let timer;
+  input.addEventListener('input', () => {
+    wrap.style.background = input.value;
+    wrap.classList.add('active');
+    clearTimeout(timer);
+    timer = setTimeout(() => api.setGeneral('toolbarColor', input.value).then((d) => { data = d; }), 120);
+  });
+  input.addEventListener('change', () => call(api.setGeneral('toolbarColor', input.value)));
+  wrap.append(input);
+  return wrap;
+}
 
 // ---- Pemblokir: tingkat, lapisan, daftar filter (perlu "Terapkan") ----
 let draft = null; // { level, lists, css, scripts }
@@ -260,6 +295,30 @@ $('addSite').onsubmit = (e) => {
   call(api.setSiteLevel(v, $('siteLevelInput').value), t('Situs ditambahkan'));
 };
 
+// ---- DNS aman (DoH) ----
+function renderDoh() {
+  const d = data.general.doh;
+  $('dohMode').value = d.mode;
+  $('dohProvider').replaceChildren(
+    ...d.providers.map((p) => new Option(p.label, p.id, false, p.id === d.provider)),
+    new Option(t('Alamat sendiri…'), 'custom', false, d.provider === 'custom'),
+  );
+  const off = d.mode === 'off';
+  $('dohProviderRow').hidden = off;
+  $('dohCustomRow').hidden = off || d.provider !== 'custom';
+  if (document.activeElement !== $('dohCustom')) $('dohCustom').value = d.custom;
+  $('dohHint').textContent = t(d.mode === 'secure'
+    ? 'Ketat: kalau penyedia tidak bisa dihubungi, situs tidak dibuka.'
+    : 'Otomatis: kalau penyedia gagal, kembali ke DNS biasa supaya internet tetap jalan.');
+}
+$('dohMode').onchange = () => call(api.setGeneral('dohMode', $('dohMode').value), t('DNS aman diperbarui'));
+$('dohProvider').onchange = () => call(api.setGeneral('dohProvider', $('dohProvider').value), t('DNS aman diperbarui'));
+$('dohCustomRow').onsubmit = (e) => {
+  e.preventDefault();
+  if (!/^https:\/\/\S+$/i.test($('dohCustom').value.trim())) { toast(t('Alamat harus diawali https://'), 3000); return; }
+  call(api.setGeneral('dohCustom', $('dohCustom').value), t('DNS aman diperbarui'));
+};
+
 // ---- Privasi ----
 $('clearCache').onclick = () => call(api.clearData('cache'), t('Cache dihapus'));
 $('clearCookies').onclick = () => {
@@ -285,6 +344,7 @@ function render() {
   if (!draft) draft = { ...appliedState() };
   else if (!draftChanged()) draft = { ...appliedState() };
   renderGeneral();
+  renderDoh();
   renderAdblock();
   if (document.activeElement !== $('customText') && !pending()) $('customText').value = data.adblock.custom;
   renderSites();

@@ -54,8 +54,16 @@
               <option value="never">Sembunyikan</option>
             </select>
           </div>
+          <div class="row colors-row">
+            <div class="text"><div class="label">Warna toolbar</div><div class="hint">Dipakai di tab kosong, halaman Cell, dan situs tanpa warna.</div></div>
+            <div class="swatches" id="swatches"></div>
+          </div>
           <div class="row">
-            <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Toolbar ikut berwarna seperti situs yang dibuka, dengan efek kaca buram.</div></div>
+            <div class="text"><div class="label">Terapkan juga ke popup dan halaman Cell</div><div class="hint">Popup perisai, unduhan, saran, serta halaman Pengaturan, Riwayat, dan Markah.</div></div>
+            <button class="switch" id="themeUi" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Situs yang punya warna memakai warnanya sendiri. Kalau dimatikan, toolbar selalu memakai warna pilihanmu.</div></div>
             <button class="switch" id="tintToolbar" role="switch"><span></span></button>
           </div>
         </div>
@@ -156,6 +164,27 @@ example.com##.banner-iklan
         </div>
       </div>
       <div class="group">
+        <h2>DNS aman (DNS over HTTPS)</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Mode</div><div class="hint">Permintaan DNS dienkripsi, jadi ISP tidak bisa melihat atau mengubah situs yang kamu buka.</div></div>
+            <select id="dohMode">
+              <option value="off">Mati</option>
+              <option value="auto">Otomatis</option>
+              <option value="secure">Ketat</option>
+            </select>
+          </div>
+          <div class="row" id="dohProviderRow">
+            <div class="text"><div class="label">Penyedia</div><div class="hint" id="dohHint"></div></div>
+            <select id="dohProvider"></select>
+          </div>
+          <form class="row add" id="dohCustomRow" hidden>
+            <input id="dohCustom" placeholder="https://dns.nextdns.io/abc123" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Simpan</button>
+          </form>
+        </div>
+      </div>
+      <div class="group">
         <h2>Data penjelajahan</h2>
         <div class="card">
           <div class="row">
@@ -197,6 +226,7 @@ example.com##.banner-iklan
   <div class="toast" id="toast" hidden></div>
 
   <script src="i18n.js"></script>
+  <script src="theme.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

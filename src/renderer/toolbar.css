@@ -266,8 +266,8 @@ svg {
 
 
 /* ---- Warna situs + efek kaca (vibrancy macOS di balik jendela) ---- */
-:root { --bar-neutral: rgba(236, 236, 236, 0.78); --bar-glass: rgba(236, 236, 236, 0.5); }
-@media (prefers-color-scheme: dark) { :root { --bar-neutral: rgba(42, 42, 44, 0.78); --bar-glass: rgba(42, 42, 44, 0.5); } }
+:root { --bar-neutral: rgba(236, 236, 236, 0.78); --bar-glass: rgba(236, 236, 236, 0.25); }
+@media (prefers-color-scheme: dark) { :root { --bar-neutral: rgba(42, 42, 44, 0.78); --bar-glass: rgba(42, 42, 44, 0.25); } }
 /* Warna situs gelap: teks & ikon terang */
 :root[data-tint="dark"] {
   --fg: #ffffff;

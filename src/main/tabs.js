@@ -221,9 +221,12 @@ class TabManager {
 
   // Warna toolbar untuk tab aktif: null = netral (tab kosong, halaman internal, atau dimatikan).
   toolbarTint() {
+    const chosen = settings.get('toolbarColor');
+    // id dari palet, atau warna bebas '#rrggbb'; null = abu-abu bawaan
+    const custom = settings.TOOLBAR_COLORS[chosen]?.color || (/^#[0-9a-f]{6}$/i.test(chosen || '') ? chosen : null);
     const tab = this.active;
-    if (!tab || tab.internal || !/^https?:/.test(tab.url) || settings.get('tintToolbar') === false) return null;
-    return tab.themeColor || tab.pageColor || null;
+    if (!tab || tab.internal || !/^https?:/.test(tab.url) || settings.get('tintToolbar') === false) return custom;
+    return tab.themeColor || tab.pageColor || custom;
   }
 
   openBookmarks() {

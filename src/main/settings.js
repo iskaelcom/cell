@@ -22,7 +22,12 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  dohMode: 'auto',         // DNS over HTTPS: 'off' | 'auto' | 'secure'
+  dohProvider: 'cloudflare',
+  dohCustom: '',           // alamat DoH sendiri (https://…)
   tintToolbar: true,       // warna toolbar mengikuti warna situs
+  themeUi: true,           // warna toolbar juga untuk popup & halaman Cell
+  toolbarColor: null,      // id dari TOOLBAR_COLORS, warna bebas '#rrggbb', atau null = abu-abu bawaan
   bookmarksBar: null,      // 'always' | 'newtab' | 'never' (null = ikuti setelan lama showBookmarksBar)
   showBookmarksBar: false, // setelan lama (true/false)
   downloadDir: null,       // null = folder Downloads macOS
@@ -75,4 +80,31 @@ function toUrl(input) {
   return searchUrl(s);
 }
 
-module.exports = { get, set, read, write, searchUrl, toUrl, SEARCH_ENGINES };
+// Penyedia DNS over HTTPS (sudah dicek bisa diakses dari jaringan Indonesia; Mullvad tidak).
+const DOH_PROVIDERS = {
+  cloudflare: { label: 'Cloudflare (1.1.1.1)', url: 'https://cloudflare-dns.com/dns-query' },
+  quad9: { label: 'Quad9', url: 'https://dns.quad9.net/dns-query' },
+  google: { label: 'Google', url: 'https://dns.google/dns-query' },
+  adguard: { label: 'AdGuard', url: 'https://dns.adguard-dns.com/dns-query' },
+  opendns: { label: 'OpenDNS', url: 'https://doh.opendns.com/dns-query' },
+};
+
+// Pilihan warna toolbar (Pengaturan → Umum → Tampilan).
+const TOOLBAR_COLORS = {
+  red: { name: 'Merah', color: '#e5484d' },
+  orange: { name: 'Oranye', color: '#f76b15' },
+  yellow: { name: 'Kuning', color: '#f5c344' },
+  green: { name: 'Hijau', color: '#46a758' },
+  mint: { name: 'Mint', color: '#86ead4' },
+  teal: { name: 'Teal', color: '#12a594' },
+  cyan: { name: 'Cyan', color: '#00a2c7' },
+  blue: { name: 'Biru', color: '#3e63dd' },
+  indigo: { name: 'Indigo', color: '#5b5bd6' },
+  purple: { name: 'Ungu', color: '#8e4ec6' },
+  pink: { name: 'Pink', color: '#d6409f' },
+  brown: { name: 'Cokelat', color: '#a18072' },
+};
+
+module.exports = {
+  TOOLBAR_COLORS,
+  DOH_PROVIDERS, get, set, read, write, searchUrl, toUrl, SEARCH_ENGINES };

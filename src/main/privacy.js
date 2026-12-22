@@ -87,4 +87,26 @@ function setupSession(ses, getWindow) {
   });
 }
 
-module.exports = { applySwitches, cleanUA, setupSession };
+// DNS over HTTPS. Dipanggil saat start dan setiap kali pengaturannya diubah.
+const settings = require('./settings');
+function dohServer() {
+  if (settings.get('dohProvider') === 'custom') {
+    const url = String(settings.get('dohCustom') || '').trim();
+    return /^https:\/\/[^\s]+$/i.test(url) ? url : null;
+  }
+  return (settings.DOH_PROVIDERS[settings.get('dohProvider')] || settings.DOH_PROVIDERS.cloudflare).url;
+}
+
+function applyDoh() {
+  const mode = ['off', 'auto', 'secure'].includes(settings.get('dohMode')) ? settings.get('dohMode') : 'auto';
+  const server = dohServer();
+  const secureDnsMode = mode === 'off' || !server ? 'off' : mode === 'secure' ? 'secure' : 'automatic';
+  app.configureHostResolver({
+    enableBuiltInResolver: true,
+    secureDnsMode,
+    secureDnsServers: secureDnsMode === 'off' ? [] : [server],
+  });
+  return { mode: secureDnsMode, server };
+}
+
+module.exports = { applySwitches, cleanUA, setupSession, applyDoh };

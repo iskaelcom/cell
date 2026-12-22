@@ -9,6 +9,11 @@ const translate = (text, vars) => {
   return s;
 };
 contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
+// Warna tema (sama dengan warna toolbar pilihan); null = bawaan.
+contextBridge.exposeInMainWorld('cellTheme', {
+  color: ipcRenderer.sendSync('theme:get'),
+  onChange: (cb) => ipcRenderer.on('theme', (_e, color) => cb(color)),
+});
 
 contextBridge.exposeInMainWorld('cs', {
   get: () => ipcRenderer.invoke('cs:get'),
