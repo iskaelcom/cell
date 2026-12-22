@@ -65,6 +65,20 @@
             </select>
           </div>
           <div class="row">
+            <div class="text"><div class="label">Jam di tab baru</div><div class="hint">Jam dan tanggal di tengah halaman tab baru.</div></div>
+            <select id="clockMode">
+              <option value="24">24 jam</option>
+              <option value="24s">24 jam + detik</option>
+              <option value="12">12 jam</option>
+              <option value="12s">12 jam + detik</option>
+              <option value="off">Sembunyikan</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Situs favorit di tab baru</div><div class="hint">Situs yang paling sering kamu buka.</div></div>
+            <button class="switch" id="newtabSites" role="switch"><span></span></button>
+          </div>
+          <div class="row">
             <div class="text"><div class="label">Jadwal sholat di tab baru</div><div class="hint">Dihitung di perangkat (metode Kemenag), lokasi tidak dikirim ke mana pun.</div></div>
             <button class="switch" id="prayerTimes" role="switch"><span></span></button>
           </div>

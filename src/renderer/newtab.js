@@ -3,9 +3,14 @@ const $ = (id) => document.getElementById(id);
 const api = window.nt;
 const LOCALE = window.i18n.lang === 'en' ? 'en-US' : 'id-ID';
 
+// Pengaturan jam (panel ⚙︎ / Pengaturan): tampil, format 24/12 jam, detik.
+let clock = { clock: true, clockFormat: '24', seconds: false };
 function tick() {
   const now = new Date();
-  $('clock').textContent = now.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  $('clock').hidden = $('date').hidden = !clock.clock;
+  $('clock').textContent = now.toLocaleTimeString(LOCALE, {
+    hour: '2-digit', minute: '2-digit', ...(clock.seconds ? { second: '2-digit' } : {}), hour12: clock.clockFormat === '12',
+  });
   $('date').textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
@@ -35,10 +40,14 @@ function tile(site) {
   return el;
 }
 
+let showSites = true;
 function render(sites) {
   $('sites').replaceChildren(...sites.map(tile));
-  $('empty').hidden = sites.length > 0;
+  $('sites').hidden = !showSites;
+  $('empty').hidden = !showSites || sites.length > 0;
 }
+// Situs favorit bisa dimatikan (panel ⚙︎ atau Pengaturan).
+const loadSites = () => api.config().then((c) => { showSites = c.sites; clock = c; tick(); return api.sites(); }).then(render);
 
 // ---- Jadwal sholat (opsional, Pengaturan → Umum) ----
 const PRAYER_NAMES = { fajr: 'Subuh', sunrise: 'Terbit', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya' };
@@ -90,4 +99,5 @@ setInterval(() => {
 const loadPrayer = () => api.prayer().then((c) => { prayerCity = c; renderPrayer(); });
 loadPrayer();
 api.onRefresh(loadPrayer); // pengaturan berubah (misalnya kota dipilih): langsung diperbarui
-api.sites().then(render);
+loadSites();
+api.onRefresh(loadSites);

@@ -33,7 +33,7 @@ const widgets = () => ({
   showTodo: !!settings.get('newtabTodo'),
 });
 
-function registerNewTabIpc({ isNewTab, openUrl, newTabContents }) {
+function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (e, ...args) => {
     if (!isNewTab(e.sender)) throw new Error('ditolak');
     return fn(e.sender, ...args);
@@ -41,17 +41,45 @@ function registerNewTabIpc({ isNewTab, openUrl, newTabContents }) {
   const sites = () => history.topSites(8, settings.get('newTabHidden') || []);
   handle('nt:sites', () => sites());
   handle('nt:widgets', () => widgets());
+  // Pengaturan tab baru yang bisa diubah langsung dari halaman tab baru (ikon ⚙︎ di kanan bawah).
+  const config = () => ({
+    clock: settings.get('newtabClock') !== false,
+    clockFormat: settings.get('clockFormat') === '12' ? '12' : '24',
+    seconds: !!settings.get('clockSeconds'),
+    sites: settings.get('newtabSites') !== false,
+    prayer: !!settings.get('prayerTimes'),
+    notes: !!settings.get('newtabNotes'),
+    todo: !!settings.get('newtabTodo'),
+    city: prayerCities.CITIES.some((c) => c.name === settings.get('prayerCity')) ? settings.get('prayerCity') : null,
+    autoCity: prayerCities.resolve(null).name,
+    cities: prayerCities.CITIES.map((c) => c.name),
+  });
+  handle('nt:config', () => config());
+  handle('nt:set', (_wc, key, value) => {
+    const bools = { clock: 'newtabClock', seconds: 'clockSeconds', sites: 'newtabSites', prayer: 'prayerTimes', notes: 'newtabNotes', todo: 'newtabTodo' };
+    if (bools[key]) settings.set(bools[key], !!value);
+    else if (key === 'clockFormat') settings.set('clockFormat', value === '12' ? '12' : '24');
+    else if (key === 'city') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);
+    else return;
+    onChanged?.(); // tab baru lain, halaman Pengaturan, dll. ikut diperbarui
+  });
   // Simpan, lalu kirim ke tab baru lain yang terbuka (bukan pengirimnya, supaya ketikan tidak terganggu).
   handle('nt:saveWidgets', (wc, data) => {
     settings.write('newtab-widgets.json', cleanWidgets(data));
     for (const other of newTabContents?.() || []) if (other !== wc && !other.isDestroyed()) other.send('nt:refresh');
   });
   // guessed: kota belum dipilih, hanya tebakan dari zona waktu (semua WIB → Jakarta, padahal Surabaya beda ±24 menit).
-  handle('nt:prayer', () => {
+  const prayer = () => {
     if (!settings.get('prayerTimes')) return null;
     const chosen = settings.get('prayerCity');
     const city = prayerCities.resolve(chosen);
     return { ...city, guessed: city.name !== chosen };
+  };
+  handle('nt:prayer', () => prayer());
+  // Semua data awal sekaligus dan sinkron (dipanggil preload sebelum halaman digambar),
+  // supaya jam, jadwal sholat & widget langsung tampil benar tanpa berkedip.
+  ipcMain.on('nt:initial', (e) => {
+    e.returnValue = isNewTab(e.sender) ? { config: config(), prayer: prayer(), widgets: widgets(), sites: sites() } : null;
   });
   handle('nt:open', (wc, url, background) => openUrl(wc, String(url), !!background));
   handle('nt:hide', (_wc, host) => {

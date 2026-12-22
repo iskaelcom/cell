@@ -185,9 +185,25 @@ app.whenReady().then(async () => {
   const pageContents = (name) => allTabs().flatMap((t) => t.pageContents(name));
   // Buka alamat di jendela tempat halaman Cell itu berada.
   const openFrom = (wc, url, background) => (ownerOf(wc) || currentTabs())?.create(url, { activate: !background });
+  // Pengaturan berubah (dari halaman Pengaturan atau dari tab baru): perbarui semua yang terkait.
+  const settingsChanged = () => {
+    for (const tabs of allTabs()) { tabs.syncWorkspaces(); tabs.panel?.update(); }
+    rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
+    // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
+    for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');
+    // Warna tema ke popup & halaman Cell (hanya kalau berubah).
+    const c = theme.color();
+    if (c !== lastTheme) {
+      lastTheme = c;
+      theme.broadcast(allTabs().flatMap((tabs) => [tabs.panel, tabs.downloadsPanel, tabs.suggest, tabs.find].map((p) => p?.lv.webContents()))
+        .concat(...['settings', 'history', 'bookmarks', 'newtab'].map(pageContents)));
+    }
+    for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh');
+  };
   registerNewTabIpc({
     isNewTab: isPage('newtab'),
     newTabContents: () => pageContents('newtab'),
+    onChanged: () => settingsChanged(),
     openUrl: (wc, url, background) => ownerOf(wc)?.openFromNewTab(wc, url, background),
   });
   registerBookmarksIpc({
@@ -212,19 +228,7 @@ app.whenReady().then(async () => {
     settingsContents: () => pageContents('settings'),
     setBookmarksBarMode: (mode) => currentTabs()?.setBookmarksBarMode(mode),
     getBookmarksBarMode: () => currentTabs()?.bookmarksBarMode() || 'never',
-    onChanged: () => {
-      for (const tabs of allTabs()) { tabs.syncWorkspaces(); tabs.panel?.update(); }
-      rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
-      // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
-      for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');
-      // Warna tema ke popup & halaman Cell (hanya kalau berubah).
-      const c = theme.color();
-      if (c !== lastTheme) {
-        lastTheme = c;
-        theme.broadcast(allTabs().flatMap((tabs) => [tabs.panel, tabs.downloadsPanel, tabs.suggest, tabs.find].map((p) => p?.lv.webContents()))
-          .concat(...['settings', 'history', 'bookmarks', 'newtab'].map(pageContents)));
-      }
-    },
+    onChanged: settingsChanged,
   });
   // Tunggu pemblokir siap (maksimal 2 detik) supaya tab pertama sudah terlindungi.
   await Promise.race([adblock.init(ses), new Promise((r) => setTimeout(r, 2000))]);

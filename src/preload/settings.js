@@ -37,4 +37,5 @@ contextBridge.exposeInMainWorld('cs', {
   setSiteLevel: (site, level) => ipcRenderer.invoke('cs:setSiteLevel', site, level),
   onStatus: (cb) => ipcRenderer.on('cs:status', (_e, status) => cb(status)),
   onSection: (cb) => ipcRenderer.on('page:hash', (_e, section) => cb(section)),
+  onRefresh: (cb) => ipcRenderer.on('cs:refresh', () => cb()),
 });

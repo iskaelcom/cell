@@ -33,6 +33,8 @@ function snapshot() {
       pipButton: settings.get('pipButton') !== false,
       swipeNavigation: settings.get('swipeNavigation') !== false,
       newtabNotes: !!settings.get('newtabNotes'),
+      newtabSites: settings.get('newtabSites') !== false,
+      clock: { on: settings.get('newtabClock') !== false, format: settings.get('clockFormat') === '12' ? '12' : '24', seconds: !!settings.get('clockSeconds') },
       newtabTodo: !!settings.get('newtabTodo'),
       prayer: {
         enabled: !!settings.get('prayerTimes'),
@@ -97,6 +99,12 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
     if (key === 'pipButton') settings.set('pipButton', !!value);
+    if (key === 'clock' && value && typeof value === 'object') {
+      settings.set('newtabClock', !!value.on);
+      settings.set('clockFormat', value.format === '12' ? '12' : '24');
+      settings.set('clockSeconds', !!value.seconds);
+    }
+    if (key === 'newtabSites') settings.set('newtabSites', !!value);
     if (key === 'newtabNotes') settings.set('newtabNotes', !!value);
     if (key === 'newtabTodo') settings.set('newtabTodo', !!value);
     if (key === 'prayerTimes') settings.set('prayerTimes', !!value);

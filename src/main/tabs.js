@@ -383,6 +383,12 @@ class TabManager {
       tab.title = t(page.title);
       const hash = String(url).split('#')[1] || '';
       view.webContents.loadFile(path.join(__dirname, '../renderer', page.file), hash ? { hash } : {}).catch(() => {});
+      // Halaman tab baru mengambil fokus saat selesai dimuat: kembalikan ke kolom alamat supaya bisa langsung mengetik.
+      if (internal === 'newtab') {
+        view.webContents.once('did-finish-load', () => {
+          if (tab.id === this.activeId && !this.win.isDestroyed()) this.focusAddress();
+        });
+      }
     } else if (url && sleep) {
       // Tab tidur (workspace): dimuat saat pertama kali dibuka.
       tab.sleeping = true;

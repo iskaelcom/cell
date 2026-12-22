@@ -15,10 +15,20 @@ contextBridge.exposeInMainWorld('cellTheme', {
   onChange: (cb) => ipcRenderer.on('theme', (_e, color) => cb(color)),
 });
 
+// Data awal diambil sinkron sebelum halaman digambar (tanpa kedip). Panggilan pertama tiap jenis
+// memakai data ini; panggilan berikutnya (setelah pengaturan berubah) mengambil yang terbaru.
+const initial = ipcRenderer.sendSync('nt:initial') || {};
+const first = (key, channel) => () => {
+  if (key in initial && !first.used[key]) { first.used[key] = true; return Promise.resolve(initial[key]); }
+  return ipcRenderer.invoke(channel);
+};
+first.used = {};
 contextBridge.exposeInMainWorld('nt', {
-  sites: () => ipcRenderer.invoke('nt:sites'),
-  prayer: () => ipcRenderer.invoke('nt:prayer'),
-  widgets: () => ipcRenderer.invoke('nt:widgets'),
+  sites: first('sites', 'nt:sites'),
+  prayer: first('prayer', 'nt:prayer'),
+  widgets: first('widgets', 'nt:widgets'),
+  config: first('config', 'nt:config'),
+  set: (key, value) => ipcRenderer.invoke('nt:set', key, value),
   saveWidgets: (data) => ipcRenderer.invoke('nt:saveWidgets', data),
   onRefresh: (cb) => ipcRenderer.on('nt:refresh', () => cb()),
   open: (url, background) => ipcRenderer.invoke('nt:open', url, background),

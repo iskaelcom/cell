@@ -234,6 +234,8 @@ svg {
   pointer-events: none;
 }
 #badge[hidden] { display: none; }
+/* Toolbar berwarna gelap: badge jadi putih, jadi angkanya pakai warna toolbar supaya tetap terbaca. */
+:root[data-tint="dark"] #badge { color: var(--bar-solid, #1d1d1f); font-weight: 700; }
 #shield svg path:first-child { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
 #shield .slash { display: none; }
 #shield.off svg path:first-child { fill: none; stroke: var(--muted); }

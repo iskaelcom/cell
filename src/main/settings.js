@@ -22,6 +22,10 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  newtabClock: true,       // jam & tanggal di tab baru
+  clockFormat: '24',       // '24' atau '12'
+  clockSeconds: false,
+  newtabSites: true,       // situs favorit di tab baru
   newtabNotes: false,      // sticky note di tab baru
   newtabTodo: false,       // daftar tugas di tab baru
   prayerTimes: false,      // jadwal sholat di halaman tab baru

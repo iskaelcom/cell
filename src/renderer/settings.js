@@ -101,6 +101,8 @@ function renderGeneral() {
   $('newTabPage').value = g.newTabPage;
   setSwitch($('prayerTimes'), g.prayer.enabled);
   setSwitch($('newtabNotes'), g.newtabNotes);
+  setSwitch($('newtabSites'), g.newtabSites);
+  $('clockMode').value = !g.clock.on ? 'off' : g.clock.format + (g.clock.seconds ? 's' : '');
   setSwitch($('newtabTodo'), g.newtabTodo);
   $('prayerCityRow').hidden = !g.prayer.enabled;
   // Kota: ketik untuk mencari (datalist); kosong = perkiraan dari zona waktu.
@@ -136,7 +138,7 @@ $('swipeNavigation').onclick = () => call(api.setGeneral('swipeNavigation', !isO
 $('pipButton').onclick = () => call(api.setGeneral('pipButton', !isOn($('pipButton'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
 // Widget halaman tab baru: menyalakannya sekalian mengubah tab baru dari "Kosong" ke "Jam & situs favorit".
-for (const key of ['prayerTimes', 'newtabNotes', 'newtabTodo']) {
+for (const key of ['newtabSites', 'prayerTimes', 'newtabNotes', 'newtabTodo']) {
   $(key).onclick = () => {
     const on = !isOn($(key));
     const needPage = on && $('newTabPage').value !== 'speed';
@@ -197,6 +199,10 @@ cityInput.onblur = () => {
   else cityInput.value = data.general.prayer.city || '';
 };
 document.querySelector('main').addEventListener('scroll', hideCities);
+$('clockMode').onchange = () => {
+  const v = $('clockMode').value;
+  call(api.setGeneral('clock', { on: v !== 'off', format: v.startsWith('12') ? '12' : '24', seconds: v.endsWith('s') }));
+};
 $('newTabPage').onchange = () => call(api.setGeneral('newTabPage', $('newTabPage').value));
 $('bookmarksBar').onchange = () => call(api.setGeneral('bookmarksBar', $('bookmarksBar').value));
 $('restoreSession').onclick = () => call(api.setGeneral('restoreSession', !isOn($('restoreSession'))));
@@ -669,3 +675,5 @@ api.get().then((d) => {
   render();
   showSection(location.hash.slice(1));
 });
+// Diubah dari tempat lain (misalnya panel ⚙︎ di tab baru): ambil ulang dan tampilkan.
+api.onRefresh(() => api.get().then((d) => { data = d; render(); }));

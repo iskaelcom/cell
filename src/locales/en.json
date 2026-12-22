@@ -453,5 +453,22 @@
   "Hapus selesai": "Clear done",
   "Tambah tugas…": "Add a task…",
   "Tambah sticky note": "Add sticky note",
-  "Catatan": "Note"
+  "Catatan": "Note",
+  "Atur tab baru": "Customize new tab",
+  "Tab baru": "New tab",
+  "Situs favorit": "Favorite sites",
+  "Jadwal sholat": "Prayer times",
+  "Sticky note": "Sticky notes",
+  "Daftar tugas": "To-do list",
+  "Pengaturan lainnya…": "More settings…",
+  "Situs favorit di tab baru": "Favorite sites on new tab",
+  "Situs yang paling sering kamu buka.": "The sites you open most.",
+  "Jam & tanggal": "Clock & date",
+  "24 jam": "24-hour",
+  "12 jam": "12-hour",
+  "Tampilkan detik": "Show seconds",
+  "Jam di tab baru": "Clock on new tab",
+  "Jam dan tanggal di tengah halaman tab baru.": "Clock and date in the middle of the new tab page.",
+  "24 jam + detik": "24-hour + seconds",
+  "12 jam + detik": "12-hour + seconds"
 }
