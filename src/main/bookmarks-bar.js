@@ -25,7 +25,16 @@ class BookmarksBar {
     on('bb:open', (url, newTab) => handlers.open(String(url), newTab));
     on('bb:menu', (id, x, y) => handlers.menu(String(id), x, y + TOOLBAR_HEIGHT));
     on('bb:overflow', (ids, x, y) => handlers.overflow(ids, x, y + TOOLBAR_HEIGHT));
+    on('bb:folder', (id, x, y) => handlers.folder?.(String(id), x, y + TOOLBAR_HEIGHT));
+    // Seret di bilah: atur urutan (sebelum/sesudah item lain) atau masukkan ke folder.
+    on('bb:place', (id, targetId, side) => {
+      const bookmarks = require('./bookmarks');
+      if (side === 'into') bookmarks.move(String(id), String(targetId));
+      else bookmarks.place(String(id), String(targetId), side === 'after' ? 'after' : 'before');
+    });
     on('bb:hover', (inside) => handlers.hover?.(!!inside));
+    // Sedang menyeret di bilah: bilah auto-hide jangan disembunyikan (kursor bisa keluar-masuk saat menyeret).
+    on('bb:drag', (dragging) => handlers.drag?.(!!dragging));
     win.on('resize', () => this.layout());
   }
 

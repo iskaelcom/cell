@@ -534,5 +534,17 @@
   "Tutup": "Close",
   "Klik buka · seret kirim": "Click open · drag share",
   "Menyimpan…": "Saving…",
-  "Cetak…": "Print…"
+  "Cetak…": "Print…",
+  "Folder Baru": "New Folder",
+  "Folder baru": "New folder",
+  "Ganti nama folder": "Rename folder",
+  "Hapus folder": "Delete folder",
+  "Pindahkan ke folder": "Move to folder",
+  "Folder ini masih kosong": "This folder is empty",
+  "Buka Semua ({n})": "Open All ({n})",
+  "{n} item": "{n} items",
+  "Hapus folder \"{name}\" beserta seluruh isinya?": "Delete folder \"{name}\" and everything in it?",
+  "Paling luar (tanpa folder)": "Top level (no folder)",
+  "Markah disimpan di:": "Bookmark saved in:",
+  "Kembali (seret ke sini untuk mengeluarkan)": "Back (drag here to move out)"
 }

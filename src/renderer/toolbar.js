@@ -238,7 +238,7 @@ function createNode(id) {
   el.append(el._icon, el._book, el._title, el._zoom, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
   el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
-  el._star.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:bookmark'); });
+  el._star.addEventListener('click', (e) => { e.stopPropagation(); const r = el._star.getBoundingClientRect(); api.send('ui:bookmark', r.left - 8, r.bottom + 6); });
 
   el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });
   el.addEventListener('click', () => { if (id !== state.activeId) api.send('tab:activate', id); });
@@ -448,6 +448,8 @@ divider.addEventListener('pointerdown', (e) => {
   divider.addEventListener('pointerup', up);
 });
 api.onFocusAddress(() => url.focus());
+// ⌘D: buka menu markah dari posisi bintang.
+api.onClickStar(() => { const star = document.querySelector('.tab.active .star'); if (star && !star.hidden) star.click(); });
 // Huruf dari halaman tab baru: fokus ke kolom alamat (pulihkan ketikan sebelumnya) lalu sisipkan di posisi kursor.
 api.onTypeAddress((text) => {
   if (document.activeElement !== url) url.focus();

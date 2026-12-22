@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('cell', {
   send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },
   onState: (cb) => ipcRenderer.on('state', (_e, state) => cb(state)),
   onFocusAddress: (cb) => ipcRenderer.on('focus-address', () => cb()),
+  onClickStar: (cb) => ipcRenderer.on('click-star', () => cb()),
   onTypeAddress: (cb) => ipcRenderer.on('type-address', (_e, text) => cb(text)),
   onBlurAddress: (cb) => ipcRenderer.on('blur-address', () => cb()),
   onOpenDownloads: (cb) => ipcRenderer.on('open-downloads', () => cb()),

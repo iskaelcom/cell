@@ -77,3 +77,14 @@ img.bm-ic { background: none; }
 :root.glass #backdrop { opacity: 1; }
 /* Di atas latar buram, warna situs dibuat lebih tipis supaya konten terlihat tembus */
 :root.glass { --bar: var(--bar-glass); }
+
+.bm-ic.folder { display: grid; place-items: center; background: none; color: var(--muted, currentColor); }
+.bm-ic.folder svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+
+/* Seret di bilah markah */
+.bm { position: relative; }
+.bm.dragging { opacity: .4; }
+.bm.drop-before::before, .bm.drop-after::after { content: ''; position: absolute; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: #0a84ff; }
+.bm.drop-before::before { left: -2px; }
+.bm.drop-after::after { right: -2px; }
+.bm.drop-into { background: color-mix(in srgb, #0a84ff 22%, transparent); outline: 1.5px solid #0a84ff; outline-offset: -1.5px; }

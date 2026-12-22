@@ -10,7 +10,7 @@ const translate = (text, vars) => {
 };
 contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
 
-const CHANNELS = new Set(['bb:open', 'bb:menu', 'bb:overflow', 'bb:hover']);
+const CHANNELS = new Set(['bb:open', 'bb:menu', 'bb:overflow', 'bb:hover', 'bb:folder', 'bb:place', 'bb:drag']);
 contextBridge.exposeInMainWorld('bb', {
   send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },
   onState: (cb) => ipcRenderer.on('bb:state', (_e, data) => cb(data)),

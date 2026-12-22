@@ -16,3 +16,21 @@
   padding: 1px 5px;
   outline: none;
 }
+
+/* Folder */
+#crumbs { display: flex; align-items: baseline; gap: 6px; }
+#crumbs a { color: inherit; text-decoration: none; border-radius: 6px; padding: 0 4px; margin: 0 -4px; }
+#crumbs a.link { color: var(--accent); cursor: pointer; }
+#crumbs a.link:hover { text-decoration: underline; }
+#crumbs { flex-wrap: wrap; min-width: 0; }
+#crumbs .sep { color: var(--muted); font-weight: 400; }
+#newFolder[hidden] { display: none; }
+.folder-ic { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.folder-ic svg { width: 13px; height: 13px; }
+.row.folder { cursor: pointer; }
+.move { width: 24px; height: 24px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; visibility: hidden; }
+.row:hover .move { visibility: visible; }
+.move:hover { background: var(--line); color: var(--fg); }
+.move svg { width: 14px; height: 14px; }
+.row.dragging { opacity: .45; }
+.row.drop, #crumbs a.drop { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: 1.5px solid var(--accent); outline-offset: -1.5px; }

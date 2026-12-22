@@ -227,7 +227,37 @@ class TabManager {
     else this.navigate(url);
   }
 
+  // Klik folder di bilah markah: daftar markah di dalamnya.
+  bookmarkFolderMenu(id, x, y) {
+    Menu.buildFromTemplate(this.folderMenuItems(id)).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
+  }
+
+  // Isi folder sebagai menu; subfolder jadi submenu bertingkat.
+  folderMenuItems(id) {
+    const list = bookmarks.contents(id);
+    if (!list.length) return [{ label: t('Folder ini masih kosong'), enabled: false }];
+    const pages = list.filter((b) => b.type !== 'folder');
+    return [
+      ...list.map((b) => (b.type === 'folder'
+        ? { label: b.title, submenu: this.folderMenuItems(b.id) }
+        : { label: b.title || b.url, click: () => this.openBookmarkUrl(b.url, false) })),
+      ...(pages.length > 1 ? [
+        { type: 'separator' },
+        { label: t('Buka Semua ({n})', { n: pages.length }), click: () => pages.forEach((b) => this.create(b.url, { activate: false })) },
+      ] : []),
+    ];
+  }
+
   bookmarkMenu(id, x, y) {
+    const folder = bookmarks.folders().find((f) => f.id === id);
+    if (folder) {
+      Menu.buildFromTemplate([
+        ...this.folderMenuItems(id),
+        { type: 'separator' },
+        { label: t('Kelola Markah…'), click: () => this.openBookmarks() },
+      ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
+      return;
+    }
     const b = bookmarks.search().find((m) => m.id === id);
     if (!b) return;
     Menu.buildFromTemplate([
@@ -243,8 +273,10 @@ class TabManager {
   }
 
   bookmarkOverflow(ids, x, y) {
-    const list = bookmarks.search().filter((m) => (ids || []).includes(m.id)).reverse();
-    Menu.buildFromTemplate(list.map((b) => ({ label: b.title || b.url, click: () => this.navigate(b.url) })))
+    const list = bookmarks.barItems().filter((m) => (ids || []).includes(m.id));
+    Menu.buildFromTemplate(list.map((b) => (b.type === 'folder'
+      ? { label: b.title, submenu: this.folderMenuItems(b.id) }
+      : { label: b.title || b.url, click: () => this.navigate(b.url) })))
       .popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
   }
 
@@ -323,11 +355,31 @@ class TabManager {
     this.openPage('bookmarks');
   }
 
-  // ⌘D / ikon bintang: tandai atau hapus tanda halaman aktif.
-  toggleBookmark() {
+  // Bintang / ⌘D: simpan (kalau belum), lalu menu di bawah bintang untuk memilih folder atau menghapus.
+  // Tanpa posisi (dari ⌘D): toolbar diminta "mengklik" bintangnya supaya menu muncul di tempat yang tepat.
+  toggleBookmark(x, y) {
     const tab = this.active;
     if (!tab || tab.internal || !bookmarks.bookmarkable(tab.url)) return;
-    bookmarks.toggle(tab.url, tab.title, tab.favicon);
+    if (x === undefined) { this.win.webContents.send('click-star'); return; }
+    if (!bookmarks.has(tab.url)) bookmarks.add(tab.url, tab.title, tab.favicon);
+    const b = bookmarks.search().find((m) => m.url === tab.url);
+    if (!b) return;
+    const tree = [];
+    const walk = (parent, depth) => {
+      for (const f of bookmarks.folders().filter((f) => (f.folderId || null) === parent).reverse()) {
+        tree.push({ label: `${'    '.repeat(depth)}${f.title}`, type: 'radio', checked: b.folderId === f.id, click: () => bookmarks.move(b.id, f.id) });
+        walk(f.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    Menu.buildFromTemplate([
+      { label: t('Markah disimpan di:'), enabled: false },
+      { label: t('Paling luar (tanpa folder)'), type: 'radio', checked: !b.folderId, click: () => bookmarks.move(b.id, null) },
+      ...tree,
+      { type: 'separator' },
+      { label: t('Kelola Markah…'), click: () => this.openBookmarks() },
+      { label: t('Hapus markah'), click: () => bookmarks.remove(b.id) },
+    ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
   }
 
   isPage(webContents, name) {
@@ -637,6 +689,7 @@ class TabManager {
     this.downloadsPanel?.hide();
     this.suggest?.hide();
     this.find?.close();
+    this.folderPanel?.hide();
     if (prev && prev !== tab) this.viewsOf(prev).forEach((v) => this.win.contentView.removeChildView(v));
     if (prev !== tab) require('./screenshot-thumb').close(this.win); // thumbnail screenshot milik tab sebelumnya
     this.activeId = id;
@@ -795,7 +848,7 @@ class TabManager {
       tint: this.toolbarTint(),
       visible: this.bookmarksBarVisible(),
       floating: this.bookmarksBarFloating(),
-      list: bookmarks.search().slice().reverse().map(({ id, title, url, favicon }) => ({ id, title, url, favicon })),
+      list: bookmarks.barItems().map(({ id, title, url, favicon, type }) => ({ id, title, url, favicon, folder: type === 'folder' })),
     });
     const history = this.active?.view.webContents.navigationHistory;
     this.win.webContents.send('state', {
@@ -903,7 +956,7 @@ class TabManager {
     on('ui:focusPage', () => this.focusPage());
     on('ui:shield', (right) => { this.downloadsPanel?.hide(); this.panel?.toggle(right); });
     on('ui:downloads', (right) => { this.panel?.hide(); this.downloadsPanel?.toggle(right); });
-    on('ui:bookmark', () => this.toggleBookmark());
+    on('ui:bookmark', (x, y) => this.toggleBookmark(Number(x) || 0, Number(y) || 0));
     on('ui:reader', () => this.toggleReader());
     on('ui:zoomReset', () => this.zoomActive(0));
     on('ui:workspace', (x, y) => this.workspaceMenu(x, y));

@@ -16,7 +16,10 @@ contextBridge.exposeInMainWorld('cellTheme', {
 });
 
 contextBridge.exposeInMainWorld('bm', {
-  list: (query) => ipcRenderer.invoke('bm:list', query),
+  list: (query, folderId) => ipcRenderer.invoke('bm:list', query, folderId),
+  addFolder: (title, parentId) => ipcRenderer.invoke('bm:addFolder', title, parentId),
+  move: (id, folderId) => ipcRenderer.invoke('bm:move', id, folderId),
+  moveMenu: (id, x, y) => ipcRenderer.invoke('bm:moveMenu', id, x, y),
   remove: (id) => ipcRenderer.invoke('bm:remove', id),
   update: (id, patch) => ipcRenderer.invoke('bm:update', id, patch),
   open: (url, background) => ipcRenderer.invoke('bm:open', url, background),
