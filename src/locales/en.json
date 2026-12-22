@@ -522,5 +522,17 @@
   "Lupa password? Semua jendela & tab privat akan ditutup, lalu password dihapus.": "Forgot the password? All private windows & tabs will be closed, then the password is removed.",
   "Jendela & tab privat ditutup layar kunci sampai password Cell diketik.": "Private windows & tabs are covered by a lock screen until the Cell password is typed.",
   "Semua jendela & tab privat akan ditutup (isinya hilang), lalu password dihapus. Lanjutkan?": "All private windows & tabs will be closed (their content is lost), then the password is removed. Continue?",
-  "Password dihapus. Buat password baru untuk memakai kunci lagi.": "Password removed. Create a new one to use the lock again."
+  "Password dihapus. Buat password baru untuk memakai kunci lagi.": "Password removed. Create a new one to use the lock again.",
+  "Screenshot Bagian Terlihat": "Screenshot Visible Area",
+  "Screenshot Seluruh Halaman": "Screenshot Full Page",
+  "Screenshot gagal": "Screenshot failed",
+  "Screenshot seluruh halaman disimpan": "Full-page screenshot saved",
+  "Screenshot disimpan": "Screenshot saved",
+  "{name} — halaman terlalu panjang, dipotong.": "{name} — page too long, cut off.",
+  "Sudah disalin ke clipboard.": "Copied to clipboard.",
+  "Seluruh halaman": "Full page",
+  "Tutup": "Close",
+  "Klik buka · seret kirim": "Click open · drag share",
+  "Menyimpan…": "Saving…",
+  "Cetak…": "Print…"
 }

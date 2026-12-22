@@ -26,6 +26,7 @@ const { registerHistoryIpc } = require('./history-page');
 const { registerBookmarksIpc } = require('./bookmarks-page');
 const { registerNewTabIpc } = require('./newtab-page');
 const privateLock = require('./private-lock');
+require('./screenshot-thumb').registerThumbIpc();
 
 privacy.applySwitches();
 

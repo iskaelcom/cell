@@ -7,6 +7,7 @@ const adblock = require('./adblock');
 const privacy = require('./privacy');
 const workspaces = require('./workspaces');
 const privateLock = require('./private-lock');
+const screenshot = require('./screenshot');
 const { splitMethods, splitEnabled } = require('./split');
 const sandboxes = require('./sandboxes');
 const reader = require('./reader');
@@ -637,6 +638,7 @@ class TabManager {
     this.suggest?.hide();
     this.find?.close();
     if (prev && prev !== tab) this.viewsOf(prev).forEach((v) => this.win.contentView.removeChildView(v));
+    if (prev !== tab) require('./screenshot-thumb').close(this.win); // thumbnail screenshot milik tab sebelumnya
     this.activeId = id;
     if (tab.sleeping) { tab.sleeping = false; tab.view.webContents.loadURL(tab.url).catch(() => {}); }
     this.viewsOf(tab).forEach((v) => this.win.contentView.addChildView(v));
@@ -746,6 +748,20 @@ class TabManager {
   // Buka popup download dari menu/shortcut: toolbar yang tahu posisi tombolnya.
   showDownloads() {
     this.win.webContents.send('open-downloads');
+  }
+
+  // Screenshot halaman aktif (full: seluruh halaman sampai bawah). Halaman Cell tidak bisa di-screenshot.
+  // ⌘P: dialog cetak macOS (pratinjau, pilih printer, atau "Simpan sebagai PDF"). Halaman Cell tidak dicetak.
+  printPage() {
+    const tab = this.active;
+    if (!tab || tab.internal || tab.view.webContents.isDestroyed()) return;
+    tab.view.webContents.print({}, () => {});
+  }
+
+  screenshot(full) { this.screenshotTab(this.active, full); }
+  screenshotTab(tab, full) {
+    if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
+    screenshot.take(tab, { full, win: this.win, top: this.toolbarHeight() });
   }
 
   // Huruf yang terlanjur masuk ke halaman tab baru: pindahkan ke kolom alamat.

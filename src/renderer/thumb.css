@@ -1,0 +1,32 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; font: 11px -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
+#card {
+  position: absolute; inset: 12px 24px 32px 24px; /* sama dengan PAD di screenshot-thumb.js */
+  border-radius: 12px; overflow: hidden; background: #fff;
+  /* bayangan berlapis: lembut & tidak melebihi ruang transparan di sekitarnya */
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.10), 0 10px 20px -4px rgba(0,0,0,.22);
+  display: flex; flex-direction: column;
+  transform: translateX(120%) scale(.96); opacity: 0;
+  transition: transform .35s cubic-bezier(.2,.9,.3,1.15), opacity .25s;
+}
+#card.in { transform: none; opacity: 1; }
+#card.out { transform: translateX(120%); opacity: 0; transition: transform .3s ease-in, opacity .3s; }
+#img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: top; cursor: pointer; display: block; }
+#badge { position: absolute; top: 6px; left: 6px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.6); color: #fff; font-size: 10px; }
+#badge[hidden] { display: none; }
+.bar { height: 30px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: rgba(245,245,247,.96); border-top: .5px solid rgba(0,0,0,.1); color: #6e6e73; }
+.hint { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px; }
+button { border: 0; background: none; color: #1d1d1f; font: inherit; padding: 3px 6px; border-radius: 6px; }
+button:hover { background: rgba(0,0,0,.07); }
+#close { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; }
+#close svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+@media (prefers-color-scheme: dark) {
+  #card { background: #2c2c2e; }
+  .bar { background: rgba(44,44,46,.96); border-top-color: rgba(255,255,255,.1); color: #98989d; }
+  button { color: #f2f2f7; } button:hover { background: rgba(255,255,255,.1); }
+}
+
+#saving { display: none; position: absolute; inset: 0 0 30px 0; place-items: center; background: rgba(255,255,255,.55); color: #1d1d1f; font-size: 12px; font-weight: 500; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+#card.pending #saving { display: grid; }
+#card.pending #img, #card.pending .bar button:not(#close) { pointer-events: none; }
+#card.pending .bar button:not(#close) { opacity: .4; }

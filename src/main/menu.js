@@ -38,6 +38,8 @@ function buildAppMenu(tabs) {
         { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', click: () => tabs.reopen() },
         { type: 'separator' },
         { label: t('Tutup Tab'), accelerator: 'CmdOrCtrl+W', click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
+        { type: 'separator' },
+        { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', click: () => tabs.printPage() },
       ],
     },
     {
@@ -88,6 +90,9 @@ function buildAppMenu(tabs) {
         { label: t('Mode Baca'), accelerator: 'Alt+CmdOrCtrl+R', click: () => tabs.toggleReader() },
         { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', click: () => tabs.togglePictureInPicture() },
         { type: 'separator' },
+        { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', click: () => tabs.screenshot(false) },
+        { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', click: () => tabs.screenshot(true) },
+        { type: 'separator' },
         { label: t('Developer Tools'), accelerator: 'Alt+CmdOrCtrl+I', click: () => wc()?.toggleDevTools() },
         { role: 'togglefullscreen', label: t('Layar Penuh') },
       ],
@@ -133,6 +138,9 @@ function hamburgerMenu(tabs) {
     { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', enabled: tabs.closedUrls.length > 0, click: () => tabs.reopen() },
     { type: 'separator' },
     { label: t('Blokir Elemen di Halaman…'), enabled: canPick, click: () => tabs.pickElement() },
+    { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', enabled: !!page && !page.internal, click: () => tabs.printPage() },
+    { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshot(false) },
+    { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshot(true) },
     { label: t('Markah'), accelerator: 'Alt+CmdOrCtrl+B', click: () => tabs.openBookmarks() },
     { label: t('Riwayat'), accelerator: 'CmdOrCtrl+Y', click: () => tabs.openHistory() },
     { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
@@ -162,7 +170,7 @@ function pageContextMenu(tabs, tab, p) {
   }
   if (p.mediaType === 'video') {
     items.push(
-      { label: t('Picture-in-Picture'), click: () => tabs.togglePictureInPicture(p.x, p.y) },
+      { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', registerAccelerator: false, click: () => tabs.togglePictureInPicture(p.x, p.y) },
       { type: 'separator' },
     );
   }
@@ -188,9 +196,14 @@ function pageContextMenu(tabs, tab, p) {
     );
   }
   items.push(
-    { label: t('Kembali'), enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
-    { label: t('Maju'), enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
-    { label: t('Muat Ulang'), click: () => wc.reload() },
+    // accelerator di sini hanya petunjuk (registerAccelerator: false); shortcut aslinya ada di menu aplikasi.
+    { label: t('Kembali'), accelerator: 'CmdOrCtrl+[', registerAccelerator: false, enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
+    { label: t('Maju'), accelerator: 'CmdOrCtrl+]', registerAccelerator: false, enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
+    { label: t('Muat Ulang'), accelerator: 'CmdOrCtrl+R', registerAccelerator: false, click: () => wc.reload() },
+    { type: 'separator' },
+    { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', registerAccelerator: false, click: () => wc.print({}, () => {}) },
+    { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, false) },
+    { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, true) },
     { type: 'separator' },
     { label: t('Blokir Elemen…'), click: () => tabs.pickElement() },
     { label: t('Inspect'), click: () => wc.inspectElement(p.x, p.y) },
