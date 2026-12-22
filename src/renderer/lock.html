@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <title>Terkunci</title>
+  <link rel="stylesheet" href="lock.css">
+</head>
+<body>
+  <div class="drag"></div>
+  <form id="form">
+    <div class="icon"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
+    <h1>Jendela privat terkunci</h1>
+    <p>Masukkan password Cell untuk membukanya.</p>
+    <input id="password" type="password" placeholder="Password" autocomplete="off" autofocus>
+    <div id="error" hidden></div>
+    <button type="submit">Buka</button>
+    <a href="#" id="close">Tutup jendela privat</a>
+  </form>
+  <script src="i18n.js"></script>
+  <script src="lock.js"></script>
+</body>
+</html>

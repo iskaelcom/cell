@@ -89,6 +89,16 @@ function renderPrayer() {
   box.replaceChildren(row, city);
 }
 
+// Mengetik di halaman tab baru (bukan di catatan/tugas/kolom kota): teruskan ke kolom alamat.
+// Terjadi saat halaman ini merebut fokus sesaat setelah ⌘T, ketika kamu sudah mulai mengetik.
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (e.key.length !== 1) return;
+  e.preventDefault();
+  api.typeToAddress(e.key);
+}, true);
+
 let lastMinute = -1;
 tick();
 setInterval(() => {

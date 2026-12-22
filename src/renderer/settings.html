@@ -274,6 +274,33 @@ example.com##.banner-iklan
         </div>
       </div>
       <div class="group">
+        <h2>Kunci jendela privat</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Kunci saat tidak dipakai</div><div class="hint" id="lockHint">Jendela & tab privat ditutup layar kunci sampai password Cell diketik.</div></div>
+            <select id="privateLock">
+              <option value="off">Mati</option>
+              <option value="blur">Saat pindah jendela</option>
+              <option value="1">Setelah 1 menit</option>
+              <option value="5">Setelah 5 menit</option>
+              <option value="10">Setelah 10 menit</option>
+              <option value="15">Setelah 15 menit</option>
+              <option value="30">Setelah 30 menit</option>
+            </select>
+          </div>
+          <form class="row add" id="lockForm">
+            <input id="lockOld" type="password" placeholder="Password lama" autocomplete="off">
+            <input id="lockNew" type="password" placeholder="Password baru (min. 4 karakter)" autocomplete="off">
+            <button class="btn" type="submit" id="lockSave">Simpan</button>
+            <button class="btn" type="button" id="lockRemove">Hapus</button>
+          </form>
+          <div class="row" id="lockForgotRow">
+            <div class="text"><div class="hint">Lupa password? Semua jendela & tab privat akan ditutup, lalu password dihapus.</div></div>
+            <button class="btn" type="button" id="lockForgot">Lupa password</button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
         <h2>DNS aman (DNS over HTTPS)</h2>
         <div class="card">
           <div class="row">

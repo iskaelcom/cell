@@ -10,6 +10,7 @@ const permissions = require('./permissions');
 const exitCleaner = require('./exit-cleaner');
 const zoom = require('./zoom');
 const workspaces = require('./workspaces');
+const privateLock = require('./private-lock');
 const prayerCities = require('./prayer-cities');
 const { site } = require('./site');
 const i18n = require('./i18n');
@@ -68,6 +69,7 @@ function snapshot() {
     },
     workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
     splitView: settings.get('splitView') === true,
+    privateLock: { mode: privateLock.mode(), hasPassword: privateLock.hasPassword() },
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
     clearOnExit: { choices: exitCleaner.choices(), keep: exitCleaner.keepList() },
@@ -82,7 +84,7 @@ function snapshot() {
 
 // isSettings(webContents): apakah pengirim adalah tab Settings.
 // settingsContents(): semua webContents tab Settings yang terbuka (untuk kirim status).
-function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookmarksBarMode, getBookmarksBarMode: getBarMode }) {
+function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents, onChanged, setBookmarksBarMode, getBookmarksBarMode: getBarMode }) {
   getBookmarksBarMode = getBarMode;
   const handle = (channel, fn) => ipcMain.handle(channel, async (e, ...args) => {
     if (!isSettings(e.sender)) throw new Error('ditolak');
@@ -95,7 +97,15 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
 
   handle('cs:get', () => {});
   handle('cs:setGeneral', (key, value) => {
-    if (key === 'searchEngine' && settings.SEARCH_ENGINES[value]) settings.set('searchEngine', value);
+    if (key === 'searchEngine' && settings.SEARCH_ENGINES[value]) {
+      settings.set('searchEngine', value);
+      // DuckDuckGo sering diblokir lewat DNS oleh ISP di Indonesia: setiap kali dipilih, nyalakan DNS aman
+      // (Otomatis). Setelah itu pengguna tetap bisa mematikannya manual.
+      if (value === 'duckduckgo' && settings.get('dohMode') === 'off') {
+        settings.set('dohMode', 'auto');
+        privacy.applyDoh();
+      }
+    }
     if (key === 'restoreSession') settings.set('restoreSession', !!value);
     if (key === 'saveHistory') settings.set('saveHistory', !!value);
     if (key === 'askWhereToSave') settings.set('askWhereToSave', !!value);
@@ -120,7 +130,10 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'privateMode' && ['window', 'tab'].includes(value)) settings.set('privateMode', value);
     if (key === 'privateIsolation' && ['shared', 'window', 'tab'].includes(value)) settings.set('privateIsolation', value);
     if (key === 'newTabPage' && ['blank', 'speed'].includes(value)) settings.set('newTabPage', value);
-    if (key === 'dohMode' && ['off', 'auto', 'secure'].includes(value)) { settings.set('dohMode', value); privacy.applyDoh(); }
+    if (key === 'dohMode' && ['off', 'auto', 'secure'].includes(value)) {
+      settings.set('dohMode', value);
+      privacy.applyDoh();
+    }
     if (key === 'dohProvider' && (settings.DOH_PROVIDERS[value] || value === 'custom')) { settings.set('dohProvider', value); privacy.applyDoh(); }
     if (key === 'dohCustom') { settings.set('dohCustom', String(value).trim().slice(0, 300)); privacy.applyDoh(); }
     if (key === 'toolbarColor') settings.set('toolbarColor', settings.TOOLBAR_COLORS[value] || /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value).toLowerCase() : null);
@@ -165,6 +178,23 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (action === 'add') workspaces.add(value?.name);
     if (action === 'update') workspaces.update(String(id), value || {});
     if (action === 'remove') workspaces.remove(String(id));
+  });
+  // Kunci jendela privat. Mengganti/menghapus password butuh password lama.
+  handle('cs:setPrivateLock', (mode) => {
+    if (!privateLock.MODES.includes(String(mode))) return;
+    if (mode !== 'off' && !privateLock.hasPassword()) throw new Error('buat password dulu');
+    settings.set('privateLock', String(mode));
+  });
+  handle('cs:setLockPassword', (oldPw, newPw) => {
+    if (privateLock.hasPassword() && !privateLock.verify(String(oldPw || ''))) throw new Error('password lama salah');
+    if (String(newPw || '').length < 4) throw new Error('password minimal 4 karakter');
+    privateLock.setPassword(String(newPw));
+    if (privateLock.mode() === 'off') settings.set('privateLock', '5'); // baru dibuat: langsung aktif (5 menit)
+  });
+  handle('cs:forgotLockPassword', () => forgotLockPassword?.());
+  handle('cs:removeLockPassword', (oldPw) => {
+    if (!privateLock.verify(String(oldPw || ''))) throw new Error('password salah');
+    privateLock.removePassword();
   });
   handle('cs:setDefaultZoom', (percent) => { if (zoom.STEPS.includes(Number(percent))) settings.set('defaultZoom', Number(percent)); });
   handle('cs:removeSiteZoom', (host) => { const m = { ...zoom.siteZooms() }; delete m[String(host)]; settings.set('siteZoom', m); });

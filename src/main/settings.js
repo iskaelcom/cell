@@ -30,6 +30,8 @@ const DEFAULTS = {
   newtabTodo: false,       // daftar tugas di tab baru
   prayerTimes: false,      // jadwal sholat di halaman tab baru
   prayerCity: null,        // null = tebak dari zona waktu
+  privateLock: 'off',      // kunci jendela privat: 'off' | 'blur' | menit ('1','5','10','15','30')
+  privateLockHash: null,   // { salt, hash } scrypt dari password Cell
   splitView: false,        // belah layar (dua halaman dalam satu tab)
   workspaces: false,       // workspace (opsional)
   workspaceList: null,     // [{ id, name, color }]

@@ -19,10 +19,12 @@ const looksLikeUrl = (text) => {
 class SuggestPanel {
   get view() { return this.lv.view; }
 
-  constructor(win, { navigate }) {
+  // context(): { private, sandbox } tab aktif — tab privat hanya melihat riwayat privatnya sendiri.
+  constructor(win, { navigate, context }) {
     this.win = win;
     this.scope = windowScope(win);
     this.navigate = navigate;
+    this.context = context || (() => ({}));
     this.visible = false;
     this.items = [];
     this.selected = 0;
@@ -32,6 +34,8 @@ class SuggestPanel {
     // Lapisan dibuat saat pertama dipakai dan dilepas setelah lama tersembunyi (lihat lazy-view.js).
     this.lv = lazyView(this.scope, {
       preload: 'suggest.js', file: 'suggest.html', radius: 12,
+      // Panel saran tidak pernah butuh fokus: kembalikan ke kolom alamat supaya ketikan tidak terlempar ke sini.
+      setup: (view) => view.webContents.on('focus', () => { if (!this.win.isDestroyed()) this.win.webContents.focus(); }),
       onLoad: () => this.send(),
     });
 
@@ -57,13 +61,14 @@ class SuggestPanel {
     if (!typed) { this.hide(); return; }
 
     // Pelengkap otomatis (tidak saat menghapus, supaya Backspace tidak "melawan").
-    const completion = deleting ? null : history.complete(typed);
+    const ctx = this.context();
+    const completion = deleting ? null : history.complete(typed, ctx);
     if (completion) this.win.webContents.send('suggest:inline', { typed: text, completion });
 
     const engine = settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'search engine';
     const items = [];
     const target = completion || typed;
-    const matches = history.suggest(typed, 6);
+    const matches = history.suggest(typed, 6, ctx);
     if (looksLikeUrl(target)) {
       items.push({ kind: 'url', title: target, url: settings.toUrl(target), fill: target });
     } else if (matches[0]?.prefix && !/\s/.test(typed)) {

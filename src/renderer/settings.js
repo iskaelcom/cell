@@ -130,7 +130,11 @@ function renderGeneral() {
   $('historyCount').textContent = g.historyCount ? t('{n} halaman tercatat', { n: g.historyCount.toLocaleString(LOCALE) }) : t('Kosong');
   $('clearHistory').disabled = !g.historyCount;
 }
-$('searchEngine').onchange = () => call(api.setGeneral('searchEngine', $('searchEngine').value), t('Search engine diganti'));
+$('searchEngine').onchange = async () => {
+  const dohBefore = data.general.doh.mode;
+  await call(api.setGeneral('searchEngine', $('searchEngine').value), t('Search engine diganti'));
+  if (dohBefore === 'off' && data.general.doh.mode !== 'off') toast(t('DNS aman dinyalakan (Otomatis) supaya DuckDuckGo tidak diblokir ISP'), 4000);
+};
 // Ganti bahasa: halaman ini dimuat ulang otomatis oleh Cell dalam bahasa baru.
 $('language').onchange = () => api.setGeneral('language', $('language').value).catch(() => {});
 $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi'))));
@@ -608,6 +612,38 @@ $('workspaceForm').onsubmit = (e) => {
   call(api.workspace('add', null, { name: v }));
 };
 
+// ---- Kunci jendela privat ----
+function renderPrivateLock() {
+  const l = data.privateLock;
+  $('privateLock').value = l.mode;
+  $('privateLock').disabled = !l.hasPassword;
+  $('lockOld').hidden = !l.hasPassword;
+  $('lockRemove').hidden = !l.hasPassword;
+  $('lockForgotRow').hidden = !l.hasPassword;
+  $('lockNew').placeholder = t(l.hasPassword ? 'Password baru (min. 4 karakter)' : 'Buat password (min. 4 karakter)');
+  $('lockSave').textContent = t(l.hasPassword ? 'Ganti' : 'Simpan');
+  $('lockHint').textContent = l.hasPassword
+    ? t('Jendela & tab privat ditutup layar kunci sampai password Cell diketik.')
+    : t('Buat password dulu di bawah untuk memakai kunci.');
+}
+$('privateLock').onchange = () => call(api.setPrivateLock($('privateLock').value), t('Kunci jendela privat diperbarui'));
+$('lockForm').onsubmit = (e) => {
+  e.preventDefault();
+  const had = data.privateLock.hasPassword;
+  call(api.setLockPassword($('lockOld').value, $('lockNew').value), t(had ? 'Password diganti' : 'Password dibuat, kunci aktif (5 menit)'))
+    .then(() => { $('lockOld').value = ''; $('lockNew').value = ''; });
+};
+$('lockRemove').onclick = () => {
+  if (!$('lockOld').value) { toast(t('Ketik password lama untuk menghapus'), 3000); $('lockOld').focus(); return; }
+  call(api.removeLockPassword($('lockOld').value), t('Password dihapus, kunci dimatikan')).then(() => { $('lockOld').value = ''; });
+};
+
+$('lockForgot').onclick = () => {
+  if (confirm(t('Semua jendela & tab privat akan ditutup (isinya hilang), lalu password dihapus. Lanjutkan?'))) {
+    call(api.forgotLockPassword(), t('Password dihapus. Buat password baru untuk memakai kunci lagi.'));
+  }
+};
+
 // ---- Zoom ----
 function renderZoom() {
   const z = data.zoom;
@@ -652,6 +688,7 @@ function render() {
   renderGeneral();
   renderZoom();
   renderWorkspaces();
+  renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
   renderDoh();
   renderPermissions();

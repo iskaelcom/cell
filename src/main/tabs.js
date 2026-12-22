@@ -6,6 +6,7 @@ const settings = require('./settings');
 const adblock = require('./adblock');
 const privacy = require('./privacy');
 const workspaces = require('./workspaces');
+const privateLock = require('./private-lock');
 const { splitMethods, splitEnabled } = require('./split');
 const sandboxes = require('./sandboxes');
 const reader = require('./reader');
@@ -61,7 +62,10 @@ class TabManager {
     // Electron memberi fokus ke toolbar setiap kali jendela aktif lagi. Kembalikan ke halaman,
     // kecuali pengguna memang sedang mengedit URL; kalau tidak, ketikan di situs masuk ke toolbar.
     win.on('focus', () => setImmediate(() => {
-      if (!this.editingAddress && !isBlank(this.active?.url)) this.active.view.webContents.focus();
+      if (this.editingAddress || !this.active || this.lockView) return;
+      // Tab kosong (termasuk tab privat): langsung ke kolom alamat. Tab berisi halaman: ke halaman.
+      if (isBlank(this.active.url)) this.focusAddress();
+      else this.active.view.webContents.focus();
     }));
     this.scope.listen(nativeTheme, 'updated', () => this.panes.forEach((t) => t.view.setBackgroundColor(pageBackground())));
     this.panel = null; // popup perisai, dipasang dari index.js
@@ -171,7 +175,8 @@ class TabManager {
 
   // Judul jendela (Mission Control, menu Jendela). Jendela privat selalu diberi tanda.
   setWindowTitle(title) {
-    if (this.win.isDestroyed()) return;
+    if (this.win.isDestroyed() || this.locked) return; // terkunci: judul halaman tidak ditampilkan
+    if (this.privateLocked && this.active?.private) { this.win.setTitle('Cell'); return; }
     const base = title || 'Cell';
     this.win.setTitle(this.privateWindow ? `${base} — ${t('Privat')}` : base);
   }
@@ -382,7 +387,7 @@ class TabManager {
       : isPrivate ? { ...WEB_PREFS, partition: sandboxes.partition(sandbox) } : WEB_PREFS;
     const view = new WebContentsView({ webPreferences: prefs });
     view.setBackgroundColor(pageBackground());
-    const tab = { id: this.nextId++, view, title: '', url: url || '', favicon: null, loading: false, fullscreen: false, internal, private: isPrivate };
+    const tab = { id: this.nextId++, view, title: '', url: url || '', favicon: null, loading: false, fullscreen: false, internal, private: isPrivate, createdAt: Date.now() };
     tab.sandbox = sandbox;
     if (isPrivate) this.hadPrivate = true;
 
@@ -425,7 +430,12 @@ class TabManager {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
-    wc.on('focus', () => this.paneFocused(tab));
+    wc.on('focus', () => {
+      // Tab kosong / tab baru yang baru dibuat merebut fokus sendiri (bukan diklik): kembalikan ke kolom alamat,
+      // ketikan yang sudah ada dipulihkan oleh toolbar.
+      if (isBlank(tab.url) && this.active === tab && Date.now() - tab.createdAt < 1500 && this.win.isFocused()) { this.focusAddress(); return; }
+      this.paneFocused(tab);
+    });
     wc.on('before-mouse-event', (e, m) => {
       if (!this.splitDragging) return;
       e.preventDefault();
@@ -635,8 +645,15 @@ class TabManager {
     this.backdropSoon();
     this.setWindowTitle(this.active.title);
     this.emit(); // kirim state dulu, supaya kolom URL sudah pindah ke tab ini sebelum diberi fokus
-    if (isBlank(this.active.url)) this.focusAddress();
-    else this.focusPage();
+    if (isBlank(this.active.url)) {
+      this.focusAddress();
+      // Tab kosong tanpa halaman (misalnya tab privat): fokus kadang diambil view yang baru ditambahkan
+      // atau jendela yang baru muncul. Pastikan sekali lagi sesaat kemudian.
+      const pane = this.active;
+      setTimeout(() => {
+        if (this.active === pane && isBlank(pane.url) && !this.editingAddress && !this.win.isDestroyed() && this.win.isFocused()) this.focusAddress();
+      }, 150);
+    } else this.focusPage();
     this.saveSoon();
   }
 
@@ -731,6 +748,12 @@ class TabManager {
     this.win.webContents.send('open-downloads');
   }
 
+  // Huruf yang terlanjur masuk ke halaman tab baru: pindahkan ke kolom alamat.
+  typeToAddress(text) {
+    this.win.webContents.focus();
+    this.win.webContents.send('type-address', text);
+  }
+
   focusAddress() {
     this.win.webContents.focus();
     this.win.webContents.send('focus-address');
@@ -739,15 +762,18 @@ class TabManager {
   layout() {
     const tab = this.activeStrip;
     if (!tab) return;
-    if (tab.pane2) { this.layoutSplit(tab); return; }
+    if (tab.pane2) { this.layoutSplit(tab); if (this.locked || this.privateLocked) privateLock.sync(this); return; }
     const { width, height } = this.win.getContentBounds();
     const y = tab.fullscreen ? 0 : this.toolbarHeight();
     tab.view.setBounds({ x: 0, y, width, height: height - y });
+    if (this.locked || this.privateLocked) privateLock.sync(this); // layar kunci tetap paling atas
   }
 
   // Kirim state ke toolbar.
   emit() {
     if (this.win.isDestroyed()) return;
+    // Tab privat terkunci sudah tidak ada (ditutup): kunci tidak diperlukan lagi.
+    if (this.privateLocked && !this.panes.some((p) => p.private)) { privateLock.unlock(this); return; }
     this.layout();
     this.bar?.update({
       tint: this.toolbarTint(),
@@ -771,7 +797,9 @@ class TabManager {
         // Tab terbelah: tampilkan halaman yang aktif di dalamnya, plus favicon halaman satunya.
         const shown = strip.pane2 && strip.focus === 2 ? strip.pane2 : strip;
         const other = strip.pane2 ? (shown === strip ? strip.pane2 : strip) : null;
-        const { title, url, favicon, loading, private: p, sandbox } = shown;
+        let { title, url, favicon, loading, private: p, sandbox } = shown;
+        // Tab privat terkunci: judul, alamat & ikon disembunyikan dari deretan tab.
+        if (this.privateLocked && (p || other?.private)) { title = t('Tab privat terkunci'); url = ''; favicon = null; }
         const sb = p ? sandboxes.info(sandbox) : null;
         return {
           id: strip.id, title, url, favicon, loading: loading || !!other?.loading, private: !!p,

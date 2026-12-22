@@ -292,11 +292,23 @@ function chip(side, count) {
 
 // ---- Kolom URL ----
 let justFocused = false;
+// Ketikan yang "tercuri": halaman tab baru yang selesai dimuat bisa merebut fokus sesaat setelah ⌘T,
+// lalu Cell mengembalikannya. Ketikan & posisi kursor disimpan saat blur dan dipulihkan kalau fokus
+// kembali dengan cepat di tab yang sama, supaya huruf yang sudah diketik tidak hilang.
+let draft = null;
 url.addEventListener('focus', () => {
   const tab = activeTab();
-  url.value = tab && !isBlank(tab.url) && !tab.url.startsWith('data:') ? tab.url : '';
   address.classList.add('focused');
   api.send('ui:editing', true);
+  if (draft && draft.tabId === state.activeId && (draft.keep || Date.now() - draft.at < 2000)) {
+    url.value = draft.value;
+    url.setSelectionRange(draft.start, draft.end);
+    draft = null;
+    if (url.value) api.send('ui:suggest', url.value, false, anchorRect());
+    return;
+  }
+  if (!(draft?.keep && draft.tabId !== state.activeId)) draft = null; // simpanan tab lain tetap
+  url.value = tab && !isBlank(tab.url) && !tab.url.startsWith('data:') ? tab.url : '';
   url.select();
   justFocused = true;
 });
@@ -305,6 +317,16 @@ url.addEventListener('mouseup', (e) => {
   justFocused = false;
 });
 url.addEventListener('blur', () => {
+  // Ada ketikan yang belum dikirim: simpan sebentar (lihat focus di atas).
+  // Kolom kosong tidak menimpa ketikan tersimpan milik tab lain (misalnya setelah ⌘T lalu klik tab lama).
+  if (url.value && url.value !== (activeTab()?.url || '')) {
+    draft = { value: url.value, start: url.selectionStart, end: url.selectionEnd, tabId: state.activeId, at: Date.now() };
+  } else if (!(draft?.keep && draft.tabId !== state.activeId)) {
+    draft = null;
+  }
+  // Jendela kehilangan fokus (pindah aplikasi/jendela): simpan ketikan sampai kembali ke tab ini, seperti Chrome.
+  const d = draft;
+  setTimeout(() => { if (d && draft === d && !document.hasFocus()) d.keep = true; }, 0);
   api.send('ui:suggestHide', true);
   address.classList.remove('focused');
   api.send('ui:editing', false);
@@ -343,9 +365,11 @@ url.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && url.value.trim()) {
     api.send('tab:navigate', url.value);
     url.blur();
+    draft = null; // Enter/Esc: sengaja selesai, jangan pulihkan ketikan
   } else if (e.key === 'Escape') {
     api.send('ui:suggestHide', false);
     url.blur();
+    draft = null; // Enter/Esc: sengaja selesai, jangan pulihkan ketikan
     api.send('ui:focusPage');
   }
 });
@@ -370,7 +394,28 @@ $('menu').onclick = () => {
   api.send('ui:menu', r.right, r.bottom + 4);
 };
 
-api.onState((s) => { state = s; render(); });
+api.onState((s) => {
+  // Tab berganti saat sedang mengetik (misalnya ketik "ka" lalu ⌘T): ketikan disimpan untuk tab lama,
+  // kolom alamat tab baru dimulai dari isinya sendiri, dan saran lama ditutup.
+  const switched = s.activeId !== state.activeId && isEditing();
+  if (switched) {
+    if (url.value && url.value !== (activeTab()?.url || '')) {
+      draft = { value: url.value, start: url.selectionStart, end: url.selectionEnd, tabId: state.activeId, at: Date.now(), keep: true };
+    }
+    api.send('ui:suggestHide', false);
+  }
+  state = s;
+  if (switched) {
+    const tab = activeTab();
+    if (draft?.keep && draft.tabId === state.activeId) {
+      url.value = draft.value; url.setSelectionRange(draft.start, draft.end); draft = null;
+    } else {
+      url.value = tab && !isBlank(tab.url) && !tab.url.startsWith('data:') ? tab.url : '';
+      url.select();
+    }
+  }
+  render();
+});
 
 // ---- Belah layar: pembatas di celah antara dua halaman (toolbar menggambar di belakang halaman) ----
 const divider = document.createElement('div');
@@ -403,6 +448,13 @@ divider.addEventListener('pointerdown', (e) => {
   divider.addEventListener('pointerup', up);
 });
 api.onFocusAddress(() => url.focus());
+// Huruf dari halaman tab baru: fokus ke kolom alamat (pulihkan ketikan sebelumnya) lalu sisipkan di posisi kursor.
+api.onTypeAddress((text) => {
+  if (document.activeElement !== url) url.focus();
+  justFocused = false;
+  url.setRangeText(text, url.selectionStart, url.selectionEnd, 'end');
+  url.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: text }));
+});
 api.onBlurAddress(() => { if (document.activeElement === url) url.blur(); });
 // ---- Kaca buram: gambar bagian atas halaman sebagai latar buram ----
 const backdropClip = document.createElement('div');

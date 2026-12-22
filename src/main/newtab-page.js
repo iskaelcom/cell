@@ -33,7 +33,7 @@ const widgets = () => ({
   showTodo: !!settings.get('newtabTodo'),
 });
 
-function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged }) {
+function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged, typeToAddress }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (e, ...args) => {
     if (!isNewTab(e.sender)) throw new Error('ditolak');
     return fn(e.sender, ...args);
@@ -80,6 +80,10 @@ function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged }) {
   // supaya jam, jadwal sholat & widget langsung tampil benar tanpa berkedip.
   ipcMain.on('nt:initial', (e) => {
     e.returnValue = isNewTab(e.sender) ? { config: config(), prayer: prayer(), widgets: widgets(), sites: sites() } : null;
+  });
+  // Ketikan di halaman tab baru (di luar kolom isian) diteruskan ke kolom alamat.
+  ipcMain.on('nt:type', (e, text) => {
+    if (isNewTab(e.sender) && typeof text === 'string' && text.length <= 50) typeToAddress?.(e.sender, text);
   });
   handle('nt:open', (wc, url, background) => openUrl(wc, String(url), !!background));
   handle('nt:hide', (_wc, host) => {

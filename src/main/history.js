@@ -92,15 +92,19 @@ function clear({ private: priv = false, sandbox = null, sandboxes = null } = {})
 }
 
 // Alamat tanpa skema dan "www.", misalnya "https://www.bing.com/x" -> "bing.com/x".
+// Sumber saran: riwayat biasa, atau (tab privat) riwayat privat di memori milik sandbox itu saja.
+const sourceFor = ({ private: priv = false, sandbox = null } = {}) =>
+  (priv ? privateEntries.filter((e) => !sandbox || e.sandbox === sandbox) : load());
+
 const bare = (url) => url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
 
 // Saran untuk address bar: dikelompokkan per alamat, diurutkan menurut kecocokan,
 // seberapa sering, dan seberapa baru dibuka.
-function suggest(text, limit = 6) {
+function suggest(text, limit = 6, ctx = {}) {
   const q = String(text).trim().toLowerCase();
   if (!q) return [];
   const byUrl = new Map();
-  for (const e of load()) {
+  for (const e of sourceFor(ctx)) {
     const b = bare(e.url).toLowerCase();
     const title = (e.title || '').toLowerCase();
     // Cocok di awal alamat, atau di awal salah satu bagian nama host (misalnya "wik" → en.wikipedia.org).
@@ -122,11 +126,11 @@ function suggest(text, limit = 6) {
 
 // Pelengkap otomatis: kalau ketikan adalah awal dari situs yang pernah dibuka,
 // lengkapi ke nama situsnya (atau ke alamat lengkap kalau ketikan sudah memuat "/").
-function complete(text) {
+function complete(text, ctx = {}) {
   const q = String(text).trim().toLowerCase();
   if (!q || /\s/.test(q)) return null;
   const counts = new Map();
-  for (const e of load()) {
+  for (const e of sourceFor(ctx)) {
     const b = bare(e.url);
     if (!b.toLowerCase().startsWith(q)) continue;
     const target = q.includes('/') ? b : b.split('/')[0];

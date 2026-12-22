@@ -32,5 +32,6 @@ contextBridge.exposeInMainWorld('nt', {
   saveWidgets: (data) => ipcRenderer.invoke('nt:saveWidgets', data),
   onRefresh: (cb) => ipcRenderer.on('nt:refresh', () => cb()),
   open: (url, background) => ipcRenderer.invoke('nt:open', url, background),
+  typeToAddress: (text) => ipcRenderer.send('nt:type', text),
   hide: (host) => ipcRenderer.invoke('nt:hide', host),
 });

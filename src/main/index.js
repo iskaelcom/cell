@@ -25,6 +25,7 @@ const { registerSettingsIpc } = require('./settings-page');
 const { registerHistoryIpc } = require('./history-page');
 const { registerBookmarksIpc } = require('./bookmarks-page');
 const { registerNewTabIpc } = require('./newtab-page');
+const privateLock = require('./private-lock');
 
 privacy.applySwitches();
 
@@ -54,6 +55,8 @@ const tabsProxy = new Proxy({}, {
     const tabs = currentTabs();
     if (!tabs) return () => {};
     const v = tabs[key];
+    // Jendela privat terkunci: shortcut menu (⌘T, ⌘W, ⌘L, …) tidak berbuat apa-apa.
+    if (privateLock.blocksInput(tabs) && typeof v === 'function') return () => {};
     return typeof v === 'function' ? v.bind(tabs) : v;
   },
 });
@@ -122,10 +125,14 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   });
   tabs.find = new FindBar(win, tabs);
   tabs.openPrivateWindow = () => createWindow({ privateWindow: true });
+  privateLock.attach(tabs); // kunci jendela/tab privat setelah lama tidak difokus (opsional)
   tabs.onPrivateClosed = (sandboxId) => releaseIfUnused(sandboxId);
 
   tabs.downloadsPanel = new DownloadsPanel(win);
-  tabs.suggest = new SuggestPanel(win, { navigate: (url) => tabs.navigate(url) });
+  tabs.suggest = new SuggestPanel(win, {
+    navigate: (url) => tabs.navigate(url),
+    context: () => ({ private: !!tabs.active?.private, sandbox: tabs.active?.sandbox || null }),
+  });
   tabs.panel = new ShieldPanel(win, tabs, {
     openSettings: () => tabs.openSettings('adblock'),
     pickElement: () => tabs.pickElement(),
@@ -200,10 +207,19 @@ app.whenReady().then(async () => {
     }
     for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh');
   };
+  // Lupa password kunci privat: tutup semua jendela & tab privat (isinya memang hilang saat ditutup).
+  const closeAllPrivate = () => {
+    for (const tabs of allTabs()) {
+      if (tabs.privateWindow) { if (!tabs.win.isDestroyed()) tabs.win.close(); }
+      else { privateLock.closePrivateTabs(tabs); privateLock.unlock(tabs); }
+    }
+  };
+  privateLock.registerLockIpc((wc) => allTabs().find((x) => x.lockView?.webContents === wc) || null, closeAllPrivate);
   registerNewTabIpc({
     isNewTab: isPage('newtab'),
     newTabContents: () => pageContents('newtab'),
     onChanged: () => settingsChanged(),
+    typeToAddress: (wc, text) => ownerOf(wc)?.typeToAddress(text),
     openUrl: (wc, url, background) => ownerOf(wc)?.openFromNewTab(wc, url, background),
   });
   registerBookmarksIpc({
@@ -224,6 +240,7 @@ app.whenReady().then(async () => {
     openUrl: (url, background, wc) => openFrom(wc, url, background),
   });
   registerSettingsIpc({
+    forgotLockPassword: () => privateLock.forgot(closeAllPrivate),
     isSettings: isPage('settings'),
     settingsContents: () => pageContents('settings'),
     setBookmarksBarMode: (mode) => currentTabs()?.setBookmarksBarMode(mode),
