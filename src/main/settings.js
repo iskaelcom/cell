@@ -22,6 +22,8 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  newtabNotes: false,      // sticky note di tab baru
+  newtabTodo: false,       // daftar tugas di tab baru
   prayerTimes: false,      // jadwal sholat di halaman tab baru
   prayerCity: null,        // null = tebak dari zona waktu
   workspaces: false,       // workspace (opsional)

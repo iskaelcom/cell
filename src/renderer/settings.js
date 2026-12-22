@@ -100,6 +100,8 @@ function renderGeneral() {
   $('bookmarksBar').value = g.bookmarksBar;
   $('newTabPage').value = g.newTabPage;
   setSwitch($('prayerTimes'), g.prayer.enabled);
+  setSwitch($('newtabNotes'), g.newtabNotes);
+  setSwitch($('newtabTodo'), g.newtabTodo);
   $('prayerCityRow').hidden = !g.prayer.enabled;
   // Kota: ketik untuk mencari (datalist); kosong = perkiraan dari zona waktu.
   if (document.activeElement !== $('prayerCity')) $('prayerCity').value = g.prayer.city || '';
@@ -133,12 +135,14 @@ $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi')))
 $('swipeNavigation').onclick = () => call(api.setGeneral('swipeNavigation', !isOn($('swipeNavigation'))));
 $('pipButton').onclick = () => call(api.setGeneral('pipButton', !isOn($('pipButton'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
-$('prayerTimes').onclick = () => {
-  const on = !isOn($('prayerTimes'));
-  // Jadwal tampil di halaman tab baru: nyalakan sekalian kalau masih "Kosong".
-  const needPage = on && $('newTabPage').value !== 'speed';
-  call(api.setGeneral('prayerTimes', on)).then(() => needPage && call(api.setGeneral('newTabPage', 'speed')));
-};
+// Widget halaman tab baru: menyalakannya sekalian mengubah tab baru dari "Kosong" ke "Jam & situs favorit".
+for (const key of ['prayerTimes', 'newtabNotes', 'newtabTodo']) {
+  $(key).onclick = () => {
+    const on = !isOn($(key));
+    const needPage = on && $('newTabPage').value !== 'speed';
+    call(api.setGeneral(key, on)).then(() => needPage && call(api.setGeneral('newTabPage', 'speed')));
+  };
+}
 // Kolom kota dengan daftar saran sendiri (datalist bawaan Chromium tampilannya tidak serasi).
 const cityInput = $('prayerCity');
 const cityList = $('cityList');

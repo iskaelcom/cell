@@ -29,6 +29,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **12. Zoom per situs yang diingat**
 - [x] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
 - [x] **18. Jadwal sholat di tab baru** — opsional, dihitung di perangkat (metode Kemenag), kota dipilih di Pengaturan.
+- [x] **19. Sticky note & daftar tugas di tab baru** — opsional, bisa digeser ke mana saja di halaman, disimpan lokal.
 
 ## Data
 

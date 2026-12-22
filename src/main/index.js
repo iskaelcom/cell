@@ -187,6 +187,7 @@ app.whenReady().then(async () => {
   const openFrom = (wc, url, background) => (ownerOf(wc) || currentTabs())?.create(url, { activate: !background });
   registerNewTabIpc({
     isNewTab: isPage('newtab'),
+    newTabContents: () => pageContents('newtab'),
     openUrl: (wc, url, background) => ownerOf(wc)?.openFromNewTab(wc, url, background),
   });
   registerBookmarksIpc({

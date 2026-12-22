@@ -440,5 +440,18 @@
   "Ketik nama kota": "Type a city name",
   "Kota: {city}": "City: {city}",
   "Lokasi jadwal sholat. Ketik untuk mencari.": "Location for prayer times. Type to search.",
-  "Kota tidak ditemukan": "No matching city"
+  "Kota tidak ditemukan": "No matching city",
+  "Sticky note di tab baru": "Sticky notes on new tab",
+  "Catatan kecil yang bisa digeser ke mana saja. Disimpan di perangkat ini.": "Small notes you can drag anywhere. Stored on this device.",
+  "Daftar tugas di tab baru": "To-do list on new tab",
+  "To-do list sederhana yang bisa digeser ke mana saja.": "A simple to-do list you can drag anywhere.",
+  "Ganti warna": "Change color",
+  "Hapus catatan": "Delete note",
+  "Hapus catatan ini?": "Delete this note?",
+  "Tulis catatan…": "Write a note…",
+  "Tugas": "Tasks",
+  "Hapus selesai": "Clear done",
+  "Tambah tugas…": "Add a task…",
+  "Tambah sticky note": "Add sticky note",
+  "Catatan": "Note"
 }

@@ -32,6 +32,8 @@ function snapshot() {
       tintToolbar: settings.get('tintToolbar') !== false,
       pipButton: settings.get('pipButton') !== false,
       swipeNavigation: settings.get('swipeNavigation') !== false,
+      newtabNotes: !!settings.get('newtabNotes'),
+      newtabTodo: !!settings.get('newtabTodo'),
       prayer: {
         enabled: !!settings.get('prayerTimes'),
         city: prayerCities.CITIES.some((c) => c.name === settings.get('prayerCity')) ? settings.get('prayerCity') : null,
@@ -95,6 +97,8 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
     if (key === 'pipButton') settings.set('pipButton', !!value);
+    if (key === 'newtabNotes') settings.set('newtabNotes', !!value);
+    if (key === 'newtabTodo') settings.set('newtabTodo', !!value);
     if (key === 'prayerTimes') settings.set('prayerTimes', !!value);
     if (key === 'prayerCity') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);
     if (key === 'workspaces') settings.set('workspaces', !!value);
