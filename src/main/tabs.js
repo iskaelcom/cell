@@ -251,8 +251,24 @@ class TabManager {
   bookmarkMenu(id, x, y) {
     const folder = bookmarks.folders().find((f) => f.id === id);
     if (folder) {
+      const count = bookmarks.descendants(id).length;
       Menu.buildFromTemplate([
-        ...this.folderMenuItems(id),
+        { label: t('Buka Folder'), click: () => this.folderPanel?.toggle(id, x, y) },
+        { label: t('Ganti Nama…'), click: () => this.folderPanel?.toggle(id, x, y, { rename: true }) },
+        {
+          label: t('Hapus Folder…'),
+          click: async () => {
+            if (count) {
+              const { response } = await require('electron').dialog.showMessageBox(this.win, {
+                type: 'warning', buttons: [t('Hapus'), t('Batal')], defaultId: 1, cancelId: 1,
+                message: t('Hapus folder "{name}"?', { name: folder.title }),
+                detail: t('{n} item di dalamnya ikut terhapus.', { n: count }),
+              });
+              if (response !== 0) return;
+            }
+            bookmarks.remove(id);
+          },
+        },
         { type: 'separator' },
         { label: t('Kelola Markah…'), click: () => this.openBookmarks() },
       ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
@@ -355,31 +371,17 @@ class TabManager {
     this.openPage('bookmarks');
   }
 
-  // Bintang / ⌘D: simpan (kalau belum), lalu menu di bawah bintang untuk memilih folder atau menghapus.
-  // Tanpa posisi (dari ⌘D): toolbar diminta "mengklik" bintangnya supaya menu muncul di tempat yang tepat.
+  // Bintang / ⌘D: simpan (kalau belum), lalu popup di bawah bintang untuk nama & folder (seperti Chrome).
+  // Tanpa posisi (dari ⌘D): toolbar diminta "mengklik" bintangnya supaya popup muncul di tempat yang tepat.
   toggleBookmark(x, y) {
     const tab = this.active;
     if (!tab || tab.internal || !bookmarks.bookmarkable(tab.url)) return;
     if (x === undefined) { this.win.webContents.send('click-star'); return; }
-    if (!bookmarks.has(tab.url)) bookmarks.add(tab.url, tab.title, tab.favicon);
-    const b = bookmarks.search().find((m) => m.url === tab.url);
-    if (!b) return;
-    const tree = [];
-    const walk = (parent, depth) => {
-      for (const f of bookmarks.folders().filter((f) => (f.folderId || null) === parent).reverse()) {
-        tree.push({ label: `${'    '.repeat(depth)}${f.title}`, type: 'radio', checked: b.folderId === f.id, click: () => bookmarks.move(b.id, f.id) });
-        walk(f.id, depth + 1);
-      }
-    };
-    walk(null, 0);
-    Menu.buildFromTemplate([
-      { label: t('Markah disimpan di:'), enabled: false },
-      { label: t('Paling luar (tanpa folder)'), type: 'radio', checked: !b.folderId, click: () => bookmarks.move(b.id, null) },
-      ...tree,
-      { type: 'separator' },
-      { label: t('Kelola Markah…'), click: () => this.openBookmarks() },
-      { label: t('Hapus markah'), click: () => bookmarks.remove(b.id) },
-    ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
+    // Klik bintang saat popup terbuka = tutup (popup sudah tertutup sesaat sebelumnya karena kehilangan fokus).
+    if (this.bubble?.visible || Date.now() - (this.bubble?.hiddenAt || 0) < 250) { this.bubble?.hide(); return; }
+    const isNew = !bookmarks.has(tab.url);
+    if (isNew) bookmarks.add(tab.url, tab.title, tab.favicon);
+    this.bubble?.show(tab, x, y, isNew);
   }
 
   isPage(webContents, name) {
@@ -690,6 +692,7 @@ class TabManager {
     this.suggest?.hide();
     this.find?.close();
     this.folderPanel?.hide();
+    this.bubble?.hide();
     if (prev && prev !== tab) this.viewsOf(prev).forEach((v) => this.win.contentView.removeChildView(v));
     if (prev !== tab) require('./screenshot-thumb').close(this.win); // thumbnail screenshot milik tab sebelumnya
     this.activeId = id;

@@ -14,6 +14,7 @@ const { ShieldPanel } = require('./shield-panel');
 const { DownloadsPanel } = require('./downloads-panel');
 const { SuggestPanel } = require('./suggest-panel');
 const { BookmarkFolderPanel } = require('./bookmark-folder-panel');
+const { BookmarkBubble } = require('./bookmark-bubble');
 const { BookmarksBar } = require('./bookmarks-bar');
 const { FindBar } = require('./find-bar');
 const theme = require('./theme');
@@ -128,6 +129,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
     hover: (inside) => tabs.setBarHover('bar', inside),
   });
   tabs.find = new FindBar(win, tabs);
+  tabs.bubble = new BookmarkBubble(win);
   tabs.folderPanel = new BookmarkFolderPanel(win, {
     open: (url, newTab) => tabs.openBookmarkUrl(url, newTab),
     onVisible: (shown) => tabs.setBarHover('folder', shown), // bilah markah auto-hide tetap tampil selama popup terbuka

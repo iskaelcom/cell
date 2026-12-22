@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; style-src 'self'">
+  <link rel="stylesheet" href="bmbubble.css">
+</head>
+<body>
+  <form id="panel">
+    <h1 id="heading">Markah ditambahkan</h1>
+    <label class="field"><span>Nama</span><input id="name" spellcheck="false" autocomplete="off" maxlength="200"></label>
+    <div class="field"><span>Folder</span>
+      <button type="button" id="folderBtn" aria-haspopup="listbox" aria-expanded="false">
+        <svg class="fic" viewBox="0 0 16 16"><path d="M2 4.5c0-.8.7-1.5 1.5-1.5h3l1.5 1.5h4.5c.8 0 1.5.7 1.5 1.5v5.5c0 .8-.7 1.5-1.5 1.5h-9c-.8 0-1.5-.7-1.5-1.5z"/></svg>
+        <span id="folderLabel"></span>
+        <svg class="chev" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6"/></svg>
+      </button>
+    </div>
+    <div id="folderList" role="listbox" hidden></div>
+    <div id="newFolderRow" hidden>
+      <input id="newFolderName" placeholder="Nama folder baru" spellcheck="false" autocomplete="off" maxlength="100">
+      <button type="button" id="createFolder" class="btn">Buat</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="remove" class="btn">Hapus</button>
+      <button type="submit" id="done" class="btn primary">Selesai</button>
+    </div>
+  </form>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="bmbubble.js"></script>
+</body>
+</html>

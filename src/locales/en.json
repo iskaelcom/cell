@@ -546,5 +546,18 @@
   "Hapus folder \"{name}\" beserta seluruh isinya?": "Delete folder \"{name}\" and everything in it?",
   "Paling luar (tanpa folder)": "Top level (no folder)",
   "Markah disimpan di:": "Bookmark saved in:",
-  "Kembali (seret ke sini untuk mengeluarkan)": "Back (drag here to move out)"
+  "Kembali (seret ke sini untuk mengeluarkan)": "Back (drag here to move out)",
+  "Markah ditambahkan": "Bookmark added",
+  "Edit markah": "Edit bookmark",
+  "Nama": "Name",
+  "Folder": "Folder",
+  "Nama folder baru": "New folder name",
+  "Buat": "Create",
+  "Selesai": "Done",
+  "Folder baru…": "New folder…",
+  "Buka Folder": "Open Folder",
+  "Ganti Nama…": "Rename…",
+  "Hapus Folder…": "Delete Folder…",
+  "Hapus folder \"{name}\"?": "Delete folder \"{name}\"?",
+  "{n} item di dalamnya ikut terhapus.": "The {n} items inside will be deleted too."
 }

@@ -80,12 +80,43 @@ $('panel').addEventListener('drop', (e) => {
 let pending = null; // daftar yang datang saat menyeret, digambar setelahnya
 function render(data) {
   if (dragId) { pending = data; return; }
-  const { title, canBack, items } = data;
-  $('title').textContent = title;
+  const { title, canBack, items, rename } = data;
+  if (!$('title').querySelector('input')) $('title').textContent = title;
   $('back').hidden = !canBack;
   $('list').replaceChildren(...items.map(item));
   $('empty').hidden = items.length > 0;
   $('empty').textContent = t('Folder ini masih kosong');
   requestAnimationFrame(() => api.send('bf:resize', $('panel').getBoundingClientRect().height));
+  if (rename) startRename();
 }
 api.onList(render);
+
+// Ganti nama folder yang sedang dibuka: klik ganda judul (atau klik kanan → Ganti Nama… di bilah).
+function startRename() {
+  const el = $('title');
+  if (el.querySelector('input')) return;
+  const old = el.textContent;
+  const input = document.createElement('input');
+  input.id = 'renameInput';
+  input.value = old;
+  input.maxLength = 100;
+  input.spellcheck = false;
+  el.replaceChildren(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    const next = input.value.trim();
+    el.textContent = save && next ? next : old;
+    if (save && next && next !== old) api.send('bf:rename', next);
+  };
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // Esc di sini membatalkan nama, bukan menutup popup
+    if (e.key === 'Enter') finish(true);
+    if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+$('title').addEventListener('dblclick', startRename);

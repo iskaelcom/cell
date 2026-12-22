@@ -238,7 +238,7 @@ function createNode(id) {
   el.append(el._icon, el._book, el._title, el._zoom, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
   el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
-  el._star.addEventListener('click', (e) => { e.stopPropagation(); const r = el._star.getBoundingClientRect(); api.send('ui:bookmark', r.left - 8, r.bottom + 6); });
+  el._star.addEventListener('click', (e) => { e.stopPropagation(); const r = el._star.getBoundingClientRect(); api.send('ui:bookmark', r.right, r.bottom + 6); });
 
   el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });
   el.addEventListener('click', () => { if (id !== state.activeId) api.send('tab:activate', id); });

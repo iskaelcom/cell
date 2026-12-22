@@ -39,6 +39,7 @@ class BookmarkFolderPanel {
       else bookmarks.place(String(id), String(targetId), side === 'after' ? 'after' : 'before');
     });
     on('bf:close', () => this.hide());
+    on('bf:rename', (title) => { if (String(title || '').trim()) bookmarks.update(this.folderId, { title: String(title) }); });
     on('bf:drag', (dragging) => {
       this.dragging = !!dragging;
       // Seret selesai dan fokus sudah di luar popup: kembalikan fokus supaya klik di luar tetap menutupnya.
@@ -49,8 +50,9 @@ class BookmarkFolderPanel {
   }
 
   // id: folder yang diklik di bilah; x/y: posisi di jendela (di bawah item).
-  toggle(id, x, y) {
-    if (this.visible && this.rootId === id) return this.hide();
+  // rename: langsung ke mode ganti nama (dari klik kanan → Ganti Nama…).
+  toggle(id, x, y, { rename = false } = {}) {
+    if (this.visible && this.rootId === id && !rename) return this.hide();
     if (!this.visible && this.rootId === id && Date.now() - this.hiddenAt < 250) return; // klik yang baru saja menutup
     this.rootId = id;
     this.folderId = id;
@@ -62,7 +64,7 @@ class BookmarkFolderPanel {
       this.win.contentView.addChildView(this.view);
     }
     this.layout();
-    this.send();
+    this.send(rename);
     this.view.webContents.focus();
   }
 
@@ -75,13 +77,14 @@ class BookmarkFolderPanel {
     this.lv.release(() => !this.visible);
   }
 
-  send() {
+  send(rename = false) {
     if (!this.visible) return;
     const folder = bookmarks.folders().find((f) => f.id === this.folderId);
     if (!folder) { this.hide(); return; }
     this.lv.send('bf:list', {
       title: folder.title,
       canBack: this.folderId !== this.rootId,
+      rename,
       items: bookmarks.contents(this.folderId).map(({ id, title, url, favicon, type }) => ({ id, title, url, favicon, folder: type === 'folder' })),
     });
   }

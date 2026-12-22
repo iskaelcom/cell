@@ -26,3 +26,6 @@ svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width:
 .item.drop-into { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
 #empty { padding: 10px; color: var(--muted); text-align: center; }
 #empty[hidden] { display: none; }
+
+#title { flex: 1; min-width: 0; cursor: text; }
+#renameInput { width: 100%; height: 22px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 5px; background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; outline: none; }
