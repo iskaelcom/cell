@@ -324,3 +324,23 @@ svg {
 }
 .tab.compact.private .mask { display: grid; }
 .tab.compact.private .icon { display: none; }
+
+/* Peringatan situs tanpa HTTPS */
+#insecure { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--warn, #d70015); font-size: 12px; font-weight: 500; }
+#insecure svg { width: 12px; height: 12px; }
+#insecure.hidden { display: none; }
+#insecure > span::after { content: '·'; margin-left: 5px; color: var(--muted); }
+:root[data-tint="dark"] { --warn: #ffb4ab; }
+@media (prefers-color-scheme: dark) { :root:not([data-tint="light"]) { --warn: #ff6961; } }
+
+/* Tombol mode baca di tab aktif */
+.book { display: none; width: 20px; height: 20px; flex: none; place-items: center; border-radius: 5px; color: var(--muted); }
+.tab.active .book:not([hidden]) { display: grid; }
+.book svg { width: 14px; height: 14px; }
+.book:hover { background: var(--hover); color: var(--fg); }
+.book.on { color: var(--accent); }
+
+/* Tanda zoom situs (klik untuk kembali ke bawaan) */
+.zoom { display: none; flex: none; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--tab); color: var(--fg); font-size: 11px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
+.tab.active .zoom:not([hidden]) { display: block; }
+.zoom:hover { background: var(--hover); }

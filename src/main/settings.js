@@ -22,6 +22,11 @@ const DEFAULTS = {
   searchEngine: 'brave',
   restoreSession: true,
   saveHistory: true,
+  defaultZoom: 100,        // zoom bawaan (persen)
+  siteZoom: {},            // zoom per situs { host: persen }
+  stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link
+  swipeNavigation: true,   // geser dua jari untuk mundur/maju
+  pipButton: true,         // tombol Picture-in-Picture mengambang di atas video
   clearOnExit: null,       // { cookies, cache, history, downloads }: dihapus saat Cell ditutup
   clearOnExitKeep: [],     // situs yang cookie & datanya tidak dihapus (tetap login)
   privateIsolation: 'shared', // pemisahan data privat: 'shared' | 'window' | 'tab'

@@ -6,6 +6,8 @@ const settings = require('./settings');
 const adblock = require('./adblock');
 const privacy = require('./privacy');
 const sandboxes = require('./sandboxes');
+const reader = require('./reader');
+const zoom = require('./zoom');
 const downloads = require('./downloads');
 const history = require('./history');
 const bookmarks = require('./bookmarks');
@@ -262,6 +264,49 @@ class TabManager {
     this.navigate(url);
   }
 
+  // Picture-in-Picture: video di titik (x, y), atau video yang sedang diputar / terbesar di halaman.
+  // Kalau sudah ada video PiP, tutup PiP-nya.
+  togglePictureInPicture(x, y) {
+    const wc = this.active?.view.webContents;
+    if (!wc || this.active.internal) return;
+    const at = Number.isFinite(x) ? `document.elementsFromPoint(${Math.round(x)}, ${Math.round(y)}).find((e) => e.tagName === 'VIDEO')` : 'null';
+    wc.executeJavaScript(`(async () => {
+      if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return 'keluar'; }
+      const videos = [...document.querySelectorAll('video')].filter((v) => v.readyState > 0);
+      const area = (v) => v.getBoundingClientRect().width * v.getBoundingClientRect().height;
+      const video = ${at} || videos.find((v) => !v.paused) || videos.sort((a, b) => area(b) - area(a))[0];
+      if (!video) return 'tidak ada video';
+      video.disablePictureInPicture = false;
+      await video.requestPictureInPicture();
+      return 'masuk';
+    })()`, true).catch(() => {});
+  }
+
+  // Mode baca (⌥⌘R / tombol buku): tampilkan artikel bersih, atau kembali ke halaman asli.
+  async toggleReader(tab = this.active) {
+    if (!tab || tab.internal) return;
+    const wc = tab.view.webContents;
+    if (tab.reader) {
+      if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+      else wc.loadURL(tab.reader.url).catch(() => {});
+      return;
+    }
+    const article = await reader.extract(wc);
+    if (!article) return;
+    tab.reader = { url: tab.url };
+    const html = reader.buildHtml(article, tab.url);
+    wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(() => {});
+    this.emit();
+  }
+
+  // ⌘+ / ⌘− / ⌘0: zoom untuk situs di tab aktif (diingat; tab privat tidak disimpan).
+  zoomActive(step) {
+    const tab = this.active;
+    if (!tab) return;
+    zoom.change(tab.view.webContents, tab.url, step, !tab.private && !tab.internal);
+    this.emit();
+  }
+
   openBookmarks() {
     this.openPage('bookmarks');
   }
@@ -353,7 +398,12 @@ class TabManager {
     });
     wc.on('did-navigate', (_e, url) => {
       if (tab.internal) return;
+      // Halaman mode baca (data:): bilah alamat tetap menunjukkan alamat artikel aslinya.
+      if (tab.reader && url.startsWith('data:')) { changed(); return; }
+      tab.reader = null;
+      tab.readerable = false;
       tab.url = url;
+      zoom.apply(wc, url); // zoom yang diingat untuk situs ini
       tab.favicon = null;
       tab.pageColor = null;
       history.visit(url, wc.getTitle(), { private: tab.private, sandbox: tab.sandbox });
@@ -375,7 +425,16 @@ class TabManager {
       this.emit();
     });
     wc.on('did-start-loading', () => { tab.loading = true; this.emit(); });
-    wc.on('did-stop-loading', () => { tab.loading = false; tab.title ||= wc.getTitle(); this.emit(); if (tab.id === this.activeId) this.backdropSoon(); });
+    wc.on('did-stop-loading', () => {
+      tab.loading = false;
+      tab.title ||= wc.getTitle();
+      this.emit();
+      if (tab.id === this.activeId) this.backdropSoon();
+      // Halaman berupa artikel? Tampilkan tombol mode baca.
+      if (!tab.internal && !tab.reader && /^https?:/.test(wc.getURL())) {
+        reader.isReaderable(wc).then((ok) => { if (ok !== tab.readerable) { tab.readerable = ok; this.emit(); } });
+      }
+    });
     // Warna tema situs (<meta name="theme-color">), dipakai lebih dulu seperti di Safari.
     wc.on('did-change-theme-color', (_e, color) => { tab.themeColor = color || null; this.emit(); });
     // Proses halaman crash (misalnya kehabisan memori): tampilkan halaman dengan tombol "Muat ulang".
@@ -550,11 +609,14 @@ class TabManager {
       canForward: !!history?.canGoForward(),
       downloads: downloads.summary(),
       tint: this.toolbarTint(),
+      // Zoom tab aktif (persen) & zoom bawaan: tanda "125%" di tab kalau berbeda.
+      zoom: this.active && !this.active.internal ? Math.round(this.active.view.webContents.getZoomFactor() * 100) : null,
+      defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
       shield: adblock.shieldState(this.active?.url, this.active?.view.webContents.id, this.active?.private ? this.active.view.webContents.session : null),
-      tabs: this.tabs.map(({ id, title, url, favicon, loading, private: p, sandbox }) => {
+      tabs: this.tabs.map(({ id, title, url, favicon, loading, private: p, sandbox, ...rest }) => {
         const sb = p ? sandboxes.info(sandbox) : null;
-        return { id, title, url, favicon, loading, private: !!p, sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null };
+        return { id, title, url, favicon, loading, private: !!p, sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null, readerable: !!rest.readerable, reader: !!rest.reader };
       }),
       private: !!this.active?.private,
     });
@@ -612,6 +674,15 @@ class TabManager {
     on('ui:shield', (right) => { this.downloadsPanel?.hide(); this.panel?.toggle(right); });
     on('ui:downloads', (right) => { this.panel?.hide(); this.downloadsPanel?.toggle(right); });
     on('ui:bookmark', () => this.toggleBookmark());
+    on('ui:reader', () => this.toggleReader());
+    on('ui:zoomReset', () => this.zoomActive(0));
+    // Kontrol di halaman mode baca (lewat preload tab): simpan pengaturan / keluar.
+    this.scope.ipc('page:reader', (e, detail) => {
+      const tab = this.tabs.find((x) => x.view.webContents === e.sender);
+      if (!tab?.reader || !detail || typeof detail !== 'object') return;
+      if (detail.exit) this.toggleReader(tab);
+      else if (detail.prefs) reader.setPrefs({ size: detail.prefs.size, font: detail.prefs.font, theme: detail.prefs.theme });
+    });
     // Warna atas halaman dari preload tab web (saat dimuat & saat di-scroll).
     this.scope.ipc('page:topColor', (e, color) => {
       const tab = this.tabs.find((x) => x.view.webContents === e.sender);
@@ -626,6 +697,19 @@ class TabManager {
       if (!tab) return; // bukan tab jendela ini (jendela lain yang menjawab)
       const level = adblock.levelFor(String(url), tab.private ? e.sender.session : null);
       e.returnValue = !['off', 'soft'].includes(level);
+    });
+    // Gestur geser dari preload tab: 'enabled' (sinkron) atau 'back' / 'forward'.
+    this.scope.ipc('page:swipe', (e, action) => {
+      const tab = this.tabs.find((x) => x.view.webContents === e.sender);
+      if (!tab) return; // tab jendela lain yang menjawab
+      if (action === 'enabled') { e.returnValue = settings.get('swipeNavigation') !== false; return; }
+      const history = e.sender.navigationHistory;
+      if (action === 'back' && history.canGoBack()) history.goBack();
+      if (action === 'forward' && history.canGoForward()) history.goForward();
+    });
+    this.scope.ipc('page:pipButton', (e) => {
+      if (!this.tabs.some((x) => x.view.webContents === e.sender)) return; // tab jendela lain yang menjawab
+      e.returnValue = settings.get('pipButton') !== false;
     });
     this.scope.ipc('page:scrolled', (e) => {
       if (this.active && this.active.view.webContents === e.sender) this.backdropSoon();

@@ -61,6 +61,14 @@
               <option value="speed">Jam &amp; situs favorit</option>
             </select>
           </div>
+          <div class="row">
+            <div class="text"><div class="label">Geser dua jari untuk mundur/maju</div><div class="hint">Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.</div></div>
+            <button class="switch" id="swipeNavigation" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Tombol Picture-in-Picture di video</div><div class="hint">Muncul di pojok video saat kursor di atasnya (juga ⌥⌘P).</div></div>
+            <button class="switch" id="pipButton" role="switch"><span></span></button>
+          </div>
           <div class="row colors-row">
             <div class="text"><div class="label">Warna toolbar</div><div class="hint">Dipakai di tab kosong, halaman Cell, dan situs tanpa warna.</div></div>
             <div class="swatches" id="swatches"></div>
@@ -73,6 +81,16 @@
             <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Situs yang punya warna memakai warnanya sendiri. Kalau dimatikan, toolbar selalu memakai warna pilihanmu.</div></div>
             <button class="switch" id="tintToolbar" role="switch"><span></span></button>
           </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Zoom</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Zoom bawaan</div><div class="hint">Untuk situs yang belum punya zoom sendiri. ⌘+ / ⌘− mengubah zoom per situs dan diingat.</div></div>
+            <select id="defaultZoom"></select>
+          </div>
+          <div id="zoomSites"></div>
         </div>
       </div>
       <div class="group">
@@ -168,6 +186,15 @@ example.com##.banner-iklan
           <div class="row"><span class="ok"></span><div class="text"><div class="label">Tanpa prefetch dan ping</div><div class="hint">Tidak ada koneksi ke situs yang belum kamu buka.</div></div></div>
           <div class="row"><span class="ok"></span><div class="text"><div class="label">HTTPS diutamakan</div><div class="hint">Alamat dibuka lewat koneksi aman bila tersedia.</div></div></div>
           <div class="row"><span class="ok"></span><div class="text"><div class="label">Izin situs selalu ditanyakan</div><div class="hint">Kamera, mikrofon, lokasi, dan notifikasi butuh persetujuanmu.</div></div></div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Link</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Bersihkan link pelacak</div><div class="hint">Buang parameter pelacak seperti utm_source, fbclid, dan gclid dari alamat sebelum halaman dibuka. Parameter affiliate (tag, ref) tidak disentuh. Matikan kalau kamu butuh link utuh.</div></div>
+            <button class="switch" id="stripTracking" role="switch"><span></span></button>
+          </div>
         </div>
       </div>
       <div class="group">

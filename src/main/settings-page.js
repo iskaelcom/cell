@@ -8,6 +8,7 @@ const history = require('./history');
 const privacy = require('./privacy');
 const permissions = require('./permissions');
 const exitCleaner = require('./exit-cleaner');
+const zoom = require('./zoom');
 const { site } = require('./site');
 const i18n = require('./i18n');
 
@@ -27,10 +28,13 @@ function snapshot() {
       bookmarksBar: getBookmarksBarMode(),
       newTabPage: settings.get('newTabPage') === 'speed' ? 'speed' : 'blank',
       tintToolbar: settings.get('tintToolbar') !== false,
+      pipButton: settings.get('pipButton') !== false,
+      swipeNavigation: settings.get('swipeNavigation') !== false,
       toolbarColor: settings.get('toolbarColor') || null,
       themeUi: settings.get('themeUi') !== false,
       toolbarColors: Object.entries(settings.TOOLBAR_COLORS).map(([id, c]) => ({ id, name: i18n.t(c.name), color: c.color })),
       historyCount: history.count(),
+      stripTracking: settings.get('stripTracking') !== false,
       privateMode: settings.get('privateMode') === 'tab' ? 'tab' : 'window',
       privateIsolation: ['shared', 'window', 'tab'].includes(settings.get('privateIsolation')) ? settings.get('privateIsolation') : 'shared',
       doh: {
@@ -50,6 +54,7 @@ function snapshot() {
       sites: adblock.siteRules(),
       status: adblock.statusOf(),
     },
+    zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
     clearOnExit: { choices: exitCleaner.choices(), keep: exitCleaner.keepList() },
     about: {
@@ -80,7 +85,10 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     if (key === 'askWhereToSave') settings.set('askWhereToSave', !!value);
     if (key === 'bookmarksBar') setBookmarksBarMode(String(value));
     if (key === 'tintToolbar') settings.set('tintToolbar', !!value);
+    if (key === 'pipButton') settings.set('pipButton', !!value);
+    if (key === 'swipeNavigation') settings.set('swipeNavigation', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);
+    if (key === 'stripTracking') settings.set('stripTracking', !!value);
     if (key === 'privateMode' && ['window', 'tab'].includes(value)) settings.set('privateMode', value);
     if (key === 'privateIsolation' && ['shared', 'window', 'tab'].includes(value)) settings.set('privateIsolation', value);
     if (key === 'newTabPage' && ['blank', 'speed'].includes(value)) settings.set('newTabPage', value);
@@ -125,6 +133,8 @@ function registerSettingsIpc({ isSettings, settingsContents, onChanged, setBookm
     settings.set('clearOnExitKeep', [...new Set(clean)]);
   });
   handle('cs:clearNow', () => exitCleaner.run());
+  handle('cs:setDefaultZoom', (percent) => { if (zoom.STEPS.includes(Number(percent))) settings.set('defaultZoom', Number(percent)); });
+  handle('cs:removeSiteZoom', (host) => { const m = { ...zoom.siteZooms() }; delete m[String(host)]; settings.set('siteZoom', m); });
   handle('cs:setCustom', (text) => adblock.setCustomFilters(String(text)));
   handle('cs:setSiteLevel', (site, level) => adblock.setSiteLevel(String(site), level || null));
 

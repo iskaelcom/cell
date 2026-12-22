@@ -50,6 +50,8 @@ function renderGeneral() {
   $('bookmarksBar').value = g.bookmarksBar;
   $('newTabPage').value = g.newTabPage;
   setSwitch($('tintToolbar'), g.tintToolbar);
+  setSwitch($('pipButton'), g.pipButton);
+  setSwitch($('swipeNavigation'), g.swipeNavigation);
   setSwitch($('themeUi'), g.themeUi);
   const gray = { id: null, name: t('Abu-abu (bawaan)'), color: null };
   $('swatches').replaceChildren(...[gray, ...g.toolbarColors].map((c) => {
@@ -73,6 +75,8 @@ $('searchEngine').onchange = () => call(api.setGeneral('searchEngine', $('search
 // Ganti bahasa: halaman ini dimuat ulang otomatis oleh Cell dalam bahasa baru.
 $('language').onchange = () => api.setGeneral('language', $('language').value).catch(() => {});
 $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi'))));
+$('swipeNavigation').onclick = () => call(api.setGeneral('swipeNavigation', !isOn($('swipeNavigation'))));
+$('pipButton').onclick = () => call(api.setGeneral('pipButton', !isOn($('pipButton'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
 $('newTabPage').onchange = () => call(api.setGeneral('newTabPage', $('newTabPage').value));
 $('bookmarksBar').onchange = () => call(api.setGeneral('bookmarksBar', $('bookmarksBar').value));
@@ -314,6 +318,7 @@ function renderDoh() {
     : 'Otomatis: kalau penyedia gagal, kembali ke DNS biasa supaya internet tetap jalan.');
 }
 $('privateIsolation').onchange = () => call(api.setGeneral('privateIsolation', $('privateIsolation').value), t('Berlaku untuk jendela & tab privat yang baru dibuka'));
+$('stripTracking').onclick = () => call(api.setGeneral('stripTracking', !isOn($('stripTracking'))));
 $('privateMode').onchange = () => call(api.setGeneral('privateMode', $('privateMode').value));
 $('dohMode').onchange = () => call(api.setGeneral('dohMode', $('dohMode').value), t('DNS aman diperbarui'));
 $('dohProvider').onchange = () => call(api.setGeneral('dohProvider', $('dohProvider').value), t('DNS aman diperbarui'));
@@ -441,6 +446,23 @@ $('clearNow').onclick = () => {
   if (confirm(t('Hapus data yang dipilih sekarang? Situs yang dikecualikan tetap login.'))) call(api.clearNow(), t('Data dihapus'));
 };
 
+// ---- Zoom ----
+function renderZoom() {
+  const z = data.zoom;
+  $('defaultZoom').replaceChildren(...z.steps.filter((s) => s >= 50 && s <= 200).map((s) => new Option(`${s}%`, s, false, s === z.default)));
+  $('zoomSites').replaceChildren(...z.sites.map(({ host, percent }) => {
+    const row = document.createElement('div');
+    row.className = 'row site';
+    const name = document.createElement('div'); name.className = 'label'; name.textContent = host;
+    const val = document.createElement('span'); val.className = 'age'; val.textContent = `${percent}%`;
+    const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus {site}', { site: host }); rm.append(xIcon());
+    rm.onclick = () => call(api.removeSiteZoom(host));
+    row.append(name, val, rm);
+    return row;
+  }));
+}
+$('defaultZoom').onchange = () => call(api.setDefaultZoom(Number($('defaultZoom').value)));
+
 // ---- Privasi ----
 $('clearCache').onclick = () => call(api.clearData('cache'), t('Cache dihapus'));
 $('clearCookies').onclick = () => {
@@ -466,10 +488,12 @@ function render() {
   if (!draft) draft = { ...appliedState() };
   else if (!draftChanged()) draft = { ...appliedState() };
   renderGeneral();
+  renderZoom();
   renderDoh();
   renderPermissions();
   renderClearOnExit();
   $('privateMode').value = data.general.privateMode;
+  setSwitch($('stripTracking'), data.general.stripTracking);
   $('privateIsolation').value = data.general.privateIsolation;
   $('isolationHint').textContent = t({
     shared: 'Semua jendela & tab privat berbagi cookie dan login. Dihapus saat yang terakhir ditutup.',

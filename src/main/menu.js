@@ -2,14 +2,13 @@
 const { app, Menu, shell, clipboard } = require('electron');
 const settings = require('./settings');
 const { askWhereToSave } = require('./downloads');
+const urlCleaner = require('./url-cleaner');
 const { t } = require('./i18n');
 
 function buildAppMenu(tabs) {
   const wc = () => tabs.active?.view.webContents;
-  const zoom = (delta) => {
-    const w = wc();
-    if (w) w.setZoomLevel(delta === 0 ? 0 : w.getZoomLevel() + delta);
-  };
+  const zoom = (step) => tabs.zoomActive(step); // per situs, diingat (lihat zoom.js)
+
   const tabItems = Array.from({ length: 8 }, (_, i) => ({
     label: t('Tab {n}', { n: i + 1 }), accelerator: `CmdOrCtrl+${i + 1}`, click: () => tabs.select(i),
   }));
@@ -66,9 +65,9 @@ function buildAppMenu(tabs) {
         { label: t('Muat Ulang Tanpa Cache'), accelerator: 'CmdOrCtrl+Shift+R', click: () => wc()?.reloadIgnoringCache() },
         { label: t('Fokus ke Address Bar'), accelerator: 'CmdOrCtrl+L', click: () => tabs.focusAddress() },
         { type: 'separator' },
-        { label: t('Perbesar'), accelerator: 'CmdOrCtrl+=', click: () => zoom(0.5) },
-        { label: t('Perbesar'), accelerator: 'CmdOrCtrl+Plus', visible: false, click: () => zoom(0.5) },
-        { label: t('Perkecil'), accelerator: 'CmdOrCtrl+-', click: () => zoom(-0.5) },
+        { label: t('Perbesar'), accelerator: 'CmdOrCtrl+=', click: () => zoom(1) },
+        { label: t('Perbesar'), accelerator: 'CmdOrCtrl+Plus', visible: false, click: () => zoom(1) },
+        { label: t('Perkecil'), accelerator: 'CmdOrCtrl+-', click: () => zoom(-1) },
         { label: t('Ukuran Asli'), accelerator: 'CmdOrCtrl+0', click: () => zoom(0) },
         { type: 'separator' },
         { label: t('Simpan ke Markah'), accelerator: 'CmdOrCtrl+D', click: () => tabs.toggleBookmark() },
@@ -85,6 +84,9 @@ function buildAppMenu(tabs) {
         },
         { label: t('Riwayat'), accelerator: 'CmdOrCtrl+Y', click: () => tabs.openHistory() },
         { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
+        { type: 'separator' },
+        { label: t('Mode Baca'), accelerator: 'Alt+CmdOrCtrl+R', click: () => tabs.toggleReader() },
+        { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', click: () => tabs.togglePictureInPicture() },
         { type: 'separator' },
         { label: t('Developer Tools'), accelerator: 'Alt+CmdOrCtrl+I', click: () => wc()?.toggleDevTools() },
         { role: 'togglefullscreen', label: t('Layar Penuh') },
@@ -147,7 +149,13 @@ function pageContextMenu(tabs, tab, p) {
     items.push(
       { label: t('Buka Link di Tab Baru'), click: () => tabs.create(p.linkURL, { activate: false, private: tab.private, opener: tab }) },
       { label: t('Download File dari Link'), click: () => wc.downloadURL(p.linkURL) },
-      { label: t('Salin Alamat Link'), click: () => clipboard.writeText(p.linkURL) },
+      { label: t('Salin Alamat Link'), click: () => clipboard.writeText(urlCleaner.forCopy(p.linkURL)) },
+      { type: 'separator' },
+    );
+  }
+  if (p.mediaType === 'video') {
+    items.push(
+      { label: t('Picture-in-Picture'), click: () => tabs.togglePictureInPicture(p.x, p.y) },
       { type: 'separator' },
     );
   }

@@ -31,6 +31,9 @@ function renderDisplay(tab) {
   const blank = !tab || isBlank(tab.url) || tab.url.startsWith('data:');
   $('host').textContent = blank ? '' : hostOf(tab.url);
   $('lock').classList.toggle('hidden', blank || !tab.url.startsWith('https:'));
+  // Situs tanpa HTTPS: tanda "Tidak aman" (kecuali alamat lokal untuk pengembangan).
+  const local = /^http:\/\/(localhost|127\.|\[::1\]|192\.168\.|10\.)/i.test(tab?.url || '');
+  $('insecure').classList.toggle('hidden', blank || !String(tab?.url).startsWith('http:') || local);
   url.placeholder = blank ? t('Cari atau ketik alamat') : '';
 }
 
@@ -155,7 +158,14 @@ function updateNode(tab, compact) {
   setIcon(el, tab);
 
   if (active) {
-    if (address.parentNode !== el) el.insertBefore(address, el._star);
+    if (address.parentNode !== el) el.insertBefore(address, el._zoom);
+    const zoomed = state.zoom && state.zoom !== state.defaultZoom;
+    el._zoom.hidden = !zoomed;
+    el._zoom.textContent = zoomed ? `${state.zoom}%` : '';
+    el._zoom.title = t('Kembalikan zoom ke {n}% (⌘0)', { n: state.defaultZoom });
+    el._book.hidden = !(tab.readerable || tab.reader);
+    el._book.classList.toggle('on', !!tab.reader);
+    el._book.title = t(tab.reader ? 'Keluar dari mode baca (⌥⌘R)' : 'Mode baca (⌥⌘R)');
     const canMark = /^https?:/.test(tab.url || '');
     el._star.hidden = !canMark;
     el._star.classList.toggle('on', !!state.bookmarked);
@@ -169,6 +179,11 @@ function createNode(id) {
   el._icon = document.createElement('span');
   el._title = document.createElement('span');
   el._title.className = 'title';
+  el._zoom = document.createElement('span');
+  el._zoom.className = 'zoom';
+  el._book = document.createElement('span');
+  el._book.className = 'book';
+  el._book.append($('book-icon').content.cloneNode(true));
   el._star = document.createElement('span');
   el._star.className = 'star';
   el._star.append($('star-icon').content.cloneNode(true));
@@ -176,7 +191,9 @@ function createNode(id) {
   el._x.className = 'x';
   el._x.title = t('Tutup tab (⌘W)');
   el._x.append($('x-icon').content.cloneNode(true));
-  el.append(el._icon, el._title, el._star, el._x);
+  el.append(el._icon, el._title, el._zoom, el._book, el._star, el._x);
+  el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
+  el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
   el._star.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:bookmark'); });
 
   el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });

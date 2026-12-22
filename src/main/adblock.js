@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { EventEmitter } = require('events');
 const settings = require('./settings');
 const { site } = require('./site');
+const urlCleaner = require('./url-cleaner');
 const { t } = require('./i18n');
 
 const LISTS = [
@@ -250,6 +251,11 @@ function attachSession(ses) {
 
 function attach(ses) {
   ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    // Bersihkan link pelacak pada navigasi halaman (bukan permintaan data di dalam halaman).
+    if ((details.resourceType === 'mainFrame' || details.resourceType === 'subFrame') && urlCleaner.enabled()) {
+      const cleaned = urlCleaner.clean(details.url);
+      if (cleaned) return callback({ redirectURL: cleaned });
+    }
     const engine = engineFor(topUrlOf(details), ses);
     if (!engine) return callback({});
     return engine.onBeforeRequest(details, callback);
