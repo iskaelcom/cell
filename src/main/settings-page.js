@@ -14,6 +14,9 @@ const privateLock = require('./private-lock');
 const prayerCities = require('./prayer-cities');
 const { site } = require('./site');
 const i18n = require('./i18n');
+const importer = require('./importer');
+const path = require('path');
+const fs = require('fs');
 
 const SECTIONS = ['general', 'adblock', 'filters', 'sites', 'privacy', 'about'];
 
@@ -140,6 +143,71 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
     if (key === 'language') i18n.setLanguage(String(value));
   });
   handle('cs:openDownloads', () => shell.openPath(downloads.downloadDir()));
+  // ---- Impor & Backup: hasilnya (jumlah item) dikembalikan langsung ke halaman ----
+  const raw = (channel, fn) => ipcMain.handle(channel, async (e, ...args) => {
+    if (!isSettings(e.sender)) throw new Error('ditolak');
+    return fn(...args);
+  });
+  const winFor = () => BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  raw('cs:importSources', () => importer.sources());
+  raw('cs:import', async (sourceId, what) => {
+    let result;
+    if (sourceId === 'html') {
+      const { canceled, filePaths } = await dialog.showOpenDialog(winFor(), {
+        title: i18n.t('Pilih file markah HTML'), filters: [{ name: 'HTML', extensions: ['html', 'htm'] }], properties: ['openFile'],
+      });
+      if (canceled || !filePaths[0]) return null;
+      result = importer.importHtmlFile(filePaths[0]);
+    } else {
+      try { result = importer.importFrom(String(sourceId), { bookmarks: !!what?.bookmarks, history: !!what?.history }); }
+      catch (err) { throw new Error(i18n.t(err.message)); }
+    }
+    onChanged();
+    return result;
+  });
+  raw('cs:exportBookmarks', async () => {
+    const { canceled, filePath } = await dialog.showSaveDialog(winFor(), {
+      title: i18n.t('Ekspor markah'), defaultPath: path.join(app.getPath('downloads'), `Markah Cell ${stamp()}.html`), filters: [{ name: 'HTML', extensions: ['html'] }],
+    });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, importer.bookmarksHtml());
+    return filePath;
+  });
+  raw('cs:backup', async (includeHistory) => {
+    const { canceled, filePath } = await dialog.showSaveDialog(winFor(), {
+      title: i18n.t('Simpan backup Cell'), defaultPath: path.join(app.getPath('downloads'), `Backup Cell ${stamp()}.json`), filters: [{ name: 'Backup Cell', extensions: ['json'] }],
+    });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, JSON.stringify(importer.backupData({ includeHistory: !!includeHistory }), null, 2));
+    return filePath;
+  });
+  // Pulihkan: pilih file → konfirmasi (dengan ringkasan isinya) → tulis → buka ulang Cell.
+  raw('cs:restore', async () => {
+    const win = winFor();
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: i18n.t('Pulihkan dari backup'), filters: [{ name: 'Backup Cell', extensions: ['json'] }], properties: ['openFile'],
+    });
+    if (canceled || !filePaths[0]) return null;
+    let data, info;
+    try { data = JSON.parse(fs.readFileSync(filePaths[0], 'utf8')); info = importer.checkBackup(data); }
+    catch (err) { throw new Error(err instanceof SyntaxError ? i18n.t('File ini bukan backup Cell yang dikenali.') : i18n.t(err.message)); }
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning', buttons: [i18n.t('Pulihkan & Buka Ulang'), i18n.t('Batal')], defaultId: 0, cancelId: 1,
+      message: i18n.t('Pulihkan data Cell dari backup ini?'),
+      detail: i18n.t('Dibuat {date}. Berisi {n} markah{history}. Pengaturan, markah, dan catatan di Cell sekarang akan diganti, lalu Cell dibuka ulang.', {
+        date: info.createdAt ? new Date(info.createdAt).toLocaleString(i18n.lang() === 'en' ? 'en-US' : 'id-ID') : '?',
+        n: info.bookmarks,
+        history: info.history !== null ? i18n.t(' dan {n} riwayat', { n: info.history }) : '',
+      }),
+    });
+    if (response !== 0) return null;
+    importer.restoreData(data);
+    app.relaunch();
+    app.exit(0); // tanpa menyimpan ulang data lama di memori
+    return true;
+  });
+
   handle('cs:chooseDownloadDir', async () => {
     const win = BrowserWindow.getAllWindows()[0];
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {

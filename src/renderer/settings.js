@@ -644,6 +644,51 @@ $('lockForgot').onclick = () => {
   }
 };
 
+// ---- Impor & Backup ----
+async function loadImportSources() {
+  const list = await api.importSources();
+  $('importSource').replaceChildren(
+    ...list.map((s) => new Option(s.label, s.id)),
+    new Option(t('File HTML markah…'), 'html'),
+  );
+  syncImportWhat();
+}
+function syncImportWhat() {
+  // File HTML hanya berisi markah.
+  $('importWhatRow').hidden = $('importSource').value === 'html';
+}
+$('importSource').onchange = syncImportWhat;
+$('importBtn').onclick = async () => {
+  const source = $('importSource').value;
+  const what = { bookmarks: $('importBookmarks').checked, history: $('importHistory').checked };
+  if (source !== 'html' && !what.bookmarks && !what.history) { toast(t('Pilih markah dan/atau riwayat'), 3000); return; }
+  $('importBtn').disabled = true;
+  toast(t('Mengimpor…'), 0);
+  try {
+    const r = await api.importFrom(source, what);
+    if (!r) { toast(''); return; }
+    toast(t('Diimpor: {b} markah, {h} riwayat', { b: r.bookmarks, h: r.history }), 5000);
+  } catch (e) {
+    toast(String(e.message).replace(/^.*Error: /, ''), 9000);
+  } finally {
+    $('importBtn').disabled = false;
+  }
+};
+$('exportBookmarks').onclick = async () => {
+  try { const f = await api.exportBookmarks(); if (f) toast(t('Markah diekspor'), 3000); }
+  catch (e) { toast(String(e.message).replace(/^.*Error: /, ''), 6000); }
+};
+$('backupHistory').onclick = () => setSwitch($('backupHistory'), !isOn($('backupHistory')));
+$('backupBtn').onclick = async () => {
+  try { const f = await api.backup(isOn($('backupHistory'))); if (f) toast(t('Backup disimpan'), 3000); }
+  catch (e) { toast(String(e.message).replace(/^.*Error: /, ''), 6000); }
+};
+$('restoreBtn').onclick = async () => {
+  try { await api.restore(); }
+  catch (e) { toast(String(e.message).replace(/^.*Error: /, ''), 6000); }
+};
+loadImportSources();
+
 // ---- Zoom ----
 function renderZoom() {
   const z = data.zoom;

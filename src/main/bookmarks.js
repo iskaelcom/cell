@@ -102,6 +102,46 @@ function list(folderId = null) {
 // Daftar disimpan terbaru-di-depan, bilah menampilkan dari yang paling lama → dibalik.
 const barItems = () => load().filter((x) => !x.folderId).slice().reverse();
 
+// Impor pohon markah (dari browser lain / file HTML) ke folder baru `rootTitle` di paling luar.
+// tree: [{ title, url } | { title, children }]. Alamat yang sudah dimarkah dilewati. Mengembalikan jumlah markah baru.
+function importTree(tree, rootTitle) {
+  const all = load();
+  const known = new Set(marks().map((b) => b.url));
+  let count = 0;
+  const now = Date.now();
+  // unshift sesuai urutan asli: daftar disimpan terbaru-di-depan, tampilan dibalik → urutan asli terjaga.
+  const addFolderRaw = (title, parent) => {
+    const f = { id: newId(), type: 'folder', title: String(title || 'Folder').slice(0, 100), addedAt: now, folderId: parent };
+    all.unshift(f);
+    return f;
+  };
+  const walk = (nodes, parent) => {
+    for (const n of nodes) {
+      if (n.children) {
+        const f = addFolderRaw(n.title, parent);
+        walk(n.children, f.id);
+        // folder yang ternyata kosong (semua isinya sudah ada) dibuang
+        if (!all.some((x) => x.folderId === f.id)) all.splice(all.indexOf(f), 1);
+      } else if (bookmarkable(n.url) && !known.has(n.url)) {
+        known.add(n.url);
+        all.unshift({ id: newId(), url: n.url, title: String(n.title || n.url).slice(0, 300), favicon: null, addedAt: now, folderId: parent });
+        count++;
+      }
+    }
+  };
+  const root = addFolderRaw(rootTitle, null);
+  walk(tree, root.id);
+  if (!count) all.splice(all.indexOf(root), 1);
+  changed();
+  return count;
+}
+
+// Tulis ke disk sekarang (sebelum backup).
+function flush() {
+  clearTimeout(saveTimer);
+  settings.write('bookmarks.json', load());
+}
+
 // Isi folder sesuai urutan simpanan (bercampur folder & markah), seperti bilah markah.
 const contents = (folderId) => load().filter((x) => (x.folderId || null) === (folderId || null)).slice().reverse();
 
@@ -133,4 +173,4 @@ function search(query = '') {
 }
 const folderTitle = (id) => path(id).map((f) => f.title).join(' › ') || null;
 
-module.exports = { events, has, add, remove, toggle, update, touch, search, bookmarkable, folders, addFolder, move, list, barItems, folderTitle, path, descendants, place, contents };
+module.exports = { events, has, add, remove, toggle, update, touch, search, bookmarkable, folders, addFolder, move, list, barItems, folderTitle, path, descendants, place, contents, importTree, flush };

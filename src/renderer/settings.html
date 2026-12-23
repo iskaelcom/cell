@@ -17,6 +17,7 @@
       <a href="#filters" data-section="filters"><span class="ico teal"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"/></svg></span>Filter Saya</a>
       <a href="#sites" data-section="sites"><span class="ico green"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M2.4 8h11.2M8 2.2c1.6 1.7 2.4 3.6 2.4 5.8S9.6 12.1 8 13.8C6.4 12.1 5.6 10.2 5.6 8S6.4 3.9 8 2.2z"/></svg></span>Per Situs</a>
       <div class="nav-label">Lainnya</div>
+      <a href="#data" data-section="data"><span class="ico teal"><svg viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.5l3 3 3-3M3 10.5v2c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-2"/></svg></span>Impor &amp; Backup</a>
       <a href="#privacy" data-section="privacy"><span class="ico gray"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>Privasi</a>
       <a href="#about" data-section="about"><span class="ico gray"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/></svg></span>Tentang Cell</a>
     </nav>
@@ -370,6 +371,52 @@ example.com##.banner-iklan
     </section>
 
     <!-- Tentang -->
+    <!-- Impor & Backup -->
+    <section id="data">
+      <h1>Impor &amp; Backup</h1>
+      <div class="group">
+        <h2>Impor dari browser lain</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Sumber</div><div class="hint">Markah masuk ke folder baru "Dari …"; alamat yang sudah ada dilewati.</div></div>
+            <select id="importSource"></select>
+          </div>
+          <div class="row" id="importWhatRow">
+            <div class="text"><div class="label">Yang diimpor</div></div>
+            <label class="check"><input type="checkbox" id="importBookmarks" checked> Markah</label>
+            <label class="check"><input type="checkbox" id="importHistory" checked> Riwayat</label>
+          </div>
+        </div>
+        <div class="actions-row"><button class="btn" id="importBtn">Impor</button></div>
+      </div>
+      <div class="group">
+        <h2>Ekspor</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Ekspor markah ke file HTML</div><div class="hint">Format standar, bisa diimpor ke Chrome, Safari, Firefox, dan lainnya.</div></div>
+            <button class="btn" id="exportBookmarks">Ekspor…</button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Backup</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Buat backup</div><div class="hint">Satu file berisi pengaturan, markah, izin & pemblokir per situs, zoom, catatan, dan daftar tugas. Password kunci privat tidak ikut.</div></div>
+            <button class="btn" id="backupBtn">Simpan…</button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Sertakan riwayat</div></div>
+            <button class="switch" id="backupHistory" role="switch" aria-checked="false"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Pulihkan dari backup</div><div class="hint">Mengganti data Cell sekarang dengan isi backup, lalu Cell dibuka ulang.</div></div>
+            <button class="btn" id="restoreBtn">Pulihkan…</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="about">
       <div class="about">
         <div class="logo"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="6"/><circle cx="31" cy="15" r="2.2"/><circle cx="15" cy="30" r="1.6"/></svg></div>

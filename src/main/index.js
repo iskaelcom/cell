@@ -30,6 +30,9 @@ const { registerNewTabIpc } = require('./newtab-page');
 const privateLock = require('./private-lock');
 require('./screenshot-thumb').registerThumbIpc();
 
+// Ikon aplikasi (sumber: assets/icon.svg → icon.png 1024 px & icon.icns).
+const APP_ICON = path.join(__dirname, '../../assets/icon.png');
+
 privacy.applySwitches();
 
 // Semua jendela Cell: jendela biasa (menyimpan sesi) dan jendela privat.
@@ -173,7 +176,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
 // Bahasa diganti: bangun ulang menu dan muat ulang semua tampilan Cell (bukan halaman web).
 i18n.events.on('changed', () => {
   rebuildMenu();
-  app.setAboutPanelOptions({ applicationName: 'Cell', applicationVersion: app.getVersion(), credits: t('Browser kecil dan sederhana. Tanpa telemetry.') });
+  app.setAboutPanelOptions({ applicationName: 'Cell', applicationVersion: app.getVersion(), credits: t('Browser kecil dan sederhana. Tanpa telemetry.'), iconPath: APP_ICON });
   for (const tabs of allTabs()) {
     if (tabs.win.isDestroyed()) continue;
     tabs.win.webContents.reload();
@@ -192,7 +195,10 @@ app.whenReady().then(async () => {
     applicationName: 'Cell',
     applicationVersion: app.getVersion(),
     credits: t('Browser kecil dan sederhana. Tanpa telemetry.'),
+    iconPath: APP_ICON,
   });
+  // Ikon Dock saat dijalankan lewat `npm start` (Cell.app yang sudah dipaketkan memakai assets/icon.icns).
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(APP_ICON);
 
   const ses = session.defaultSession;
   privacy.applyDoh();

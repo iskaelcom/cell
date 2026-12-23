@@ -20,6 +20,12 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **Blokir iklan video YouTube (tingkat Sedang)** — perbaikan khusus ala `json-prune` uBlock, tanpa merusak halaman seperti tingkat Ketat.
 - [x] **7. Bersihkan link pelacak** — buang `utm_*`, `fbclid`, `gclid`, dan sejenisnya dari URL sebelum halaman dibuka. **Harus bisa on/off** (kadang parameter dibutuhkan untuk link affiliate).
 - [x] **8. Peringatan HTTP** — tanda di bilah alamat untuk situs yang tidak memakai HTTPS.
+- [x] **25. Kunci jendela & tab privat** — password Cell (hash scrypt), kunci saat pindah jendela atau setelah 1–30 menit; lupa password hanya lewat Pengaturan.
+- [x] **Saran address bar di mode privat** — hanya dari riwayat privat sandbox yang sama.
+- [x] **DNS aman otomatis untuk DuckDuckGo** — memilih DuckDuckGo menyalakan DNS over HTTPS (bisa dimatikan manual).
+- [ ] **32. Mode gelap paksa per situs** — situs tanpa mode gelap ditampilkan gelap, dinyalakan per situs dari popup perisai.
+- [ ] **33. Mode HTTPS saja** — tolak koneksi HTTP biasa, dengan peringatan dan tombol "Tetap buka".
+- [ ] **34. Perlindungan fingerprinting** — kaburkan canvas, audio, dan daftar font yang dipakai untuk melacak tanpa cookie.
 
 ## Kenyamanan
 
@@ -31,13 +37,28 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **18. Jadwal sholat di tab baru** — opsional, dihitung di perangkat (metode Kemenag), kota dipilih di Pengaturan.
 - [x] **19. Sticky note & daftar tugas di tab baru** — opsional, bisa digeser ke mana saja di halaman, disimpan lokal.
 - [x] **20. Belah layar** — opsional, dua halaman kiri-kanan dalam satu tab (tab privat juga bisa).
+- [x] **21. Screenshot halaman** — bagian terlihat (⇧⌘S) atau seluruh halaman (⌥⇧⌘S); disimpan + disalin ke clipboard, thumbnail melayang di kanan atas (klik buka, seret kirim).
+- [x] **22. Cetak (⌘P)** — dialog cetak macOS, termasuk Simpan sebagai PDF.
+- [x] **23. Folder markah** — folder bertingkat, popup markah ala Chrome dari bintang (nama, folder, folder baru), seret-lepas di bilah markah & popup folder, ganti nama/hapus folder dari bilah.
+- [x] **24. Panel pengaturan tab baru** — ikon ⚙︎ di tab baru: jam (24/12 jam, detik), situs favorit, jadwal sholat & kota, sticky note, daftar tugas.
+- [ ] **27. Tidurkan tab otomatis** — tab yang lama tidak dibuka ditidurkan supaya hemat RAM, dimuat lagi saat diklik.
+- [ ] **28. Ikon suara di tab + mute** — tanda 🔊 di tab yang berbunyi, klik untuk mute.
+- [ ] **29. Command palette (⌘K)** — satu kotak untuk mencari tab, markah, riwayat, dan perintah.
+- [ ] **30. Kirim ke HP lewat QR** — QR alamat halaman dibuat di perangkat, dipindai kamera HP.
+- [ ] **31. Daftar baca (Baca Nanti)** — simpan halaman untuk dibaca nanti, terpisah dari markah, bisa langsung dalam mode baca.
+
+## Performa
+
+- [x] **Lebih ringan dari Chrome saat kosong** — popup & bilah markah dibuat saat dibutuhkan dan dilepas setelah 1 menit tidak dipakai.
 
 ## Data
 
-- [ ] **14. Impor dari Chrome / Safari** — markah dan riwayat.
-- [ ] **15. Ekspor / backup** — markah dan pengaturan ke file.
+- [x] **14. Impor dari Chrome / Safari** — markah (beserta folder) dan riwayat dari Chrome, Brave, Edge, Arc (semua profil) & Safari, atau dari file HTML markah. Pengaturan → Impor & Backup.
+- [x] **15. Ekspor / backup** — ekspor markah ke HTML standar; backup & pulihkan pengaturan, markah, izin/pemblokir per situs, zoom, catatan & tugas (riwayat opsional) ke satu file `.json`.
 
 ## Distribusi
 
 - [ ] **16. Cell.app + `.dmg`** — bisa dibuka dari Dock dan Launchpad tanpa `npm start`, lengkap dengan ikon aplikasi.
+- [x] **26. Ikon aplikasi** — sel kaca di atas kotak putih (`assets/icon.svg`, `.png`, `.icns`), dipakai di Dock & jendela Tentang.
+- [ ] **35. Pembaruan otomatis** — cek versi baru dari GitHub Releases tanpa telemetry; kerjakan bersama poin 16.
 - [ ] **17. Dukungan passkey** — login dengan passkey (Touch ID + iCloud Keychain), misalnya di Google. Electron belum mendukungnya, jadi perlu modul native macOS (AuthenticationServices) dan aplikasi yang ditandatangani dengan entitlement; kerjakan bersama poin 16. Sementara ini: pilih "Try another way" di halaman login.

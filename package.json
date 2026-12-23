@@ -14,5 +14,13 @@
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
     "@mozilla/readability": "^0.6.0"
+  },
+  "build": {
+    "appId": "id.cell.browser",
+    "productName": "Cell",
+    "mac": {
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.productivity"
+    }
   }
 }

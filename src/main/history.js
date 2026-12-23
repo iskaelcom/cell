@@ -52,6 +52,26 @@ function visit(url, title, { private: priv = false, sandbox = null } = {}) {
   changed(priv);
 }
 
+// Impor riwayat dari browser lain: [{ url, title, visitedAt }]. Kunjungan yang sama persis dilewati,
+// lalu semuanya diurutkan dari yang terbaru (maksimal MAX_ENTRIES). Mengembalikan jumlah yang ditambahkan.
+function importEntries(list) {
+  const l = load();
+  const seen = new Set(l.map((e) => `${e.url} ${e.visitedAt}`));
+  let added = 0;
+  for (const v of list) {
+    if (!recordable(v.url) || !Number.isFinite(v.visitedAt)) continue;
+    const key = `${v.url} ${v.visitedAt}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    l.push({ id: `${v.visitedAt}-${Math.random().toString(36).slice(2, 7)}`, url: v.url, title: v.title || '', favicon: null, visitedAt: v.visitedAt });
+    added++;
+  }
+  l.sort((a, b) => b.visitedAt - a.visitedAt);
+  if (l.length > MAX_ENTRIES) l.length = MAX_ENTRIES;
+  changed();
+  return added;
+}
+
 // Judul/ikon biasanya baru diketahui setelah halaman dimuat.
 function update(url, patch, { private: priv = false, sandbox = null } = {}) {
   if ((!priv && !enabled()) || !recordable(url)) return;
@@ -158,4 +178,4 @@ function topSites(limit = 8, hidden = []) {
   return [...byHost.values()].sort((a, b) => b.visits - a.visits || b.last - a.last).slice(0, limit);
 }
 
-module.exports = { flush, events, visit, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };
+module.exports = { flush, importEntries, events, visit, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };
