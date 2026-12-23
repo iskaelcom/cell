@@ -41,8 +41,9 @@ const DEFAULTS = {
   defaultZoom: 100,        // zoom bawaan (persen)
   siteZoom: {},            // zoom per situs { host: persen }
   stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link
-  swipeNavigation: true,
-  pullRefresh: true,       // tarik ke bawah di paling atas halaman untuk muat ulang   // geser dua jari untuk mundur/maju
+  // Gestur trackpad (opsional, bawaan mati)
+  swipeNavigation: false,  // geser dua jari kiri/kanan untuk mundur/maju
+  pullRefresh: false,      // tarik ke bawah di paling atas halaman untuk muat ulang
   pipButton: true,         // tombol Picture-in-Picture mengambang di atas video
   clearOnExit: null,       // { cookies, cache, history, downloads }: dihapus saat Cell ditutup
   clearOnExitKeep: [],     // situs yang cookie & datanya tidak dihapus (tetap login)

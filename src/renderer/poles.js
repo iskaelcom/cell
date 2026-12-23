@@ -25,7 +25,7 @@ function render(s) {
   state = s;
   const p = s.poles;
   $('site').textContent = s.site;
-  const blocked = !s.enabled ? t('Poles sedang mati. Nyalakan di Pengaturan → Umum.') : s.private ? t('Poles tidak bisa diubah di tab privat.') : '';
+  const blocked = !s.enabled ? t('Poles sedang mati. Nyalakan di Pengaturan → Poles.') : s.private ? t('Poles tidak bisa diubah di tab privat.') : '';
   $('note').hidden = !blocked;
   $('note').textContent = blocked;
   $('body').hidden = !s.enabled;

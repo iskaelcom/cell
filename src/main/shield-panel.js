@@ -47,6 +47,15 @@ class ShieldPanel {
       this.tabs.emit();
       this.update();
     };
+    // JavaScript mati/nyala di situs ini: simpan, lalu muat ulang halaman supaya berlaku.
+    on('panel:setJs', (value) => {
+      const tab = this.tabs.active;
+      if (!tab) return;
+      adblock.setJsOff(tab.url, value === 'off', tab.private ? tab.view.webContents.session : null);
+      this.keepOpen();
+      tab.view.webContents.reload();
+      this.update();
+    });
     on('panel:toggleSite', () => {
       const tab = this.tabs.active;
       if (tab) afterChange(adblock.toggleSite(tab.url, tab.private ? tab.view.webContents.session : null));

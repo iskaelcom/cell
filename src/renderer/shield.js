@@ -74,6 +74,10 @@ function render(s) {
 
   $('blocked').textContent = s.on ? s.stats.blocked : '–';
   $('pick').disabled = !s.available;
+  // JavaScript per situs (berlaku walaupun pemblokir dimatikan di situs ini).
+  $('jsToggle').disabled = !s.site;
+  $('jsToggle').setAttribute('aria-checked', String(!s.jsOff));
+  $('jsHint').textContent = s.jsOff ? t('Mati — halaman tanpa skrip, biasanya lebih ringan') : t('Nyala');
 
   const list = $('domains');
   list.replaceChildren(...s.stats.domains.slice(0, 40).map((d) => {
@@ -91,6 +95,7 @@ function render(s) {
 }
 
 $('toggle').onclick = () => api.send('panel:toggleSite');
+$('jsToggle').onclick = () => api.send('panel:setJs', $('jsToggle').getAttribute('aria-checked') === 'true' ? 'off' : 'on');
 $('pick').onclick = () => api.send('panel:pick');
 $('settings').onclick = () => api.send('panel:settings');
 addEventListener('keydown', (e) => { if (e.key === 'Escape') api.send('panel:close'); });

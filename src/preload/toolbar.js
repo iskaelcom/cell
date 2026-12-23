@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('cell', {
   onState: (cb) => ipcRenderer.on('state', (_e, state) => cb(state)),
   onFocusAddress: (cb) => ipcRenderer.on('focus-address', () => cb()),
   onClickStar: (cb) => ipcRenderer.on('click-star', () => cb()),
+  onFlash: (cb) => ipcRenderer.on('flash', (_e, text) => cb(text)),
   onTypeAddress: (cb) => ipcRenderer.on('type-address', (_e, text) => cb(text)),
   onBlurAddress: (cb) => ipcRenderer.on('blur-address', () => cb()),
   onOpenDownloads: (cb) => ipcRenderer.on('open-downloads', () => cb()),

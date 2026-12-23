@@ -382,3 +382,13 @@ svg {
 #polesBtn.on { color: var(--accent, #0a84ff); }
 #polesBtn .dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #0a84ff); box-shadow: 0 0 0 1.5px var(--bar-solid, var(--bg, #fff)); }
 #polesBtn .dot[hidden] { display: none; }
+
+/* Pesan singkat di kolom alamat */
+#address.flash #host { color: #1f9d55; font-weight: 500; }
+#address.flash #lock, #address.flash #insecure { display: none; }
+
+/* Tab yang disematkan: selalu ikon kecil, tanpa tombol tutup (kecuali saat aktif) */
+.tab.pinned:not(.active) { flex: 0 0 28px; padding: 0; justify-content: center; }
+.tab.pinned:not(.active) .title, .tab.pinned:not(.active) .x { display: none; }
+.tab.pinned:not(.active)::after { content: ''; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 2px; margin-left: -2px; border-radius: 1px; background: var(--muted); opacity: .6; }
+.tab.pinned { position: relative; }

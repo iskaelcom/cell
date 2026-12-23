@@ -12,13 +12,17 @@
     <input id="search" type="search" placeholder="Cari pengaturan" spellcheck="false" autocomplete="off">
     <nav>
       <a href="#general" data-section="general"><span class="ico blue"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span>Umum</a>
+      <a href="#appearance" data-section="appearance"><span class="ico purple"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></svg></span>Tampilan</a>
+      <a href="#newtab" data-section="newtab"><span class="ico orange"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M8 6v4M6 8h4"/></svg></span>Tab Baru</a>
+      <a href="#tabs" data-section="tabs"><span class="ico teal"><svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="9" rx="1.8"/><path d="M2 6.5h12M5 4V2.8h6V4"/></svg></span>Tab &amp; Jendela</a>
+      <a href="#poles" data-section="poles"><span class="ico pink"><svg viewBox="0 0 16 16"><path d="M8 2.2A5.8 5.8 0 0 0 8 13.8c.9 0 1.2-.7.9-1.4-.4-.9.2-1.9 1.2-1.9H12a1.9 1.9 0 0 0 1.8-2A6 6 0 0 0 8 2.2z"/><circle cx="5.4" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="5.1" r="1" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></span>Poles</a>
       <div class="nav-label">Pemblokir Iklan</div>
       <a href="#adblock" data-section="adblock"><span class="ico indigo"><svg viewBox="0 0 16 16"><path d="M8 1.8 2.8 3.6v4c0 3.1 2.2 5.4 5.2 6.6 3-1.2 5.2-3.5 5.2-6.6v-4z"/></svg></span>Tingkat &amp; Daftar Filter</a>
       <a href="#filters" data-section="filters"><span class="ico teal"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"/></svg></span>Filter Saya</a>
       <a href="#sites" data-section="sites"><span class="ico green"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M2.4 8h11.2M8 2.2c1.6 1.7 2.4 3.6 2.4 5.8S9.6 12.1 8 13.8C6.4 12.1 5.6 10.2 5.6 8S6.4 3.9 8 2.2z"/></svg></span>Per Situs</a>
       <div class="nav-label">Lainnya</div>
+      <a href="#privacy" data-section="privacy"><span class="ico gray"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>Privasi &amp; Keamanan</a>
       <a href="#data" data-section="data"><span class="ico teal"><svg viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.5l3 3 3-3M3 10.5v2c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-2"/></svg></span>Impor &amp; Backup</a>
-      <a href="#privacy" data-section="privacy"><span class="ico gray"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>Privasi</a>
       <a href="#about" data-section="about"><span class="ico gray"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/></svg></span>Tentang Cell</a>
     </nav>
   </aside>
@@ -48,7 +52,56 @@
         </div>
       </div>
       <div class="group">
-        <h2>Tampilan</h2>
+        <h2>Saat Cell dibuka</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Buka lagi tab terakhir</div><div class="hint">Tab yang terbuka saat Cell ditutup akan dipulihkan.</div></div>
+            <button class="switch" id="restoreSession" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Download</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Folder download</div><div class="hint mono" id="downloads"></div></div>
+            <button class="btn" id="openDownloads">Buka</button>
+            <button class="btn" id="chooseDownloads">Ubah…</button>
+          </div>
+          <div class="row" id="resetRow" hidden>
+            <div class="text"><div class="hint">Memakai folder pilihanmu, bukan folder Downloads bawaan.</div></div>
+            <button class="btn" id="resetDownloads">Kembalikan ke bawaan</button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Tanya lokasi setiap mengunduh</div><div class="hint">Muncul dialog simpan untuk memilih folder dan nama berkas.</div></div>
+            <button class="switch" id="askWhereToSave" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tampilan -->
+    <section id="appearance">
+      <h1>Tampilan</h1>
+      <div class="group">
+        <h2>Toolbar &amp; tema</h2>
+        <div class="card">
+          <div class="row colors-row">
+            <div class="text"><div class="label">Warna toolbar</div><div class="hint">Dipakai di tab kosong, halaman Cell, dan situs tanpa warna.</div></div>
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Terapkan juga ke popup dan halaman Cell</div><div class="hint">Popup perisai, unduhan, saran, serta halaman Pengaturan, Riwayat, dan Markah.</div></div>
+            <button class="switch" id="themeUi" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Situs yang punya warna memakai warnanya sendiri. Kalau dimatikan, toolbar selalu memakai warna pilihanmu.</div></div>
+            <button class="switch" id="tintToolbar" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Bilah markah</h2>
         <div class="card">
           <div class="row">
             <div class="text"><div class="label">Bilah markah</div><div class="hint">Baris tipis berisi markah di bawah toolbar (⇧⌘B).</div></div>
@@ -58,6 +111,35 @@
               <option value="never">Sembunyikan</option>
             </select>
           </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Zoom</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Zoom bawaan</div><div class="hint">Untuk situs yang belum punya zoom sendiri. ⌘+ / ⌘− mengubah zoom per situs dan diingat.</div></div>
+            <select id="defaultZoom"></select>
+          </div>
+          <div id="zoomSites"></div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Video</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Tombol Picture-in-Picture di video</div><div class="hint">Muncul di pojok video saat kursor di atasnya (juga ⌥⌘P).</div></div>
+            <button class="switch" id="pipButton" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Baru -->
+    <section id="newtab">
+      <h1>Tab Baru</h1>
+      <div class="group">
+        <h2>Halaman tab baru</h2>
+        <div class="card">
           <div class="row">
             <div class="text"><div class="label">Halaman tab baru</div><div class="hint">Tab privat selalu kosong.</div></div>
             <select id="newTabPage">
@@ -79,6 +161,11 @@
             <div class="text"><div class="label">Situs favorit di tab baru</div><div class="hint">Situs yang paling sering kamu buka.</div></div>
             <button class="switch" id="newtabSites" role="switch"><span></span></button>
           </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Widget</h2>
+        <div class="card">
           <div class="row">
             <div class="text"><div class="label">Jadwal sholat di tab baru</div><div class="hint">Dihitung di perangkat (metode Kemenag), lokasi tidak dikirim ke mana pun.</div></div>
             <button class="switch" id="prayerTimes" role="switch"><span></span></button>
@@ -92,49 +179,21 @@
             <button class="switch" id="newtabNotes" role="switch"><span></span></button>
           </div>
           <div class="row">
-            <div class="text"><div class="label">Daftar Baca di tab baru</div><div class="hint">Simpan halaman untuk dibaca nanti (⇧⌘D atau klik kanan), terpisah dari markah. Kartunya bisa digeser.</div></div>
-            <button class="switch" id="readingList" role="switch"><span></span></button>
-          </div>
-          <div class="row">
             <div class="text"><div class="label">Daftar tugas di tab baru</div><div class="hint">To-do list sederhana yang bisa digeser ke mana saja.</div></div>
             <button class="switch" id="newtabTodo" role="switch"><span></span></button>
           </div>
           <div class="row">
-            <div class="text"><div class="label">Geser dua jari untuk mundur/maju</div><div class="hint">Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.</div></div>
-            <button class="switch" id="swipeNavigation" role="switch"><span></span></button>
-          </div>
-          <div class="row">
-            <div class="text"><div class="label">Tarik ke bawah untuk muat ulang</div><div class="hint">Di paling atas halaman, geser dua jari ke bawah lalu lepaskan.</div></div>
-            <button class="switch" id="pullRefresh" role="switch"><span></span></button>
-          </div>
-          <div class="row">
-            <div class="text"><div class="label">Tombol Picture-in-Picture di video</div><div class="hint">Muncul di pojok video saat kursor di atasnya (juga ⌥⌘P).</div></div>
-            <button class="switch" id="pipButton" role="switch"><span></span></button>
-          </div>
-          <div class="row colors-row">
-            <div class="text"><div class="label">Warna toolbar</div><div class="hint">Dipakai di tab kosong, halaman Cell, dan situs tanpa warna.</div></div>
-            <div class="swatches" id="swatches"></div>
-          </div>
-          <div class="row">
-            <div class="text"><div class="label">Terapkan juga ke popup dan halaman Cell</div><div class="hint">Popup perisai, unduhan, saran, serta halaman Pengaturan, Riwayat, dan Markah.</div></div>
-            <button class="switch" id="themeUi" role="switch"><span></span></button>
-          </div>
-          <div class="row">
-            <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Situs yang punya warna memakai warnanya sendiri. Kalau dimatikan, toolbar selalu memakai warna pilihanmu.</div></div>
-            <button class="switch" id="tintToolbar" role="switch"><span></span></button>
+            <div class="text"><div class="label">Daftar Baca di tab baru</div><div class="hint">Simpan halaman untuk dibaca nanti (⇧⌘D atau klik kanan), terpisah dari markah. Kartunya bisa digeser.</div></div>
+            <button class="switch" id="readingList" role="switch"><span></span></button>
           </div>
         </div>
       </div>
-      <div class="group">
-        <h2>Poles</h2>
-        <div class="card">
-          <div class="row">
-            <div class="text"><div class="label">Poles: ubah tampilan per situs</div><div class="hint">Nuansa (gelap, sepia, hangat, redup, abu-abu), warna tautan, font, sembunyikan elemen, atau CSS sendiri. Buka lewat klik kanan halaman → Poles Situs Ini… (⌥⌘L).</div></div>
-            <button class="switch" id="polesOn" role="switch"><span></span></button>
-          </div>
-          <div id="polesSites"></div>
-        </div>
-      </div>
+      <p class="group-hint">Juga bisa diatur langsung dari ikon ⚙︎ di kanan bawah halaman tab baru.</p>
+    </section>
+
+    <!-- Tab &amp; Jendela -->
+    <section id="tabs">
+      <h1>Tab &amp; Jendela</h1>
       <div class="group">
         <h2>Hemat Memori</h2>
         <div class="card">
@@ -175,43 +234,40 @@
         </div>
       </div>
       <div class="group">
-        <h2>Zoom</h2>
+        <h2>Gestur</h2>
         <div class="card">
           <div class="row">
-            <div class="text"><div class="label">Zoom bawaan</div><div class="hint">Untuk situs yang belum punya zoom sendiri. ⌘+ / ⌘− mengubah zoom per situs dan diingat.</div></div>
-            <select id="defaultZoom"></select>
+            <div class="text"><div class="label">Geser dua jari untuk mundur/maju</div><div class="hint">Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.</div></div>
+            <button class="switch" id="swipeNavigation" role="switch"><span></span></button>
           </div>
-          <div id="zoomSites"></div>
-        </div>
-      </div>
-      <div class="group">
-        <h2>Saat Cell dibuka</h2>
-        <div class="card">
           <div class="row">
-            <div class="text"><div class="label">Buka lagi tab terakhir</div><div class="hint">Tab yang terbuka saat Cell ditutup akan dipulihkan.</div></div>
-            <button class="switch" id="restoreSession" role="switch"><span></span></button>
+            <div class="text"><div class="label">Tarik ke bawah untuk muat ulang</div><div class="hint">Di paling atas halaman, geser dua jari ke bawah lalu lepaskan.</div></div>
+            <button class="switch" id="pullRefresh" role="switch"><span></span></button>
           </div>
         </div>
+        <p class="group-hint">Semua gestur opsional dan bawaannya mati.</p>
       </div>
+    </section>
+
+    <!-- Poles -->
+    <section id="poles">
+      <h1>Poles</h1>
       <div class="group">
-        <h2>Download</h2>
+        <h2>Poles</h2>
         <div class="card">
           <div class="row">
-            <div class="text"><div class="label">Folder download</div><div class="hint mono" id="downloads"></div></div>
-            <button class="btn" id="openDownloads">Buka</button>
-            <button class="btn" id="chooseDownloads">Ubah…</button>
+            <div class="text"><div class="label">Poles: ubah tampilan per situs</div><div class="hint">Nuansa (gelap, sepia, hangat, redup, abu-abu), warna tautan, font, sembunyikan elemen, atau CSS sendiri. Buka lewat klik kanan halaman → Poles Situs Ini… (⌥⌘L).</div></div>
+            <button class="switch" id="polesOn" role="switch"><span></span></button>
           </div>
-          <div class="row" id="resetRow" hidden>
-            <div class="text"><div class="hint">Memakai folder pilihanmu, bukan folder Downloads bawaan.</div></div>
-            <button class="btn" id="resetDownloads">Kembalikan ke bawaan</button>
-          </div>
-          <div class="row">
-            <div class="text"><div class="label">Tanya lokasi setiap mengunduh</div><div class="hint">Muncul dialog simpan untuk memilih folder dan nama berkas.</div></div>
-            <button class="switch" id="askWhereToSave" role="switch"><span></span></button>
+          <div id="polesSites"></div>
+          <div class="row" id="polesClearRow">
+            <div class="text"><div class="label">Hapus semua data Poles</div><div class="hint">Semua situs kembali ke tampilan aslinya.</div></div>
+            <button class="btn danger" id="polesClear">Hapus Semua</button>
           </div>
         </div>
       </div>
     </section>
+
 
     <!-- Pemblokir: tingkat & daftar -->
     <section id="adblock">
@@ -222,6 +278,15 @@
       <div class="group">
         <h2>Tingkat pemblokiran</h2>
         <div class="levels" id="levels"></div>
+      </div>
+      <div class="group">
+        <h2>Tambahan</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Tutup banner cookie otomatis</div><div class="hint">Sembunyikan banner "Terima cookie?" di semua tingkat (daftar EasyList Cookie).</div></div>
+            <button class="switch" id="hideCookieBanners" role="switch"><span></span></button>
+          </div>
+        </div>
       </div>
       <div class="group">
         <h2>Lapisan</h2>
@@ -264,11 +329,20 @@ example.com##.banner-iklan
         </form>
         <div id="siteList"></div>
       </div>
+          <div class="group">
+        <h2>JavaScript</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">JavaScript dimatikan di situs</div><div class="hint">Atur per situs dari popup perisai. Hapus dari daftar untuk menyalakan lagi.</div></div>
+          </div>
+          <div id="jsOffSites"></div>
+        </div>
+      </div>
     </section>
 
     <!-- Privasi -->
     <section id="privacy">
-      <h1>Privasi</h1>
+      <h1>Privasi &amp; Keamanan</h1>
       <div class="group">
         <h2>Selalu aktif</h2>
         <div class="card checks">

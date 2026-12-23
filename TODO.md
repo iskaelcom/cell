@@ -26,13 +26,15 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **32. Poles (opsional; Inggris: Polish)** — gaya tampilan per situs: nuansa (gelap, gelap hangat, sepia, hangat, redup, abu-abu), warna tautan & font, sembunyikan elemen, atau CSS sendiri; diatur per situs (mirip "Boosts" di Arc).
 - [ ] **33. Mode HTTPS saja** — tolak koneksi HTTP biasa, dengan peringatan dan tombol "Tetap buka".
 - [ ] **34. Perlindungan fingerprinting** — kaburkan canvas, audio, dan daftar font yang dipakai untuk melacak tanpa cookie.
+- [x] **42. Tutup banner cookie otomatis** — banner "Terima cookie?" disembunyikan, dengan sakelar sendiri (tidak tergantung tingkat pemblokir).
+- [x] **43. JavaScript mati per situs** — sakelar di popup perisai untuk situs berat atau penuh pelacak.
 
 ## Kenyamanan
 
 - [x] **9. Mode baca** — tampilkan artikel tanpa iklan dan elemen lain, dengan pilihan ukuran huruf dan tema terang/sepia/gelap.
 - [x] **10. Picture-in-Picture** — video mengambang di pojok layar, lewat tombol atau menu klik kanan.
 - [x] **11. Gestur trackpad** — geser dua jari ke kiri/kanan untuk mundur/maju.
-  - [x] **Tarik ke bawah untuk muat ulang** — di paling atas halaman, geser dua jari ke bawah lalu lepas (bisa dimatikan; momentum usapan tidak memicu).
+  - [x] **Tarik ke bawah untuk muat ulang** — di paling atas halaman, geser dua jari ke bawah lalu lepas (momentum usapan tidak memicu). Semua gestur opsional, bawaan mati.
 - [x] **12. Zoom per situs yang diingat**
 - [x] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
 - [x] **18. Jadwal sholat di tab baru** — opsional, dihitung di perangkat (metode Kemenag), kota dipilih di Pengaturan.
@@ -47,6 +49,12 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **29. Command palette (⌘K)** — satu kotak untuk mencari tab terbuka, perintah (dengan shortcut), markah, riwayat, atau membuka/mencari alamat; riwayat biasa disembunyikan di mode privat.
 - [ ] **30. Kirim ke HP lewat QR** — QR alamat halaman dibuat di perangkat, dipindai kamera HP.
 - [x] **31. Daftar Baca (Baca Nanti)** — opsional; ⇧⌘D / klik kanan halaman atau tautan / ⌘K; kartu di tab baru yang bisa digeser, tandai dibaca, hapus.
+- [x] **36. Salin tautan bersih (⇧⌘C)** — salin alamat halaman tanpa parameter pelacak, dengan konfirmasi kecil "Tersalin".
+- [ ] **37. Intip tautan** — ⇧+klik tautan membuka halaman di jendela mengambang (mirip "Peek" di Arc), Esc tutup, tombol "Buka di tab".
+- [x] **38. Sematkan tab (pin)** — tab penting jadi ikon kecil di kiri, tidak ikut "Tutup Tab Lain", dibuka lagi saat Cell dimulai.
+- [ ] **39. Kontrol kecepatan video** — 1× / 1,5× / 2× di dekat tombol PiP, plus shortcut.
+- [ ] **40. Mode fokus** — sembunyikan toolbar & bilah markah, muncul lagi saat kursor ke atas.
+- [ ] **41. Peringatan tab ganda** — alamat yang sudah terbuka di tab lain: tawarkan "Pindah ke tab itu?".
 
 ## Performa
 

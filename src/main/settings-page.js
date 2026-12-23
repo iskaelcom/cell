@@ -19,7 +19,7 @@ const poles = require('./poles');
 const path = require('path');
 const fs = require('fs');
 
-const SECTIONS = ['general', 'adblock', 'filters', 'sites', 'privacy', 'about'];
+const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'poles', 'adblock', 'filters', 'sites', 'privacy', 'data', 'about'];
 
 let getBookmarksBarMode = () => 'never';
 
@@ -36,8 +36,8 @@ function snapshot() {
       newTabPage: settings.get('newTabPage') === 'speed' ? 'speed' : 'blank',
       tintToolbar: settings.get('tintToolbar') !== false,
       pipButton: settings.get('pipButton') !== false,
-      swipeNavigation: settings.get('swipeNavigation') !== false,
-      pullRefresh: settings.get('pullRefresh') !== false,
+      swipeNavigation: settings.get('swipeNavigation') === true,
+      pullRefresh: settings.get('pullRefresh') === true,
       newtabNotes: !!settings.get('newtabNotes'),
       readingList: settings.get('readingList') === true,
       newtabSites: settings.get('newtabSites') !== false,
@@ -77,6 +77,8 @@ function snapshot() {
     splitView: settings.get('splitView') === true,
     tabSleep: Number(settings.get('tabSleep')) || 0,
     poles: { enabled: poles.enabled(), sites: poles.sites() },
+    hideCookieBanners: settings.get('hideCookieBanners') === true,
+    jsOffSites: adblock.jsOffSites(),
     privateLock: { mode: privateLock.mode(), hasPassword: privateLock.hasPassword() },
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
@@ -131,6 +133,7 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
     if (key === 'newtabTodo') settings.set('newtabTodo', !!value);
     if (key === 'prayerTimes') settings.set('prayerTimes', !!value);
     if (key === 'prayerCity') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);
+    if (key === 'hideCookieBanners') { settings.set('hideCookieBanners', !!value); adblock.build(); }
     if (key === 'poles') { settings.set('poles', !!value); poles.events.emit('changed', '*'); }
     if (key === 'tabSleep' && [0, 5, 15, 30, 60, 120].includes(Number(value))) settings.set('tabSleep', Number(value));
     if (key === 'splitView') settings.set('splitView', !!value);
@@ -274,6 +277,8 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
     privateLock.removePassword();
   });
   handle('cs:removePoles', (siteKey) => poles.reset(String(siteKey)));
+  handle('cs:clearPoles', () => poles.resetAll());
+  handle('cs:jsOn', (siteKey) => adblock.setJsOff(`https://${String(siteKey)}/`, false, null));
   handle('cs:setDefaultZoom', (percent) => { if (zoom.STEPS.includes(Number(percent))) settings.set('defaultZoom', Number(percent)); });
   handle('cs:removeSiteZoom', (host) => { const m = { ...zoom.siteZooms() }; delete m[String(host)]; settings.set('siteZoom', m); });
   handle('cs:setCustom', (text) => adblock.setCustomFilters(String(text)));

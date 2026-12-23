@@ -328,7 +328,7 @@ class TabManager {
   // Klik situs di halaman tab baru: buka di tab itu sendiri (atau tab baru di latar belakang).
   openFromNewTab(webContents, url, background) {
     const tab = this.panes.find((t) => t.view.webContents === webContents);
-    if (tab && url === 'cell://settings#general') { this.openSettings('general'); return; } // tautan "pilih kota" jadwal sholat
+    if (tab && url === 'cell://settings#newtab') { this.openSettings('newtab'); return; } // tautan "pilih kota" jadwal sholat
     if (!tab || !/^https?:\/\//i.test(url)) return;
     if (background) { this.create(url, { activate: false }); return; }
     if (tab.id !== this.activeId) this.activate(tab.id);
@@ -692,7 +692,7 @@ class TabManager {
       })),
       { type: 'separator' },
       { label: t('Workspace Baru'), click: () => { const w = workspaces.add(t('Workspace {n}', { n: list.length + 1 })); this.switchWorkspace(w.id); this.onWorkspacesChanged?.(); } },
-      { label: t('Kelola Workspace…'), click: () => this.openSettings('general') },
+      { label: t('Kelola Workspace…'), click: () => this.openSettings('tabs') },
     ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
   }
 
@@ -847,6 +847,28 @@ class TabManager {
     this.polesPanel?.toggle(right);
   }
 
+  // ⇧⌘C: salin alamat halaman aktif tanpa parameter pelacak (selalu dibersihkan, apa pun pengaturan pembersih tautan).
+  copyCleanLink() {
+    const tab = this.active;
+    if (!tab || tab.internal || !/^https?:/.test(tab.url || '')) return;
+    const url = require('./url-cleaner').clean(tab.url) || tab.url;
+    require('electron').clipboard.writeText(url);
+    this.win.webContents.send('flash', t('Tautan bersih tersalin'));
+  }
+
+  // Sematkan tab: tab berpindah ke deretan paling kiri (sebagai ikon), tidak ikut "Tutup Tab Lain",
+  // dan dibuka lagi saat Cell dimulai (walaupun "buka lagi tab terakhir" mati).
+  togglePin(id) {
+    const tab = this.tabs.find((x) => x.id === id);
+    if (!tab || tab.private || tab.internal) return;
+    tab.pinned = !tab.pinned;
+    this.tabs.splice(this.tabs.indexOf(tab), 1);
+    const lastPinned = this.tabs.reduce((n, x, i) => (x.pinned ? i + 1 : n), 0);
+    this.tabs.splice(tab.pinned ? lastPinned : lastPinned, 0, tab);
+    this.emit();
+    this.saveSoon();
+  }
+
   screenshot(full) { this.screenshotTab(this.active, full); }
   screenshotTab(tab, full) {
     if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
@@ -912,7 +934,7 @@ class TabManager {
         if (this.privateLocked && (p || other?.private)) { title = t('Tab privat terkunci'); url = ''; favicon = null; }
         const sb = p ? sandboxes.info(sandbox) : null;
         return {
-          id: strip.id, title, url, favicon, loading: loading || !!other?.loading, private: !!p,
+          id: strip.id, title, url, favicon, loading: loading || !!other?.loading, private: !!p, pinned: !!strip.pinned,
           sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null,
           readerable: !!shown.readerable, reader: !!shown.reader, asleep: !!(strip.slept || strip.sleeping),
           split: other ? { favicon: other.favicon, title: other.title || other.url, side: shown === strip ? 'left' : 'right' } : null,
@@ -938,6 +960,7 @@ class TabManager {
     settings.write('session.json', {
       urls: open.map((t) => t.url),
       active: Math.max(0, open.findIndex((t) => t.id === this.activeId)),
+      pinned: open.map((t, i) => (t.pinned ? i : -1)).filter((i) => i >= 0),
       // Belah layar: { posisi tab: { url halaman kanan, rasio } }
       splits: Object.fromEntries(open.map((t, i) => [i, t.pane2]).filter(([, p]) => p && !p.private && !isBlank(p.url) && !p.url.startsWith('data:'))
         .map(([i, p]) => [i, { url: p.url, ratio: open[i].ratio || 0.5 }])),
@@ -948,7 +971,14 @@ class TabManager {
 
   // crashed: Cell tertutup tidak wajar sebelumnya → pulihkan tab walaupun "buka lagi tab terakhir" mati.
   restoreOrNew({ crashed = false } = {}) {
-    const session = settings.get('restoreSession') || crashed ? settings.read('session.json') : null;
+    const saved = settings.read('session.json');
+    const session = settings.get('restoreSession') || crashed ? saved : null;
+    // "Buka lagi tab terakhir" mati: tab yang disematkan tetap dibuka.
+    if (!session && saved?.urls?.length && saved.pinned?.length) {
+      for (const i of saved.pinned) if (saved.urls[i]) this.create(saved.urls[i], { activate: false }).pinned = true;
+      this.create();
+      return;
+    }
     if (crashed && session?.urls?.length) {
       new (require('electron').Notification)({
         title: t('Cell tertutup tidak wajar'),
@@ -961,7 +991,7 @@ class TabManager {
       if (session.workspace) this.workspace = session.workspace;
     }
     if (session?.urls?.length) {
-      session.urls.forEach((url) => this.create(url, { activate: false }));
+      session.urls.forEach((url, i) => { const tab = this.create(url, { activate: false }); if (session.pinned?.includes(i)) tab.pinned = true; });
       if (splitEnabled() && session.splits) {
         const created = this.tabs.slice(-session.urls.length);
         for (const [i, sp] of Object.entries(session.splits)) {
@@ -1049,8 +1079,9 @@ class TabManager {
     this.scope.ipc('page:swipe', (e, action) => {
       const tab = this.panes.find((x) => x.view.webContents === e.sender);
       if (!tab) return; // tab jendela lain yang menjawab
-      if (action === 'enabled') { e.returnValue = settings.get('swipeNavigation') !== false; return; }
-      if (action === 'pullEnabled') { e.returnValue = settings.get('pullRefresh') !== false; return; }
+      // Gestur opsional: hanya aktif kalau dinyalakan di Pengaturan → Umum → Gestur.
+      if (action === 'enabled') { e.returnValue = settings.get('swipeNavigation') === true; return; }
+      if (action === 'pullEnabled') { e.returnValue = settings.get('pullRefresh') === true; return; }
       if (action === 'reload') { e.sender.reload(); return; }
       const history = e.sender.navigationHistory;
       if (action === 'back' && history.canGoBack()) history.goBack();
@@ -1069,9 +1100,11 @@ class TabManager {
     on('ui:tabMenu', (id, x, y) => {
       const i = this.tabs.findIndex((t) => t.id === id);
       if (i < 0) return;
-      const others = this.tabs.filter((t) => t.id !== id).map((t) => t.id);
-      const right = this.tabs.slice(i + 1).map((t) => t.id);
+      // Tab yang disematkan tidak ikut ditutup massal.
+      const others = this.tabs.filter((t) => t.id !== id && !t.pinned).map((t) => t.id);
+      const right = this.tabs.slice(i + 1).filter((t) => !t.pinned).map((t) => t.id);
       popupAt(Menu.buildFromTemplate([
+        ...(!this.tabs[i].private && !this.tabs[i].internal ? [{ label: t(this.tabs[i].pinned ? 'Lepas Sematan' : 'Sematkan Tab'), click: () => this.togglePin(id) }, { type: 'separator' }] : []),
         { label: t('Tutup Tab'), click: () => this.close(id) },
         { label: t('Tutup Tab Lain'), enabled: others.length > 0, click: () => this.closeMany(others, id) },
         { label: t('Tutup Tab di Kanan'), enabled: right.length > 0, click: () => this.closeMany(right, id) },

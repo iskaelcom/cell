@@ -58,6 +58,8 @@ function update(siteKey, patch) {
   events.emit('changed', siteKey);
 }
 function reset(siteKey) { delete load()[siteKey]; save(); events.emit('changed', siteKey); }
+// Hapus semua data Poles (semua situs).
+function resetAll() { data = {}; save(); events.emit('changed', '*'); }
 const sites = () => Object.keys(load()).sort();
 
 // CSS untuk satu situs (string kosong = tidak ada).
@@ -183,4 +185,4 @@ async function apply(wc, url) {
   try { applied.set(wc, await wc.insertCSS(css, { cssOrigin: 'user' })); } catch { /* halaman berganti */ }
 }
 
-module.exports = { events, enabled, siteOf, get, update, reset, sites, cssFor, apply, FONTS, TONES };
+module.exports = { events, enabled, siteOf, get, update, reset, resetAll, sites, cssFor, apply, FONTS, TONES };

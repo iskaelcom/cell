@@ -80,7 +80,7 @@ function renderPrayer() {
     const pick = document.createElement('a');
     pick.href = '#';
     pick.textContent = window.i18n.t('Perkiraan dari zona waktu — pilih kotamu');
-    pick.onclick = (e) => { e.preventDefault(); api.open('cell://settings#general', false); };
+    pick.onclick = (e) => { e.preventDefault(); api.open('cell://settings#newtab', false); };
     city.append(document.createElement('br'), pick);
   }
   const row = document.createElement('div');

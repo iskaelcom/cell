@@ -100,7 +100,7 @@
     ];
     const more = el('a', 'nt-more', t('Pengaturan lainnya…'));
     more.href = '#';
-    more.onclick = (e) => { e.preventDefault(); close(); api.open('cell://settings#general', false); };
+    more.onclick = (e) => { e.preventDefault(); close(); api.open('cell://settings#newtab', false); };
     panel.replaceChildren(title, ...rows, more);
   }
 

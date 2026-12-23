@@ -605,6 +605,11 @@ function renderWorkspaces() {
     return row;
   }));
 }
+$('polesClear').onclick = () => {
+  const n = data.poles.sites.length;
+  if (confirm(t('Hapus data Poles untuk {n} situs? Semua situs kembali ke tampilan aslinya.', { n }))) call(api.clearPoles(), t('Semua data Poles dihapus'));
+};
+$('hideCookieBanners').onclick = () => call(api.setGeneral('hideCookieBanners', !isOn($('hideCookieBanners'))), t('Menyusun ulang filter…'));
 $('polesOn').onclick = () => call(api.setGeneral('poles', !isOn($('polesOn'))));
 $('tabSleep').onchange = () => call(api.setGeneral('tabSleep', Number($('tabSleep').value)), t('Tidurkan tab diperbarui'));
 $('splitView').onclick = () => call(api.setGeneral('splitView', !isOn($('splitView'))));
@@ -741,8 +746,19 @@ function render() {
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
   $('tabSleep').value = String(data.tabSleep || 0);
+  setSwitch($('hideCookieBanners'), data.hideCookieBanners);
+  $('jsOffSites').replaceChildren(...data.jsOffSites.map((s) => {
+    const row = document.createElement('div'); row.className = 'row site';
+    const name = document.createElement('div'); name.className = 'label'; name.textContent = s;
+    const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Nyalakan JavaScript di {site}', { site: s }); rm.append(xIcon());
+    rm.onclick = () => call(api.jsOn(s), t('JavaScript dinyalakan di {site}', { site: s }));
+    row.append(name, rm);
+    return row;
+  }));
   setSwitch($('polesOn'), data.poles.enabled);
   $('polesSites').hidden = !data.poles.enabled;
+  // Hapus semua: tetap bisa walaupun Poles sedang mati (datanya masih tersimpan).
+  $('polesClearRow').hidden = !data.poles.sites.length;
   $('polesSites').replaceChildren(...data.poles.sites.map((s) => {
     const row = document.createElement('div'); row.className = 'row site';
     const name = document.createElement('div'); name.className = 'label'; name.textContent = s;

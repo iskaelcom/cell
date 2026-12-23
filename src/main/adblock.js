@@ -56,13 +56,17 @@ const globalLevel = () => (LEVELS[settings.get('adblockLevel')] ? settings.get('
 
 // Daftar filter dan lapisan untuk satu tingkat.
 function configFor(level) {
-  if (level !== 'custom') return { level, ...LEVELS[level] };
-  return {
+  const base = level !== 'custom' ? { level, ...LEVELS[level] } : {
     level,
     lists: settings.get('filterLists') || MEDIUM_LISTS,
     css: settings.get('customCss') !== false,
     scripts: settings.get('customScripts') === true,
   };
+  // Tutup banner cookie otomatis (sakelar sendiri): daftar EasyList Cookie ikut di semua tingkat.
+  if (settings.get('hideCookieBanners') === true && base.lists && !base.lists.includes('cookie-notices')) {
+    return { ...base, lists: [...base.lists, 'cookie-notices'] };
+  }
+  return base;
 }
 
 const mode = () => configFor(globalLevel());
@@ -261,9 +265,21 @@ function attach(ses) {
     return engine.onBeforeRequest(details, callback);
   });
   ses.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
-    const engine = engineFor(topUrlOf(details), ses);
-    if (!engine) return callback({});
-    return engine.onHeadersReceived(details, callback);
+    const top = topUrlOf(details);
+    // JavaScript mati di situs ini: tambahkan CSP ke dokumen (halaman & frame di dalamnya).
+    const noJs = (details.resourceType === 'mainFrame' || details.resourceType === 'subFrame') && jsOff(siteOf(top), ses);
+    const done = (res = {}) => {
+      if (noJs) {
+        const headers = { ...(res.responseHeaders || details.responseHeaders || {}) };
+        const key = Object.keys(headers).find((k) => k.toLowerCase() === 'content-security-policy') || 'Content-Security-Policy';
+        headers[key] = [...(headers[key] || []), "script-src 'none'"];
+        res = { ...res, responseHeaders: headers };
+      }
+      callback(res);
+    };
+    const engine = engineFor(top, ses);
+    if (!engine) return done({});
+    return engine.onHeadersReceived(details, done);
   });
 
   // Kosmetik (CSS + scriptlet) lewat preload Ghostery, dengan lapisan sesuai tingkat situs.
@@ -352,6 +368,30 @@ function siteRules() {
   return Object.entries(siteLevels()).map(([s, level]) => ({ site: s, level })).sort((a, b) => a.site.localeCompare(b.site));
 }
 
+// ---- JavaScript mati per situs ----
+// Situs di daftar ini mendapat CSP "script-src 'none'" pada dokumennya, jadi semua skrip (termasuk
+// skrip di dalam halaman) tidak dijalankan. Sandbox privat: hanya sementara (di memori).
+const jsOffPrivate = new WeakMap(); // session privat → Set situs
+function jsOff(siteKey, ses) {
+  if (!siteKey) return false;
+  if (ses && jsOffPrivate.has(ses)) return jsOffPrivate.get(ses).has(siteKey) || (settings.get('jsOffSites') || []).includes(siteKey);
+  return (settings.get('jsOffSites') || []).includes(siteKey);
+}
+function setJsOff(pageUrl, off, ses) {
+  const s = siteOf(pageUrl);
+  if (!s) return;
+  if (ses && privateOverrides.has(ses)) {
+    if (!jsOffPrivate.has(ses)) jsOffPrivate.set(ses, new Set());
+    const set = jsOffPrivate.get(ses);
+    if (off) set.add(s); else set.delete(s);
+    return;
+  }
+  const list = new Set(settings.get('jsOffSites') || []);
+  if (off) list.add(s); else list.delete(s);
+  settings.set('jsOffSites', [...list].sort());
+}
+const jsOffSites = () => settings.get('jsOffSites') || [];
+
 function shieldState(pageUrl, webContentsId, ses) {
   const s = siteOf(pageUrl);
   const own = s ? ownLevel(s, ses) : null;
@@ -367,6 +407,7 @@ function shieldState(pageUrl, webContentsId, ses) {
     globalName: t(LEVELS[globalLevel()].name),
     blocked: statsFor(webContentsId).blocked,
     temporary: !!(ses && privateOverrides.has(ses)), // sandbox privat: pengaturan situs hanya sementara
+    jsOff: jsOff(s, ses),
   };
 }
 
@@ -434,6 +475,6 @@ module.exports = {
   init, attachSession, build, events, statusOf: () => status,
   catalog, levels, setLevel, setCustomFilters, addElementFilter,
   customFilters: () => settings.get('customFilters') || '',
-  siteRules, setSiteLevel, toggleSite, isTrusted, levelFor, markPrivate, forgetPrivate,
+  siteRules, setSiteLevel, toggleSite, isTrusted, levelFor, markPrivate, forgetPrivate, setJsOff, jsOffSites,
   shieldState, statsFor, resetStats,
 };

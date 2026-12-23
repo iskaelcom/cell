@@ -181,7 +181,7 @@ function updateNode(tab, compact) {
     nodes.set(tab.id, el);
   }
   const active = tab.id === state.activeId;
-  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '') + (tab.asleep && !active ? ' asleep' : '');
+  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '') + (tab.asleep && !active ? ' asleep' : '') + (tab.pinned ? ' pinned' : '');
   if (tab.private && !el._mask) {
     el._mask = document.createElement('span');
     el._mask.className = 'mask';
@@ -460,6 +460,15 @@ divider.addEventListener('pointerdown', (e) => {
   divider.addEventListener('pointerup', up);
 });
 api.onFocusAddress(() => url.focus());
+// Pesan singkat di kolom alamat (misalnya "Tautan bersih tersalin"), lalu kembali menampilkan domain.
+let flashTimer;
+api.onFlash((text) => {
+  if (isEditing()) return;
+  clearTimeout(flashTimer);
+  address.classList.add('flash');
+  hostEl.textContent = '✓ ' + text;
+  flashTimer = setTimeout(() => { address.classList.remove('flash'); renderDisplay(activeTab()); }, 1600);
+});
 // ⌘D: buka menu markah dari posisi bintang.
 api.onClickStar(() => { const star = document.querySelector('.tab.active .star'); if (star && !star.hidden) star.click(); });
 // Huruf dari halaman tab baru: fokus ke kolom alamat (pulihkan ketikan sebelumnya) lalu sisipkan di posisi kursor.
