@@ -392,3 +392,6 @@ svg {
 .tab.pinned:not(.active) .title, .tab.pinned:not(.active) .x { display: none; }
 .tab.pinned:not(.active)::after { content: ''; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 2px; margin-left: -2px; border-radius: 1px; background: var(--muted); opacity: .6; }
 .tab.pinned { position: relative; }
+
+/* Tombol yang disembunyikan lewat Pengaturan → Tampilan → Tombol toolbar */
+#bar .user-hidden { display: none !important; }

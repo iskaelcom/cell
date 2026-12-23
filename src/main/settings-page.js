@@ -75,6 +75,8 @@ function snapshot() {
     },
     workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
     splitView: settings.get('splitView') === true,
+    focusMode: settings.get('focusMode') === true,
+    toolbarLayout: settings.toolbarLayout(),
     tabSleep: Number(settings.get('tabSleep')) || 0,
     poles: { enabled: poles.enabled(), sites: poles.sites() },
     hideCookieBanners: settings.get('hideCookieBanners') === true,
@@ -138,6 +140,11 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
     if (key === 'tabSleep' && [0, 5, 15, 30, 60, 120].includes(Number(value))) settings.set('tabSleep', Number(value));
     if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
+    if (key === 'focusMode') settings.set('focusMode', !!value);
+    if (key === 'toolbarLayout' && value && typeof value === 'object') {
+      settings.set('toolbarLayout', { left: value.left, right: value.right, hidden: value.hidden });
+      settings.set('toolbarLayout', settings.toolbarLayout()); // simpan versi yang sudah dibersihkan
+    }
     if (key === 'pullRefresh') settings.set('pullRefresh', !!value);
     if (key === 'swipeNavigation') settings.set('swipeNavigation', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);

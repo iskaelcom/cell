@@ -90,6 +90,7 @@ function buildAppMenu(tabs) {
             { label: t('Selalu Tampilkan / Kembalikan'), accelerator: 'Shift+CmdOrCtrl+B', click: () => tabs.toggleBookmarksBar() },
           ],
         },
+        { label: t('Mode Fokus'), type: 'checkbox', checked: tabs.focusMode(), accelerator: 'Shift+CmdOrCtrl+F', click: () => tabs.toggleFocusMode() },
         { label: t('Riwayat'), accelerator: 'CmdOrCtrl+Y', click: () => tabs.openHistory() },
         { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
         { type: 'separator' },

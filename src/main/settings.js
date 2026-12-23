@@ -82,6 +82,26 @@ function set(key, value) {
   write('settings.json', cache);
 }
 
+// Tombol toolbar yang bisa diatur (urutan & tampil/sembunyi). Menu ☰ selalu ada di ujung kanan.
+const TOOLBAR_ITEMS = {
+  left: ['back', 'forward', 'reload'],
+  right: ['downloads', 'polesBtn', 'shield', 'new'],
+};
+
+// Susunan toolbar tersimpan, dibersihkan: id tak dikenal dibuang, tombol yang belum tercatat ditambahkan.
+function toolbarLayout() {
+  const saved = get('toolbarLayout') || {};
+  const known = [...TOOLBAR_ITEMS.left, ...TOOLBAR_ITEMS.right];
+  const seen = new Set();
+  const clean = (list) => (Array.isArray(list) ? list : []).filter((id) => known.includes(id) && !seen.has(id) && seen.add(id));
+  const left = clean(saved.left || TOOLBAR_ITEMS.left);
+  const right = clean(saved.right || TOOLBAR_ITEMS.right);
+  for (const id of TOOLBAR_ITEMS.left) if (!seen.has(id)) left.push(id);
+  for (const id of TOOLBAR_ITEMS.right) if (!seen.has(id)) right.push(id);
+  const hidden = (Array.isArray(saved.hidden) ? saved.hidden : []).filter((id) => known.includes(id));
+  return { left, right, hidden };
+}
+
 const SEARCH_ENGINES = {
   duckduckgo: { label: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
   brave: { label: 'Brave Search', url: 'https://search.brave.com/search?q=' },
@@ -135,5 +155,7 @@ const TOOLBAR_COLORS = {
 };
 
 module.exports = {
+  TOOLBAR_ITEMS,
+  toolbarLayout,
   TOOLBAR_COLORS,
   DOH_PROVIDERS, get, set, read, write, searchUrl, toUrl, SEARCH_ENGINES };

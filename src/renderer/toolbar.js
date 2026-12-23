@@ -80,6 +80,22 @@ function render() {
   renderTabs();
   renderSplit(state.split);
   renderSplitTools();
+  renderLayout(state.toolbarLayout);
+}
+
+// Susunan tombol toolbar dari Pengaturan → Tampilan: urutan per sisi & tombol yang disembunyikan.
+let layoutKey = '';
+function renderLayout(layout) {
+  if (!layout) return;
+  const key = JSON.stringify(layout);
+  if (key === layoutKey) return;
+  layoutKey = key;
+  const left = document.querySelector('.group.left');
+  const right = document.querySelector('.group.right');
+  // Kiri: sebelum tombol workspace. Kanan: setelah tombol belah layar, sebelum menu ☰.
+  for (const id of layout.left) left.insertBefore($(id), $('workspace'));
+  for (const id of layout.right) right.insertBefore($(id), $('menu'));
+  for (const id of [...layout.left, ...layout.right]) $(id).classList.toggle('user-hidden', layout.hidden.includes(id));
 }
 
 // Tombol belah layar di toolbar kanan (hanya kalau fiturnya aktif di Pengaturan).

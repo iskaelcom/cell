@@ -91,6 +91,50 @@ async function call(promise, done) {
   }
 }
 
+// ---- Tombol toolbar: pratinjau kecil, seret untuk mengurutkan, klik untuk tampil/sembunyi ----
+const TB_ICONS = {
+  back: ['Kembali', '<path d="M10 3 5 8l5 5"/>'],
+  forward: ['Maju', '<path d="m6 3 5 5-5 5"/>'],
+  reload: ['Muat ulang', '<path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M12 2v3H9"/>'],
+  downloads: ['Download', '<path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M3 13.5h10"/>'],
+  polesBtn: ['Poles', '<path d="M8 2.2A5.8 5.8 0 0 0 8 13.8c.9 0 1.2-.7.9-1.4-.4-.9.2-1.9 1.2-1.9H12a1.9 1.9 0 0 0 1.8-2A6 6 0 0 0 8 2.2z"/><circle cx="5.4" cy="7.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="8" cy="5.1" r="1.15" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.6" r="1.15" fill="currentColor" stroke="none"/>'],
+  shield: ['Pemblokir iklan', '<path d="M8 1.8 2.8 3.6v4c0 3.1 2.2 5.4 5.2 6.6 3-1.2 5.2-3.5 5.2-6.6v-4z"/>'],
+  new: ['Tab Baru', '<path d="M8 3v10M3 8h10"/>'],
+};
+let tbDrag = null;
+const saveToolbar = (layout) => call(api.setGeneral('toolbarLayout', layout));
+function currentToolbar() {
+  const ids = (side) => [...document.querySelectorAll(`.tb-zone[data-side="${side}"] .tb-item`)].map((e) => e.dataset.id);
+  return { left: ids('left'), right: ids('right'), hidden: [...document.querySelectorAll('.tb-item.off')].map((e) => e.dataset.id) };
+}
+function renderToolbarLayout() {
+  const L = data.toolbarLayout;
+  for (const side of ['left', 'right']) {
+    const zone = document.querySelector(`.tb-zone[data-side="${side}"]`);
+    zone.replaceChildren(...L[side].map((id) => {
+      const el = document.createElement('button');
+      el.className = 'tb-item' + (L.hidden.includes(id) ? ' off' : '');
+      el.dataset.id = id; el.draggable = true;
+      const [name, path] = TB_ICONS[id];
+      el.title = t(name) + (L.hidden.includes(id) ? ' — ' + t('disembunyikan') : '');
+      el.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
+      el.onclick = () => { el.classList.toggle('off'); saveToolbar(currentToolbar()); };
+      el.ondragstart = (e) => { tbDrag = el; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; };
+      el.ondragend = () => { el.classList.remove('dragging'); if (tbDrag) { tbDrag = null; saveToolbar(currentToolbar()); } };
+      return el;
+    }));
+    zone.ondragover = (e) => {
+      if (!tbDrag) return;
+      e.preventDefault();
+      // Sisipkan di depan tombol pertama yang titik tengahnya di kanan kursor.
+      const after = [...zone.querySelectorAll('.tb-item:not(.dragging)')].find((c) => { const r = c.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+      if (after) zone.insertBefore(tbDrag, after); else zone.append(tbDrag);
+    };
+  }
+}
+$('toolbarReset').onclick = () => call(api.setGeneral('toolbarLayout', {}), t('Toolbar dikembalikan'));
+$('focusMode').onclick = () => call(api.setGeneral('focusMode', !isOn($('focusMode'))));
+
 // ---- Umum ----
 function renderGeneral() {
   const g = data.general;
@@ -745,6 +789,8 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
+  setSwitch($('focusMode'), data.focusMode);
+  renderToolbarLayout();
   $('tabSleep').value = String(data.tabSleep || 0);
   setSwitch($('hideCookieBanners'), data.hideCookieBanners);
   $('jsOffSites').replaceChildren(...data.jsOffSites.map((s) => {

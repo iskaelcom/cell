@@ -309,7 +309,7 @@ select.allow { color: var(--green); }
 #workspaceList[hidden], #workspaceForm[hidden] { display: none; }
 
 /* Cari pengaturan */
-#search { width: 100%; margin: 0 0 14px; padding: 6px 10px; border: 0.5px solid var(--line); border-radius: 8px; background: var(--card, rgba(127,127,127,.08)); color: inherit; font: inherit; outline: none; }
+#search { width: 100%; padding: 6px 10px; border: 0.5px solid var(--line); border-radius: 8px; background: var(--card, rgba(127,127,127,.08)); color: inherit; font: inherit; outline: none; }
 #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 body.searching section { display: block; }
 body.searching section + section { margin-top: 28px; }
@@ -344,3 +344,21 @@ mark.hit { background: color-mix(in srgb, var(--accent) 30%, transparent); color
 #polesClearRow[hidden] { display: none; }
 
 .group-hint { margin: 6px 12px 0; font-size: 11px; color: var(--muted); }
+
+/* Petunjuk ⌘F di kotak cari; hilang saat sedang mengetik */
+.search-box { position: relative; margin: 0 0 14px; }
+.search-box .search-key { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 11px -apple-system, sans-serif; color: var(--muted); border: 0.5px solid var(--line, rgba(127,127,127,.3)); border-radius: 5px; padding: 1px 5px; pointer-events: none; }
+.search-box:focus-within .search-key { display: none; }
+
+/* Pratinjau tombol toolbar (Pengaturan → Tampilan) */
+.tb-preview { display: flex; align-items: center; gap: 6px; margin: 0 14px 14px; padding: 6px 8px; border-radius: 10px; background: var(--hover, rgba(127,127,127,.08)); border: 0.5px solid var(--line); }
+.tb-zone { display: flex; gap: 2px; min-width: 40px; min-height: 30px; padding: 0 2px; border-radius: 7px; border: 1px dashed transparent; align-items: center; }
+.tb-preview:has(.dragging) .tb-zone { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.tb-tabs { flex: 1; height: 26px; border-radius: 7px; background: var(--card, rgba(127,127,127,.12)); color: var(--muted); font-size: 11px; display: flex; align-items: center; padding: 0 10px; }
+.tb-item, .tb-fixed { width: 30px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: inherit; display: grid; place-items: center; cursor: grab; }
+.tb-item:hover { background: var(--line); }
+.tb-item svg, .tb-fixed svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tb-item.off { opacity: 0.3; }
+.tb-item.off svg { stroke-dasharray: 2 2; }
+.tb-item.dragging { opacity: 0.4; }
+.tb-fixed { opacity: 0.45; cursor: default; }

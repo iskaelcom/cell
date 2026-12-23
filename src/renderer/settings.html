@@ -9,7 +9,7 @@
 <body>
   <aside>
     <div class="brand">Pengaturan</div>
-    <input id="search" type="search" placeholder="Cari pengaturan" spellcheck="false" autocomplete="off">
+    <div class="search-box"><input id="search" type="search" placeholder="Cari pengaturan" spellcheck="false" autocomplete="off"><kbd class="search-key">⌘F</kbd></div>
     <nav>
       <a href="#general" data-section="general"><span class="ico blue"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span>Umum</a>
       <a href="#appearance" data-section="appearance"><span class="ico purple"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></svg></span>Tampilan</a>
@@ -97,6 +97,25 @@
           <div class="row">
             <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Situs yang punya warna memakai warnanya sendiri. Kalau dimatikan, toolbar selalu memakai warna pilihanmu.</div></div>
             <button class="switch" id="tintToolbar" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Toolbar</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Mode Fokus</div><div class="hint">Toolbar disembunyikan supaya halaman penuh. Arahkan kursor ke tepi atas jendela untuk memunculkannya (⇧⌘F).</div></div>
+            <button class="switch" id="focusMode" role="switch"><span></span></button>
+          </div>
+          <div class="row tb-row">
+            <div class="text"><div class="label">Tombol toolbar</div><div class="hint">Seret untuk mengubah urutan atau memindahkan ke sisi lain. Klik untuk menampilkan/menyembunyikan.</div></div>
+            <button class="btn" id="toolbarReset">Kembalikan</button>
+          </div>
+          <div class="tb-preview">
+            <div class="tb-zone" data-side="left"></div>
+            <div class="tb-tabs">Tab</div>
+            <div class="tb-zone" data-side="right"></div>
+            <span class="tb-fixed" title="Menu ☰ selalu ada"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg></span>
           </div>
         </div>
       </div>

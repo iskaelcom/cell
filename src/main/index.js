@@ -155,6 +155,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
     pickElement: () => tabs.pickElement(),
   });
   // Bilah markah berubah di satu jendela: perbarui semua jendela & tanda centang menu.
+  tabs.onFocusModeChanged = () => { for (const other of allTabs()) other.applyFocusMode(); rebuildMenu(); };
   tabs.onBarChanged = () => { for (const other of allTabs()) if (other !== tabs) other.emit(); rebuildMenu(); };
 
   win.loadFile(path.join(__dirname, '../renderer/index.html'));
@@ -214,7 +215,7 @@ app.whenReady().then(async () => {
   const openFrom = (wc, url, background) => (ownerOf(wc) || currentTabs())?.create(url, { activate: !background });
   // Pengaturan berubah (dari halaman Pengaturan atau dari tab baru): perbarui semua yang terkait.
   const settingsChanged = () => {
-    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); }
+    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.emit(); }
     rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
     // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
     for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');

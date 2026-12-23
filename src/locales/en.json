@@ -689,5 +689,14 @@
   "Tingkat &amp; Daftar Filter": "Level & Filter Lists",
   "Privasi & Keamanan": "Privacy & Security",
   "Privasi &amp; Keamanan": "Privacy & Security",
-  "Juga bisa diatur langsung dari ikon ⚙︎ di kanan bawah halaman tab baru.": "You can also change these from the ⚙︎ icon at the bottom right of the new tab page."
+  "Juga bisa diatur langsung dari ikon ⚙︎ di kanan bawah halaman tab baru.": "You can also change these from the ⚙︎ icon at the bottom right of the new tab page.",
+  "Toolbar": "Toolbar",
+  "Mode Fokus": "Focus Mode",
+  "Toolbar disembunyikan supaya halaman penuh. Arahkan kursor ke tepi atas jendela untuk memunculkannya (⇧⌘F).": "Hides the toolbar so the page fills the window. Move the pointer to the top edge to bring it back (⇧⌘F).",
+  "Tombol toolbar": "Toolbar buttons",
+  "Seret untuk mengubah urutan atau memindahkan ke sisi lain. Klik untuk menampilkan/menyembunyikan.": "Drag to reorder or move to the other side. Click to show or hide.",
+  "Toolbar dikembalikan": "Toolbar reset",
+  "disembunyikan": "hidden",
+  "Menu ☰ selalu ada": "The ☰ menu is always shown",
+  "Tab": "Tab"
 }

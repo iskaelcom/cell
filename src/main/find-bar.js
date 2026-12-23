@@ -35,6 +35,13 @@ class FindBar {
   }
 
   open() {
+    // Di halaman Pengaturan, ⌘F memakai kotak "Cari pengaturan" miliknya sendiri.
+    const tab = this.tabs.active;
+    if (tab?.internal === 'settings') {
+      tab.view.webContents.focus();
+      tab.view.webContents.executeJavaScript(`(() => { const s = document.getElementById('search'); s.focus(); s.select(); })()`).catch(() => {});
+      return;
+    }
     if (!this.page()) return;
     if (!this.visible) {
       this.visible = true;

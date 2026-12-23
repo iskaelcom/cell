@@ -1,5 +1,5 @@
 // Manajemen tab: satu WebContentsView per tab, ditempatkan di bawah toolbar.
-const { WebContentsView, ipcMain, Menu, nativeTheme } = require('electron');
+const { WebContentsView, ipcMain, Menu, nativeTheme, screen } = require('electron');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 const settings = require('./settings');
@@ -88,6 +88,11 @@ class TabManager {
     // Tidurkan tab otomatis (kalau diaktifkan): cek tiap 30 detik.
     const sleepTimer = setInterval(() => { if (!this.win.isDestroyed()) this.sleepIdleTabs(); }, 30_000);
     win.on('closed', () => clearInterval(sleepTimer));
+    // Mode Fokus: toolbar disembunyikan, muncul saat kursor menyentuh tepi atas jendela.
+    this.focusRevealed = false;
+    this.focusAway = 0;
+    win.on('closed', () => clearInterval(this.focusTimer));
+    setImmediate(() => this.applyFocusMode());
   }
 
   // ---- Latar toolbar buram: potongan bagian atas halaman, diburamkan di toolbar ----
@@ -173,6 +178,7 @@ class TabManager {
   }
 
   bookmarksBarVisible() {
+    if (this.focusHidden()) return false;
     const mode = this.bookmarksBarMode();
     // Di tab berisi halaman, bilah hanya muncul saat kursor di toolbar/bilah (tidak menutupi header situs).
     if (mode === 'always') return this.bookmarksBarFloating() ? !!this.barRevealed : true;
@@ -193,7 +199,61 @@ class TabManager {
     this.win.setTitle(this.privateWindow ? `${base} — ${t('Privat')}` : base);
   }
 
+  // ---- Mode Fokus ----
+  focusMode() {
+    return settings.get('focusMode') === true;
+  }
+
+  // Toolbar sedang disembunyikan oleh Mode Fokus (tidak saat mengetik alamat).
+  focusHidden() {
+    return this.focusMode() && !this.focusRevealed && !this.editingAddress;
+  }
+
+  toggleFocusMode() {
+    settings.set('focusMode', !this.focusMode());
+    this.onFocusModeChanged?.(); // semua jendela ikut (dipasang dari index.js)
+  }
+
+  // Dipanggil saat pengaturan berubah: nyalakan/matikan pemantau kursor & atur ulang tata letak.
+  applyFocusMode() {
+    if (this.win.isDestroyed() || this.focusOn === this.focusMode()) return;
+    this.focusOn = this.focusMode();
+    clearInterval(this.focusTimer);
+    this.focusRevealed = false;
+    if (this.focusMode()) this.focusTimer = setInterval(() => this.focusTick(), 100);
+    this.syncFocusChrome();
+  }
+
+  syncFocusChrome() {
+    if (this.win.isDestroyed()) return;
+    // Tombol jendela macOS (merah-kuning-hijau) ikut sembunyi supaya tidak menempel di atas halaman.
+    if (process.platform === 'darwin') this.win.setWindowButtonVisibility(!this.focusHidden());
+    this.emit();
+  }
+
+  // Cek posisi kursor 10x per detik (hanya saat Mode Fokus aktif). Halaman menutupi seluruh jendela,
+  // jadi tepi atas tidak bisa dideteksi lewat event mouse di toolbar.
+  focusTick() {
+    if (this.win.isDestroyed() || !this.focusMode()) return;
+    const pt = screen.getCursorScreenPoint();
+    const b = this.win.getContentBounds();
+    const inX = pt.x >= b.x && pt.x < b.x + b.width;
+    const dy = pt.y - b.y;
+    if (!this.focusRevealed) {
+      if (this.win.isFocused() && inX && dy >= -2 && dy <= 4) { this.focusRevealed = true; this.focusAway = 0; this.syncFocusChrome(); }
+      return;
+    }
+    const full = TOOLBAR_HEIGHT + (this.bookmarksBarMode() === 'always' ? BOOKMARKS_BAR_HEIGHT : 0);
+    // Popup (perisai, unduhan, Poles, saran alamat, …) sedang terbuka: toolbar tetap tampil.
+    const pages = new Set(this.panes.map((p) => p.view));
+    const popup = this.win.contentView.children.some((v) => !pages.has(v) && v !== this.bar?.view && v.getVisible?.() !== false);
+    const near = inX && dy >= -40 && dy < full + 12;
+    if (near || popup || this.editingAddress) { this.focusAway = 0; return; }
+    if (++this.focusAway >= 5) { this.focusRevealed = false; this.syncFocusChrome(); }
+  }
+
   toolbarHeight() {
+    if (this.focusHidden()) return 0;
     const pushes = this.bookmarksBarVisible() && !this.bookmarksBarFloating();
     return TOOLBAR_HEIGHT + (pushes ? BOOKMARKS_BAR_HEIGHT : 0);
   }
@@ -919,6 +979,8 @@ class TabManager {
       zoom: this.active && !this.active.internal ? Math.round(this.active.view.webContents.getZoomFactor() * 100) : null,
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
+      toolbarLayout: settings.toolbarLayout(),
+      focusHidden: this.focusHidden(),
       poles: (() => {
         const a = this.active;
         const key = a && !a.internal ? poles.siteOf(a.url) : null;
@@ -1095,7 +1157,7 @@ class TabManager {
       if (this.active && this.active.view.webContents === e.sender) this.backdropSoon();
     });
     on('ui:toolbarHover', (inside) => this.setBarHover('toolbar', inside));
-    on('ui:editing', (editing) => { this.editingAddress = !!editing; });
+    on('ui:editing', (editing) => { this.editingAddress = !!editing; if (this.focusMode()) { if (!editing) this.focusAway = 0; this.syncFocusChrome(); } });
     on('ui:menu', (x, y) => popupAt(hamburgerMenu(this), x, y));
     on('ui:tabMenu', (id, x, y) => {
       const i = this.tabs.findIndex((t) => t.id === id);

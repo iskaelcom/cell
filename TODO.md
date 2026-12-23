@@ -53,7 +53,8 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [ ] **37. Intip tautan** — ⇧+klik tautan membuka halaman di jendela mengambang (mirip "Peek" di Arc), Esc tutup, tombol "Buka di tab".
 - [x] **38. Sematkan tab (pin)** — tab penting jadi ikon kecil di kiri, tidak ikut "Tutup Tab Lain", dibuka lagi saat Cell dimulai.
 - [ ] **39. Kontrol kecepatan video** — 1× / 1,5× / 2× di dekat tombol PiP, plus shortcut.
-- [ ] **40. Mode fokus** — sembunyikan toolbar & bilah markah, muncul lagi saat kursor ke atas.
+- [x] **40. Mode fokus** — sembunyikan toolbar & bilah markah, muncul lagi saat kursor ke atas (⇧⌘F, Pengaturan → Tampilan → Toolbar).
+- [x] **44. Atur tombol toolbar** — pilih tombol yang tampil dan ubah urutannya (seret, bisa pindah sisi kiri/kanan) di Pengaturan → Tampilan. Menu ☰ selalu ada.
 - [ ] **41. Peringatan tab ganda** — alamat yang sudah terbuka di tab lain: tawarkan "Pindah ke tab itu?".
 
 ## Performa

@@ -36,6 +36,7 @@ const COMMANDS = [
   { id: 'bookmarks', label: 'Kelola Markah', keys: '⌥⌘B', run: (x) => x.openBookmarks() },
   { id: 'history', label: 'Riwayat', keys: '⌘Y', run: (x) => x.openHistory() },
   { id: 'downloads', label: 'Download', keys: '⇧⌘J', run: (x) => x.showDownloads() },
+  { id: 'focus', label: 'Mode Fokus', keys: '⇧⌘F', run: (x) => x.toggleFocusMode() },
   { id: 'settings', label: 'Pengaturan', keys: '⌘,', run: (x) => x.openSettings('general') },
   { id: 'import', label: 'Impor dari Browser Lain', run: (x) => x.openSettings('data') },
   { id: 'backup', label: 'Backup & Pulihkan', run: (x) => x.openSettings('data') },
