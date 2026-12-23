@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('nt', {
   config: first('config', 'nt:config'),
   set: (key, value) => ipcRenderer.invoke('nt:set', key, value),
   saveWidgets: (data) => ipcRenderer.invoke('nt:saveWidgets', data),
+  reading: (id, action) => ipcRenderer.invoke('nt:reading', id, action),
   onRefresh: (cb) => ipcRenderer.on('nt:refresh', () => cb()),
   open: (url, background) => ipcRenderer.invoke('nt:open', url, background),
   typeToAddress: (text) => ipcRenderer.send('nt:type', text),

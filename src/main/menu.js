@@ -4,6 +4,8 @@ const settings = require('./settings');
 const { askWhereToSave } = require('./downloads');
 const urlCleaner = require('./url-cleaner');
 const { t } = require('./i18n');
+const readingList = require('./reading-list');
+const poles = require('./poles');
 
 function buildAppMenu(tabs) {
   const wc = () => tabs.active?.view.webContents;
@@ -66,6 +68,7 @@ function buildAppMenu(tabs) {
         { label: t('Muat Ulang'), accelerator: 'CmdOrCtrl+R', click: () => wc()?.reload() },
         { label: t('Muat Ulang Tanpa Cache'), accelerator: 'CmdOrCtrl+Shift+R', click: () => wc()?.reloadIgnoringCache() },
         { label: t('Fokus ke Address Bar'), accelerator: 'CmdOrCtrl+L', click: () => tabs.focusAddress() },
+        { label: t('Command Palette…'), accelerator: 'CmdOrCtrl+K', click: () => tabs.palette?.toggle() },
         { type: 'separator' },
         { label: t('Perbesar'), accelerator: 'CmdOrCtrl+=', click: () => zoom(1) },
         { label: t('Perbesar'), accelerator: 'CmdOrCtrl+Plus', visible: false, click: () => zoom(1) },
@@ -73,6 +76,7 @@ function buildAppMenu(tabs) {
         { label: t('Ukuran Asli'), accelerator: 'CmdOrCtrl+0', click: () => zoom(0) },
         { type: 'separator' },
         { label: t('Simpan ke Markah'), accelerator: 'CmdOrCtrl+D', click: () => tabs.toggleBookmark() },
+        ...(readingList.enabled() ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', click: () => tabs.saveToReadingList() }] : []),
         { label: t('Markah'), accelerator: 'Alt+CmdOrCtrl+B', click: () => tabs.openBookmarks() },
         {
           label: t('Bilah Markah'),
@@ -88,6 +92,7 @@ function buildAppMenu(tabs) {
         { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
         { type: 'separator' },
         { label: t('Mode Baca'), accelerator: 'Alt+CmdOrCtrl+R', click: () => tabs.toggleReader() },
+        ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: 'Alt+CmdOrCtrl+L', click: () => tabs.openPoles() }] : []),
         { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', click: () => tabs.togglePictureInPicture() },
         { type: 'separator' },
         { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', click: () => tabs.screenshot(false) },
@@ -163,6 +168,7 @@ function pageContextMenu(tabs, tab, p) {
     items.push(
       { label: t('Buka Link di Tab Baru'), click: () => tabs.create(p.linkURL, { activate: false, private: tab.private, opener: tab }) },
       ...(tabs.splitOn() ? [{ label: t('Buka di Samping'), click: () => tabs.openBeside(tab, p.linkURL) }] : []),
+      ...(readingList.enabled() ? [{ label: t('Simpan Tautan ke Daftar Baca'), click: () => tabs.saveToReadingList(p.linkURL, p.linkText) }] : []),
       { label: t('Download File dari Link'), click: () => wc.downloadURL(p.linkURL) },
       { label: t('Salin Alamat Link'), click: () => clipboard.writeText(urlCleaner.forCopy(p.linkURL)) },
       { type: 'separator' },
@@ -201,6 +207,8 @@ function pageContextMenu(tabs, tab, p) {
     { label: t('Maju'), accelerator: 'CmdOrCtrl+]', registerAccelerator: false, enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
     { label: t('Muat Ulang'), accelerator: 'CmdOrCtrl+R', registerAccelerator: false, click: () => wc.reload() },
     { type: 'separator' },
+    ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
+    ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: 'Alt+CmdOrCtrl+L', registerAccelerator: false, click: () => tabs.openPoles() }] : []),
     { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', registerAccelerator: false, click: () => wc.print({}, () => {}) },
     { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, false) },
     { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, true) },

@@ -104,6 +104,7 @@ function renderGeneral() {
   setSwitch($('newtabSites'), g.newtabSites);
   $('clockMode').value = !g.clock.on ? 'off' : g.clock.format + (g.clock.seconds ? 's' : '');
   setSwitch($('newtabTodo'), g.newtabTodo);
+  setSwitch($('readingList'), g.readingList);
   $('prayerCityRow').hidden = !g.prayer.enabled;
   // Kota: ketik untuk mencari (datalist); kosong = perkiraan dari zona waktu.
   if (document.activeElement !== $('prayerCity')) $('prayerCity').value = g.prayer.city || '';
@@ -111,6 +112,7 @@ function renderGeneral() {
   setSwitch($('tintToolbar'), g.tintToolbar);
   setSwitch($('pipButton'), g.pipButton);
   setSwitch($('swipeNavigation'), g.swipeNavigation);
+  setSwitch($('pullRefresh'), g.pullRefresh);
   setSwitch($('themeUi'), g.themeUi);
   const gray = { id: null, name: t('Abu-abu (bawaan)'), color: null };
   $('swatches').replaceChildren(...[gray, ...g.toolbarColors].map((c) => {
@@ -138,11 +140,12 @@ $('searchEngine').onchange = async () => {
 // Ganti bahasa: halaman ini dimuat ulang otomatis oleh Cell dalam bahasa baru.
 $('language').onchange = () => api.setGeneral('language', $('language').value).catch(() => {});
 $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi'))));
+$('pullRefresh').onclick = () => call(api.setGeneral('pullRefresh', !isOn($('pullRefresh'))));
 $('swipeNavigation').onclick = () => call(api.setGeneral('swipeNavigation', !isOn($('swipeNavigation'))));
 $('pipButton').onclick = () => call(api.setGeneral('pipButton', !isOn($('pipButton'))));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
 // Widget halaman tab baru: menyalakannya sekalian mengubah tab baru dari "Kosong" ke "Jam & situs favorit".
-for (const key of ['newtabSites', 'prayerTimes', 'newtabNotes', 'newtabTodo']) {
+for (const key of ['newtabSites', 'prayerTimes', 'newtabNotes', 'newtabTodo', 'readingList']) {
   $(key).onclick = () => {
     const on = !isOn($(key));
     const needPage = on && $('newTabPage').value !== 'speed';
@@ -602,6 +605,8 @@ function renderWorkspaces() {
     return row;
   }));
 }
+$('polesOn').onclick = () => call(api.setGeneral('poles', !isOn($('polesOn'))));
+$('tabSleep').onchange = () => call(api.setGeneral('tabSleep', Number($('tabSleep').value)), t('Tidurkan tab diperbarui'));
 $('splitView').onclick = () => call(api.setGeneral('splitView', !isOn($('splitView'))));
 $('workspacesOn').onclick = () => call(api.setGeneral('workspaces', !isOn($('workspacesOn'))));
 $('workspaceForm').onsubmit = (e) => {
@@ -735,6 +740,17 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
+  $('tabSleep').value = String(data.tabSleep || 0);
+  setSwitch($('polesOn'), data.poles.enabled);
+  $('polesSites').hidden = !data.poles.enabled;
+  $('polesSites').replaceChildren(...data.poles.sites.map((s) => {
+    const row = document.createElement('div'); row.className = 'row site';
+    const name = document.createElement('div'); name.className = 'label'; name.textContent = s;
+    const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus {site}', { site: s }); rm.append(xIcon());
+    rm.onclick = () => call(api.removePoles(s), t('Tampilan asli {site} dikembalikan', { site: s }));
+    row.append(name, rm);
+    return row;
+  }));
   renderDoh();
   renderPermissions();
   renderClearOnExit();

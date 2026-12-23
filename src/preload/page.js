@@ -220,6 +220,105 @@ function setupSwipe() {
 }
 addEventListener('DOMContentLoaded', setupSwipe);
 
+// ---- Tarik ke bawah untuk muat ulang ----
+// Di paling atas halaman, geser dua jari ke bawah lebih jauh: ikon muat ulang turun & berputar,
+// biru saat cukup; lepas jari → halaman dimuat ulang. Elemen yang masih bisa digulir ke atas didahulukan.
+function setupPullRefresh() {
+  if (!ipcRenderer.sendSync('page:swipe', 'pullEnabled')) return;
+  const THRESHOLD = 150;
+  const IDLE = 180;
+  let pull = 0;
+  let timer = null;
+  let ui = null;
+  let movingAt = 0; // terakhir kali halaman masih bergulir (momentum usapan jangan dianggap tarikan)
+
+  // Masih ada yang bisa digulir ke atas (halaman atau elemen di bawah kursor)?
+  const canScrollUp = (target) => {
+    for (let el = target; el && el !== document.documentElement; el = el.parentElement) {
+      if (el.scrollHeight <= el.clientHeight + 1) continue;
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollTop > 0) return true;
+    }
+    return (document.scrollingElement || document.documentElement).scrollTop > 0;
+  };
+
+  const draw = (amount) => {
+    if (!ui) {
+      const host = document.createElement('div');
+      const root = host.attachShadow({ mode: 'closed' });
+      const style = document.createElement('style');
+      style.textContent = `div { position: fixed; left: 50%; top: 0; z-index: 2147483647; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
+        display: grid; place-items: center; background: rgba(30,30,32,.78); color: #fff; pointer-events: none;
+        -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0,0,0,.25); transition: background .12s; }
+        div.ready { background: #0a84ff; }
+        svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }`;
+      const d = document.createElement('div');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      for (const p of ['M13 8a5 5 0 1 1-1.5-3.6', 'M12 2v3H9']) { const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', p); svg.append(path); }
+      d.append(svg);
+      root.append(style, d);
+      document.documentElement.appendChild(host);
+      ui = { host, d, svg };
+    }
+    const p = Math.min(1, amount / THRESHOLD);
+    // Efek karet: halaman ikut turun, makin jauh makin berat (maks ±90px).
+    const offset = Math.round(90 * (1 - Math.exp(-amount / 160)));
+    const html = document.documentElement;
+    html.style.transition = 'none';
+    html.style.transform = `translateY(${offset}px)`;
+    // Ikon di tengah celah yang terbuka di atas halaman (ikon ikut html yang digeser, jadi posisinya negatif).
+    ui.d.style.transform = `translateY(${-offset / 2 - 20}px)`;
+    ui.d.style.opacity = String(Math.min(1, p * 1.4));
+    ui.svg.style.transform = `rotate(${p * 300}deg)`;
+    ui.d.classList.toggle('ready', p >= 1);
+  };
+  const clear = () => {
+    // Halaman memantul kembali ke posisinya.
+    const html = document.documentElement;
+    if (html.style.transform) {
+      html.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1.2)';
+      html.style.transform = '';
+      setTimeout(() => { if (!html.style.transform) html.style.transition = ''; }, 320);
+    }
+    ui?.host.remove(); ui = null;
+  };
+
+  addEventListener('wheel', (e) => {
+    // Geser ke bawah (deltaY negatif = konten ditarik turun), dominan vertikal, bukan zoom.
+    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) * 1.5) return;
+    // Jari digeser balik ke atas saat sedang menarik: tarikan berkurang pelan-pelan (halaman ikut naik).
+    // Kalau saat dilepas tarikannya di bawah batas, muat ulang batal.
+    if (e.deltaY > 0) {
+      if (!pull) return;
+      pull = Math.max(0, pull - e.deltaY);
+      clearTimeout(timer);
+      if (!pull) { clear(); return; }
+      draw(pull);
+      timer = setTimeout(() => {
+        if (pull >= THRESHOLD) ipcRenderer.send('page:swipe', 'reload');
+        pull = 0;
+        clear();
+      }, IDLE);
+      return;
+    }
+    if (pull === 0) {
+      if (canScrollUp(e.target)) { movingAt = e.timeStamp; return; }
+      // Baru sampai di atas karena usapan/momentum: tunggu gerakan berhenti dulu.
+      if (e.timeStamp - movingAt < 350) { movingAt = e.timeStamp; return; }
+    }
+    pull += -e.deltaY;
+    draw(pull);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (pull >= THRESHOLD) ipcRenderer.send('page:swipe', 'reload');
+      pull = 0;
+      clear();
+    }, IDLE);
+  }, { passive: true, capture: true });
+}
+addEventListener('DOMContentLoaded', setupPullRefresh);
+
 addEventListener('DOMContentLoaded', schedule);
 addEventListener('load', schedule);
 addEventListener('scroll', schedule, { passive: true, capture: true });

@@ -1,0 +1,61 @@
+// Tidurkan tab otomatis (opsional, Pengaturan → Umum): tab yang tidak dibuka selama N menit dilepas
+// dari memori (proses halamannya ditutup). Tab tetap di deretan; saat diklik, halaman & riwayat
+// mundur/majunya dipulihkan. Tidak pernah: tab aktif, tab bersuara, tab privat, halaman Cell.
+const { WebContentsView } = require('electron');
+const settings = require('./settings');
+
+const CHOICES = [0, 5, 15, 30, 60, 120]; // menit; 0 = mati
+const minutes = () => (CHOICES.includes(Number(settings.get('tabSleep'))) ? Number(settings.get('tabSleep')) : 0);
+
+const methods = {
+  // Dipanggil berkala dan saat pengaturan berubah.
+  sleepIdleTabs() {
+    const limit = minutes() * 60_000;
+    if (!limit) return;
+    const now = Date.now();
+    let changed = false;
+    for (const strip of this.tabs) {
+      if (strip.id === this.activeId) continue;
+      if (now - (strip.lastActive || strip.createdAt || now) < limit) continue;
+      for (const pane of [strip, strip.pane2].filter(Boolean)) if (this.canSleep(pane)) { this.sleepTab(pane); changed = true; }
+    }
+    if (changed) this.emit();
+  },
+
+  canSleep(tab) {
+    if (tab.private || tab.internal || tab.sleeping || tab.slept) return false;
+    if (!/^https?:/.test(tab.url || '')) return false;
+    const wc = tab.view.webContents;
+    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen) return false;
+    return true;
+  },
+
+  // Simpan riwayat mundur/maju, ganti view dengan yang kosong (tanpa proses halaman), tutup yang lama.
+  sleepTab(tab) {
+    const old = tab.view;
+    const wc = old.webContents;
+    let entries = [];
+    let index = 0;
+    try { entries = wc.navigationHistory.getAllEntries(); index = wc.navigationHistory.getActiveIndex(); } catch { /* tanpa riwayat */ }
+    tab.slept = { entries, index, zoom: wc.getZoomFactor() };
+    tab.loading = false;
+    // Hanya tab biasa (bukan privat/halaman Cell) yang ditidurkan, jadi preferensinya selalu WEB_PREFS.
+    const view = new WebContentsView({ webPreferences: this.webPrefs() });
+    view.setBackgroundColor(this.pageBackground());
+    tab.view = view;
+    this.wire(tab);
+    if (!wc.isDestroyed()) wc.close();
+  },
+
+  // Tab tidur dibuka lagi: pulihkan riwayat (halaman terakhir ikut dimuat).
+  wakeTab(tab) {
+    const s = tab.slept;
+    if (!s) return;
+    tab.slept = null;
+    const nav = tab.view.webContents.navigationHistory;
+    if (s.entries.length) nav.restore({ entries: s.entries, index: s.index }).catch(() => tab.view.webContents.loadURL(tab.url).catch(() => {}));
+    else tab.view.webContents.loadURL(tab.url).catch(() => {});
+  },
+};
+
+module.exports = { tabSleepMethods: methods, TAB_SLEEP_CHOICES: CHOICES };

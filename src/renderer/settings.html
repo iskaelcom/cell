@@ -92,12 +92,20 @@
             <button class="switch" id="newtabNotes" role="switch"><span></span></button>
           </div>
           <div class="row">
+            <div class="text"><div class="label">Daftar Baca di tab baru</div><div class="hint">Simpan halaman untuk dibaca nanti (⇧⌘D atau klik kanan), terpisah dari markah. Kartunya bisa digeser.</div></div>
+            <button class="switch" id="readingList" role="switch"><span></span></button>
+          </div>
+          <div class="row">
             <div class="text"><div class="label">Daftar tugas di tab baru</div><div class="hint">To-do list sederhana yang bisa digeser ke mana saja.</div></div>
             <button class="switch" id="newtabTodo" role="switch"><span></span></button>
           </div>
           <div class="row">
             <div class="text"><div class="label">Geser dua jari untuk mundur/maju</div><div class="hint">Geser ke kanan di trackpad untuk mundur, ke kiri untuk maju.</div></div>
             <button class="switch" id="swipeNavigation" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Tarik ke bawah untuk muat ulang</div><div class="hint">Di paling atas halaman, geser dua jari ke bawah lalu lepaskan.</div></div>
+            <button class="switch" id="pullRefresh" role="switch"><span></span></button>
           </div>
           <div class="row">
             <div class="text"><div class="label">Tombol Picture-in-Picture di video</div><div class="hint">Muncul di pojok video saat kursor di atasnya (juga ⌥⌘P).</div></div>
@@ -114,6 +122,32 @@
           <div class="row">
             <div class="text"><div class="label">Warna toolbar mengikuti situs</div><div class="hint">Situs yang punya warna memakai warnanya sendiri. Kalau dimatikan, toolbar selalu memakai warna pilihanmu.</div></div>
             <button class="switch" id="tintToolbar" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Poles</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Poles: ubah tampilan per situs</div><div class="hint">Nuansa (gelap, sepia, hangat, redup, abu-abu), warna tautan, font, sembunyikan elemen, atau CSS sendiri. Buka lewat klik kanan halaman → Poles Situs Ini… (⌥⌘L).</div></div>
+            <button class="switch" id="polesOn" role="switch"><span></span></button>
+          </div>
+          <div id="polesSites"></div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Hemat Memori</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Tidurkan tab yang tidak dibuka</div><div class="hint">Tab dilepas dari memori dan dimuat lagi saat diklik. Tab aktif, tab yang bersuara, dan tab privat tidak ditidurkan.</div></div>
+            <select id="tabSleep">
+              <option value="0">Mati</option>
+              <option value="5">Setelah 5 menit</option>
+              <option value="15">Setelah 15 menit</option>
+              <option value="30">Setelah 30 menit</option>
+              <option value="60">Setelah 1 jam</option>
+              <option value="120">Setelah 2 jam</option>
+            </select>
           </div>
         </div>
       </div>

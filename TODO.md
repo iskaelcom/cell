@@ -23,7 +23,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **25. Kunci jendela & tab privat** — password Cell (hash scrypt), kunci saat pindah jendela atau setelah 1–30 menit; lupa password hanya lewat Pengaturan.
 - [x] **Saran address bar di mode privat** — hanya dari riwayat privat sandbox yang sama.
 - [x] **DNS aman otomatis untuk DuckDuckGo** — memilih DuckDuckGo menyalakan DNS over HTTPS (bisa dimatikan manual).
-- [ ] **32. Mode gelap paksa per situs** — situs tanpa mode gelap ditampilkan gelap, dinyalakan per situs dari popup perisai.
+- [x] **32. Poles (opsional; Inggris: Polish)** — gaya tampilan per situs: nuansa (gelap, gelap hangat, sepia, hangat, redup, abu-abu), warna tautan & font, sembunyikan elemen, atau CSS sendiri; diatur per situs (mirip "Boosts" di Arc).
 - [ ] **33. Mode HTTPS saja** — tolak koneksi HTTP biasa, dengan peringatan dan tombol "Tetap buka".
 - [ ] **34. Perlindungan fingerprinting** — kaburkan canvas, audio, dan daftar font yang dipakai untuk melacak tanpa cookie.
 
@@ -32,6 +32,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **9. Mode baca** — tampilkan artikel tanpa iklan dan elemen lain, dengan pilihan ukuran huruf dan tema terang/sepia/gelap.
 - [x] **10. Picture-in-Picture** — video mengambang di pojok layar, lewat tombol atau menu klik kanan.
 - [x] **11. Gestur trackpad** — geser dua jari ke kiri/kanan untuk mundur/maju.
+  - [x] **Tarik ke bawah untuk muat ulang** — di paling atas halaman, geser dua jari ke bawah lalu lepas (bisa dimatikan; momentum usapan tidak memicu).
 - [x] **12. Zoom per situs yang diingat**
 - [x] **13. Grup tab / Workspace** — misalnya "Kerja" dan "Pribadi" dengan set tab terpisah.
 - [x] **18. Jadwal sholat di tab baru** — opsional, dihitung di perangkat (metode Kemenag), kota dipilih di Pengaturan.
@@ -41,11 +42,11 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **22. Cetak (⌘P)** — dialog cetak macOS, termasuk Simpan sebagai PDF.
 - [x] **23. Folder markah** — folder bertingkat, popup markah ala Chrome dari bintang (nama, folder, folder baru), seret-lepas di bilah markah & popup folder, ganti nama/hapus folder dari bilah.
 - [x] **24. Panel pengaturan tab baru** — ikon ⚙︎ di tab baru: jam (24/12 jam, detik), situs favorit, jadwal sholat & kota, sticky note, daftar tugas.
-- [ ] **27. Tidurkan tab otomatis** — tab yang lama tidak dibuka ditidurkan supaya hemat RAM, dimuat lagi saat diklik.
+- [x] **27. Tidurkan tab otomatis** — opsional (Mati / 5 menit–2 jam); tab dilepas dari memori, riwayat mundur/maju tetap; tab aktif, bersuara, & privat tidak ditidurkan.
 - [ ] **28. Ikon suara di tab + mute** — tanda 🔊 di tab yang berbunyi, klik untuk mute.
-- [ ] **29. Command palette (⌘K)** — satu kotak untuk mencari tab, markah, riwayat, dan perintah.
+- [x] **29. Command palette (⌘K)** — satu kotak untuk mencari tab terbuka, perintah (dengan shortcut), markah, riwayat, atau membuka/mencari alamat; riwayat biasa disembunyikan di mode privat.
 - [ ] **30. Kirim ke HP lewat QR** — QR alamat halaman dibuat di perangkat, dipindai kamera HP.
-- [ ] **31. Daftar baca (Baca Nanti)** — simpan halaman untuk dibaca nanti, terpisah dari markah, bisa langsung dalam mode baca.
+- [x] **31. Daftar Baca (Baca Nanti)** — opsional; ⇧⌘D / klik kanan halaman atau tautan / ⌘K; kartu di tab baru yang bisa digeser, tandai dibaca, hapus.
 
 ## Performa
 

@@ -1,0 +1,149 @@
+// Command palette (⌘K): satu kotak untuk mencari tab terbuka, perintah, markah, dan riwayat.
+// Muncul di tengah atas jendela; ↑/↓ pilih, Enter jalankan, Esc tutup.
+const { lazyView } = require('./lazy-view');
+const { windowScope } = require('./window-scope');
+const settings = require('./settings');
+const bookmarks = require('./bookmarks');
+const history = require('./history');
+const { t } = require('./i18n');
+
+const WIDTH = 600;
+
+// Perintah: label (dicari), shortcut (petunjuk), run(tabs). `when` = hanya tampil kalau tersedia.
+const COMMANDS = [
+  { id: 'newTab', label: 'Tab Baru', keys: '⌘T', run: (x) => x.create() },
+  { id: 'private', label: 'Jendela Privat Baru', keys: '⇧⌘N', run: (x) => x.newPrivateTab() },
+  { id: 'reopen', label: 'Buka Kembali Tab Tertutup', keys: '⇧⌘T', run: (x) => x.reopen() },
+  { id: 'close', label: 'Tutup Tab', keys: '⌘W', run: (x) => x.closeActive() },
+  { id: 'reload', label: 'Muat Ulang', keys: '⌘R', page: true, run: (x) => x.active?.view.webContents.reload() },
+  { id: 'find', label: 'Cari di Halaman', keys: '⌘F', page: true, run: (x) => x.find?.open() },
+  { id: 'bookmark', label: 'Simpan ke Markah', keys: '⌘D', page: true, run: (x) => x.toggleBookmark() },
+  { id: 'readLater', label: 'Simpan ke Daftar Baca', keys: '⇧⌘D', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },
+  { id: 'poles', label: 'Poles Situs Ini', keys: '⌥⌘L', page: true, when: () => require('./poles').enabled(), run: (x) => x.openPoles() },
+  { id: 'reader', label: 'Mode Baca', keys: '⌥⌘R', page: true, run: (x) => x.toggleReader() },
+  { id: 'pip', label: 'Picture-in-Picture', keys: '⌥⌘P', page: true, run: (x) => x.togglePictureInPicture() },
+  { id: 'shot', label: 'Screenshot Bagian Terlihat', keys: '⇧⌘S', page: true, run: (x) => x.screenshot(false) },
+  { id: 'shotFull', label: 'Screenshot Seluruh Halaman', keys: '⌥⇧⌘S', page: true, run: (x) => x.screenshot(true) },
+  { id: 'print', label: 'Cetak', keys: '⌘P', page: true, run: (x) => x.printPage() },
+  { id: 'split', label: 'Belah Layar dengan Tab Baru', when: (x) => x.splitOn() && !x.activeStrip?.pane2, run: (x) => x.splitNew() },
+  { id: 'unsplit', label: 'Pisahkan Belahan', when: (x) => !!x.activeStrip?.pane2, run: (x) => x.unsplit(x.activeStrip.id) },
+  { id: 'zoomIn', label: 'Perbesar', keys: '⌘+', page: true, run: (x) => x.zoomActive(1) },
+  { id: 'zoomOut', label: 'Perkecil', keys: '⌘−', page: true, run: (x) => x.zoomActive(-1) },
+  { id: 'zoomReset', label: 'Ukuran Asli', keys: '⌘0', page: true, run: (x) => x.zoomActive(0) },
+  { id: 'block', label: 'Blokir Elemen di Halaman', page: true, run: (x) => x.pickElement() },
+  { id: 'bar', label: 'Tampilkan/Sembunyikan Bilah Markah', keys: '⇧⌘B', run: (x) => x.toggleBookmarksBar() },
+  { id: 'bookmarks', label: 'Kelola Markah', keys: '⌥⌘B', run: (x) => x.openBookmarks() },
+  { id: 'history', label: 'Riwayat', keys: '⌘Y', run: (x) => x.openHistory() },
+  { id: 'downloads', label: 'Download', keys: '⇧⌘J', run: (x) => x.showDownloads() },
+  { id: 'settings', label: 'Pengaturan', keys: '⌘,', run: (x) => x.openSettings('general') },
+  { id: 'import', label: 'Impor dari Browser Lain', run: (x) => x.openSettings('data') },
+  { id: 'backup', label: 'Backup & Pulihkan', run: (x) => x.openSettings('data') },
+];
+
+const words = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+const matches = (text, ws) => { const s = String(text || '').toLowerCase(); return ws.every((w) => s.includes(w)); };
+
+class CommandPalette {
+  get view() { return this.lv.view; }
+
+  constructor(win, tabs) {
+    this.win = win;
+    this.tabs = tabs;
+    this.scope = windowScope(win);
+    this.visible = false;
+    this.height = 64;
+    this.items = [];
+    this.lv = lazyView(this.scope, {
+      preload: 'palette.js', file: 'palette.html', radius: 14,
+      setup: (view) => view.webContents.on('blur', () => this.hide()),
+      onLoad: () => { if (this.visible) { this.lv.send('cp:open'); this.query(''); } },
+    });
+    const on = (ch, fn) => this.scope.ipc(ch, (e, ...args) => { if (this.lv.is(e.sender)) fn(...args); });
+    on('cp:query', (text) => this.query(String(text || '')));
+    on('cp:run', (i) => this.run(Number(i)));
+    on('cp:close', () => { this.hide(); this.tabs.focusPage(); });
+    on('cp:resize', (h) => { this.height = Math.max(64, Math.ceil(h)); this.layout(); });
+    win.on('resize', () => this.layout());
+  }
+
+  toggle() { this.visible ? this.hide() : this.show(); }
+
+  show() {
+    this.visible = true;
+    this.win.contentView.addChildView(this.view);
+    this.layout();
+    this.view.webContents.focus();
+    this.lv.send('cp:open');
+    this.query('');
+  }
+
+  hide() {
+    if (!this.visible) return;
+    this.visible = false;
+    this.win.contentView.removeChildView(this.view);
+    this.lv.release(() => !this.visible);
+  }
+
+  layout() {
+    if (!this.visible) return;
+    const { width, height } = this.win.getContentBounds();
+    const w = Math.min(WIDTH, width - 32);
+    this.view.setBounds({ x: Math.round((width - w) / 2), y: this.tabs.toolbarHeight() + 48, width: w, height: Math.min(this.height, height - 120) });
+  }
+
+  // Susun hasil: (alamat/cari) → tab → perintah → markah → riwayat.
+  query(text) {
+    const x = this.tabs;
+    const q = text.trim();
+    const ws = words(q);
+    const page = x.active && !x.active.internal && /^https?:/.test(x.active.url || '');
+    const priv = !!x.active?.private || x.privateWindow;
+    const items = [];
+    if (q) {
+      const url = settings.toUrl(q);
+      const isSearch = url && url.startsWith(settings.searchUrl(''));
+      const engine = settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web';
+      items.push({ kind: isSearch ? 'search' : 'open', title: q, sub: isSearch ? t('Cari di {engine}', { engine }) : t('Buka alamat'), url });
+    }
+    const tabs = x.panes.filter((p) => !ws.length || matches(`${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);
+    for (const p of tabs) items.push({ kind: 'tab', title: p.title || p.url || t('Tab Baru'), sub: p.url, favicon: p.favicon, pane: p, active: p === x.active });
+    const cmds = COMMANDS.filter((c) => (!c.page || page) && (!c.when || c.when(x)) && (!ws.length || matches(t(c.label) + ' ' + c.label, ws)));
+    for (const c of cmds.slice(0, q ? 8 : 6)) items.push({ kind: 'command', title: t(c.label), keys: c.keys, cmd: c });
+    if (q) {
+      const seen = new Set(items.map((i) => i.url || i.pane?.url));
+      for (const b of bookmarks.search(q).slice(0, 5)) if (!seen.has(b.url)) { seen.add(b.url); items.push({ kind: 'bookmark', title: b.title || b.url, sub: b.url, favicon: b.favicon, url: b.url }); }
+      // Mode privat: riwayat biasa tidak ditampilkan.
+      const hist = priv
+        ? history.search(q, { limit: 20, private: true, sandboxes: [x.active?.sandbox].filter(Boolean) })
+        : history.search(q, { limit: 40 });
+      let n = 0;
+      for (const h of hist) { if (n >= 5) break; if (seen.has(h.url)) continue; seen.add(h.url); n++; items.push({ kind: 'history', title: h.title || h.url, sub: h.url, favicon: h.favicon, url: h.url }); }
+    }
+    this.items = items;
+    // text ikut dikirim: halaman mengabaikan hasil untuk ketikan yang sudah berubah.
+    this.lv.send('cp:results', text, items.map(({ kind, title, sub, favicon, keys, active }) => ({ kind, title, sub, favicon, keys, active })));
+  }
+
+  run(i) {
+    const item = this.items[i];
+    if (!item) return;
+    const x = this.tabs;
+    this.hide();
+    if (item.kind === 'tab') {
+      const strip = x.stripOf(item.pane);
+      if (strip) {
+        if (strip.pane2) strip.focus = item.pane === strip.pane2 ? 2 : 1;
+        x.activate(strip.id);
+      }
+    } else if (item.kind === 'command') {
+      x.focusPage();
+      item.cmd.run(x);
+    } else if (item.url) {
+      // Tab kosong/halaman Cell: buka di tab itu; selain itu tab baru (seperti mengetik di tab baru).
+      if (!x.active || x.active.internal || /^about:blank$|^$/.test(x.active.url || '')) x.navigate(item.url);
+      else x.create(item.url, { private: !!x.active?.private, opener: x.active });
+    }
+  }
+}
+
+module.exports = { CommandPalette };

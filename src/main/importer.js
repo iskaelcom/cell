@@ -224,6 +224,7 @@ function importHtmlFile(file) {
 const SECRET_KEYS = ['privateLockHash']; // tidak pernah ikut backup
 function backupData({ includeHistory }) {
   bookmarks.flush?.();
+  require('./reading-list').flush();
   history.flush();
   const s = { ...(settings.read('settings.json') || {}) };
   for (const k of SECRET_KEYS) delete s[k];
@@ -232,6 +233,8 @@ function backupData({ includeHistory }) {
     settings: s,
     bookmarks: settings.read('bookmarks.json') || [],
     newtabWidgets: settings.read('newtab-widgets.json') || null,
+    readingList: settings.read('reading-list.json') || [],
+    poles: settings.read('poles.json') || {},
     ...(includeHistory ? { history: settings.read('history.json') || [] } : {}),
   };
 }
@@ -254,6 +257,8 @@ function restoreData(data) {
   settings.write('settings.json', next);
   settings.write('bookmarks.json', Array.isArray(data.bookmarks) ? data.bookmarks : []);
   if (data.newtabWidgets) settings.write('newtab-widgets.json', data.newtabWidgets);
+  if (Array.isArray(data.readingList)) settings.write('reading-list.json', data.readingList);
+  if (data.poles && typeof data.poles === 'object') settings.write('poles.json', data.poles);
   if (Array.isArray(data.history)) settings.write('history.json', data.history);
 }
 

@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('cs', {
   exportBookmarks: () => ipcRenderer.invoke('cs:exportBookmarks'),
   backup: (includeHistory) => ipcRenderer.invoke('cs:backup', includeHistory),
   restore: () => ipcRenderer.invoke('cs:restore'),
+  removePoles: (site) => ipcRenderer.invoke('cs:removePoles', site),
   setDefaultZoom: (p) => ipcRenderer.invoke('cs:setDefaultZoom', p),
   removeSiteZoom: (host) => ipcRenderer.invoke('cs:removeSiteZoom', host),
   setClearOnExit: (kind, value) => ipcRenderer.invoke('cs:setClearOnExit', kind, value),

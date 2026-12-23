@@ -15,6 +15,7 @@ const prayerCities = require('./prayer-cities');
 const { site } = require('./site');
 const i18n = require('./i18n');
 const importer = require('./importer');
+const poles = require('./poles');
 const path = require('path');
 const fs = require('fs');
 
@@ -36,7 +37,9 @@ function snapshot() {
       tintToolbar: settings.get('tintToolbar') !== false,
       pipButton: settings.get('pipButton') !== false,
       swipeNavigation: settings.get('swipeNavigation') !== false,
+      pullRefresh: settings.get('pullRefresh') !== false,
       newtabNotes: !!settings.get('newtabNotes'),
+      readingList: settings.get('readingList') === true,
       newtabSites: settings.get('newtabSites') !== false,
       clock: { on: settings.get('newtabClock') !== false, format: settings.get('clockFormat') === '12' ? '12' : '24', seconds: !!settings.get('clockSeconds') },
       newtabTodo: !!settings.get('newtabTodo'),
@@ -72,6 +75,8 @@ function snapshot() {
     },
     workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
     splitView: settings.get('splitView') === true,
+    tabSleep: Number(settings.get('tabSleep')) || 0,
+    poles: { enabled: poles.enabled(), sites: poles.sites() },
     privateLock: { mode: privateLock.mode(), hasPassword: privateLock.hasPassword() },
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
@@ -121,12 +126,16 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
       settings.set('clockSeconds', !!value.seconds);
     }
     if (key === 'newtabSites') settings.set('newtabSites', !!value);
+    if (key === 'readingList') settings.set('readingList', !!value);
     if (key === 'newtabNotes') settings.set('newtabNotes', !!value);
     if (key === 'newtabTodo') settings.set('newtabTodo', !!value);
     if (key === 'prayerTimes') settings.set('prayerTimes', !!value);
     if (key === 'prayerCity') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);
+    if (key === 'poles') { settings.set('poles', !!value); poles.events.emit('changed', '*'); }
+    if (key === 'tabSleep' && [0, 5, 15, 30, 60, 120].includes(Number(value))) settings.set('tabSleep', Number(value));
     if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
+    if (key === 'pullRefresh') settings.set('pullRefresh', !!value);
     if (key === 'swipeNavigation') settings.set('swipeNavigation', !!value);
     if (key === 'themeUi') settings.set('themeUi', !!value);
     if (key === 'stripTracking') settings.set('stripTracking', !!value);
@@ -264,6 +273,7 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
     if (!privateLock.verify(String(oldPw || ''))) throw new Error('password salah');
     privateLock.removePassword();
   });
+  handle('cs:removePoles', (siteKey) => poles.reset(String(siteKey)));
   handle('cs:setDefaultZoom', (percent) => { if (zoom.STEPS.includes(Number(percent))) settings.set('defaultZoom', Number(percent)); });
   handle('cs:removeSiteZoom', (host) => { const m = { ...zoom.siteZooms() }; delete m[String(host)]; settings.set('siteZoom', m); });
   handle('cs:setCustom', (text) => adblock.setCustomFilters(String(text)));

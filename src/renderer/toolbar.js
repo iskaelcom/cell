@@ -73,6 +73,7 @@ function render() {
   $('forward').disabled = !state.canForward;
   $('reload').classList.toggle('loading', !!tab?.loading);
   renderShield(state.shield);
+  renderPoles(state.poles);
   renderDownloads(state.downloads);
   applyTint(state.tint);
   renderWorkspace(state.workspace);
@@ -102,6 +103,16 @@ function renderWorkspace(ws) {
   btn.querySelector('.ws-name').textContent = ws.name;
   btn.style.setProperty('--ws', ws.color);
   btn.title = t('Workspace: {name}', { name: ws.name });
+}
+
+// Tombol Poles: hanya kalau fiturnya aktif & tab berisi halaman web. Berwarna + titik kalau situs ini dipoles.
+function renderPoles(p) {
+  const btn = $('polesBtn');
+  btn.hidden = !p?.available;
+  if (!p?.available) return;
+  btn.classList.toggle('on', !!p.active);
+  btn.querySelector('.dot').hidden = !p.active;
+  btn.title = p.active ? t('Poles aktif di {site} (⌥⌘L)', { site: p.site }) : t('Poles Situs Ini (⌥⌘L)');
 }
 
 function renderShield(shield) {
@@ -170,7 +181,7 @@ function updateNode(tab, compact) {
     nodes.set(tab.id, el);
   }
   const active = tab.id === state.activeId;
-  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '');
+  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '') + (tab.asleep && !active ? ' asleep' : '');
   if (tab.private && !el._mask) {
     el._mask = document.createElement('span');
     el._mask.className = 'mask';
@@ -387,6 +398,7 @@ $('workspace').onclick = () => { const r = $('workspace').getBoundingClientRect(
 $('downloads').onclick = () => api.send('ui:downloads', $('downloads').getBoundingClientRect().right);
 api.onOpenDownloads(() => $('downloads').click());
 $('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);
+$('polesBtn').onclick = () => api.send('ui:poles', $('polesBtn').getBoundingClientRect().right);
 $('menu').onclick = () => {
   // Buka dari tepi kanan tombol: macOS membalik menu yang tidak muat ke kanan,
   // jadi tepi kanan menu sejajar dengan tepi kanan tombol ☰.

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <link rel="stylesheet" href="poles.css">
+</head>
+<body>
+  <div id="panel">
+    <div class="head">
+      <span class="logo"><svg viewBox="0 0 16 16"><path d="M8 2.2A5.8 5.8 0 0 0 8 13.8c.9 0 1.2-.7.9-1.4-.4-.9.2-1.9 1.2-1.9H12a1.9 1.9 0 0 0 1.8-2A6 6 0 0 0 8 2.2z"/><circle cx="5.4" cy="7.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="8" cy="5.1" r="1.15" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg></span>
+      <div><div class="name">Poles</div><div id="site" class="site"></div></div>
+    </div>
+    <div id="note" class="note" hidden></div>
+    <div id="body">
+      <div class="row col">
+        <span>Nuansa</span>
+        <div id="tones" class="tones"></div>
+        <div id="customTone" class="custom-tone" hidden>
+          <label><input type="color" id="customBg"> <span>Latar</span></label>
+          <label><input type="color" id="customFg"> <span>Teks</span></label>
+        </div>
+      </div>
+      <div class="row col">
+        <span>Warna tautan</span>
+        <div id="swatches" class="swatches"></div>
+      </div>
+      <div class="row col">
+        <span>Font</span>
+        <div id="fonts" class="seg"></div>
+      </div>
+      <div class="row col">
+        <div class="line"><span>Sembunyikan elemen</span><button class="btn small" id="pick">Pilih elemen…</button></div>
+        <div id="hidden" class="chips"></div>
+      </div>
+      <details id="cssBox">
+        <summary>CSS sendiri</summary>
+        <textarea id="css" spellcheck="false" placeholder="body { font-size: 18px; }"></textarea>
+      </details>
+      <div class="foot"><button class="link" id="reset">Kembalikan tampilan asli situs ini</button></div>
+    </div>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="poles.js"></script>
+</body>
+</html>

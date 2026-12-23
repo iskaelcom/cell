@@ -372,3 +372,13 @@ svg {
 .has-split-tools #bar { grid-template-columns: 98px 1fr auto; }
 .has-ws.has-split-tools #bar { grid-template-columns: auto 1fr auto; }
 #closePaneBtn.right .pane-x { transform: translateX(6px); }
+
+/* Tab yang ditidurkan (hemat memori): pudar, kembali normal saat dibuka */
+.tab.asleep .icon, .tab.asleep img, .tab.asleep .title { opacity: .45; filter: grayscale(.6); }
+
+/* Tombol Poles (di sebelah perisai) */
+#polesBtn { position: relative; overflow: visible; }
+#polesBtn[hidden] { display: none; }
+#polesBtn.on { color: var(--accent, #0a84ff); }
+#polesBtn .dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #0a84ff); box-shadow: 0 0 0 1.5px var(--bar-solid, var(--bg, #fff)); }
+#polesBtn .dot[hidden] { display: none; }

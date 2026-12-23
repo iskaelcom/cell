@@ -337,3 +337,4 @@ mark.hit { background: color-mix(in srgb, var(--accent) 30%, transparent); color
 
 .check { display: flex; align-items: center; gap: 6px; margin-left: 14px; font-size: 13px; }
 #importWhatRow[hidden] { display: none; }
+#polesSites[hidden] { display: none; }

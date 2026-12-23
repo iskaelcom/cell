@@ -3,6 +3,7 @@ const { ipcMain } = require('electron');
 const settings = require('./settings');
 const history = require('./history');
 const prayerCities = require('./prayer-cities');
+const readingList = require('./reading-list');
 
 // Widget tab baru (sticky note & daftar tugas), disimpan lokal di newtab-widgets.json.
 // Posisi disimpan sebagai pecahan (0–1) dari area halaman, jadi tetap pas walau jendela diubah ukurannya.
@@ -16,8 +17,10 @@ function cleanWidgets(d) {
     x: clamp01(n.x), y: clamp01(n.y),
   }));
   const todo = d?.todo || {};
+  const reading = d?.reading || {};
   return {
     notes,
+    reading: { x: reading.x === undefined ? 0.97 : clamp01(reading.x), y: reading.y === undefined ? 0.14 : clamp01(reading.y) }, // bawaan: kanan atas, di bawah tombol + Catatan
     todo: {
       x: todo.x === undefined ? 0.03 : clamp01(todo.x), y: todo.y === undefined ? 0.06 : clamp01(todo.y),
       items: (Array.isArray(todo.items) ? todo.items : []).slice(0, 200).map((i) => ({
@@ -31,6 +34,8 @@ const widgets = () => ({
   ...cleanWidgets(settings.read('newtab-widgets.json')),
   showNotes: !!settings.get('newtabNotes'),
   showTodo: !!settings.get('newtabTodo'),
+  showReading: readingList.enabled(),
+  readingItems: readingList.enabled() ? readingList.list().slice(0, 100) : [],
 });
 
 function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged, typeToAddress }) {
@@ -41,6 +46,13 @@ function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged, typeT
   const sites = () => history.topSites(8, settings.get('newTabHidden') || []);
   handle('nt:sites', () => sites());
   handle('nt:widgets', () => widgets());
+  // Daftar Baca di tab baru: tandai dibaca / belum, hapus, buka (ditandai sudah dibaca).
+  handle('nt:reading', (wc, id, action) => {
+    if (action === 'read') readingList.setRead(String(id), true);
+    else if (action === 'unread') readingList.setRead(String(id), false);
+    else if (action === 'remove') readingList.remove(String(id));
+  });
+  readingList.events.on('changed', () => { for (const w of newTabContents?.() || []) if (!w.isDestroyed()) w.send('nt:refresh'); });
   // Pengaturan tab baru yang bisa diubah langsung dari halaman tab baru (ikon ⚙︎ di kanan bawah).
   const config = () => ({
     clock: settings.get('newtabClock') !== false,
@@ -50,13 +62,14 @@ function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged, typeT
     prayer: !!settings.get('prayerTimes'),
     notes: !!settings.get('newtabNotes'),
     todo: !!settings.get('newtabTodo'),
+    reading: readingList.enabled(),
     city: prayerCities.CITIES.some((c) => c.name === settings.get('prayerCity')) ? settings.get('prayerCity') : null,
     autoCity: prayerCities.resolve(null).name,
     cities: prayerCities.CITIES.map((c) => c.name),
   });
   handle('nt:config', () => config());
   handle('nt:set', (_wc, key, value) => {
-    const bools = { clock: 'newtabClock', seconds: 'clockSeconds', sites: 'newtabSites', prayer: 'prayerTimes', notes: 'newtabNotes', todo: 'newtabTodo' };
+    const bools = { clock: 'newtabClock', seconds: 'clockSeconds', sites: 'newtabSites', prayer: 'prayerTimes', notes: 'newtabNotes', todo: 'newtabTodo', reading: 'readingList' };
     if (bools[key]) settings.set(bools[key], !!value);
     else if (key === 'clockFormat') settings.set('clockFormat', value === '12' ? '12' : '24');
     else if (key === 'city') settings.set('prayerCity', prayerCities.CITIES.some((c) => c.name === value) ? value : null);

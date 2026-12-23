@@ -96,6 +96,7 @@
       ...(cfg.prayer ? [cityRow()] : []),
       toggleRow('Sticky note', 'notes'),
       toggleRow('Daftar tugas', 'todo'),
+      toggleRow('Daftar Baca', 'reading'),
     ];
     const more = el('a', 'nt-more', t('Pengaturan lainnya…'));
     more.href = '#';

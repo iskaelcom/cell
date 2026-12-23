@@ -15,8 +15,8 @@
   const save = () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      const { notes, todo } = state;
-      api.saveWidgets({ notes, todo });
+      const { notes, todo, reading } = state;
+      api.saveWidgets({ notes, todo, reading });
     }, 300);
   };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -154,22 +154,65 @@
     return box;
   }
 
+  // ---- Daftar Baca ----
+  const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  let showRead = false;
+  function readingEl(pos, items) {
+    const box = el('div', 'widget reading');
+    const head = el('div', 'head');
+    const unread = items.filter((i) => !i.read);
+    const done = items.filter((i) => i.read);
+    head.append(el('span', 'title', t('Daftar Baca')), el('span', 'count', unread.length ? String(unread.length) : ''));
+    const list = el('ul');
+    const row = (r) => {
+      const li = el('li', r.read ? 'done' : '');
+      const fav = el('span', 'fav');
+      if (r.favicon) { const img = document.createElement('img'); img.src = r.favicon; img.onerror = () => { fav.textContent = hostOf(r.url).charAt(0).toUpperCase(); }; fav.append(img); }
+      else fav.textContent = hostOf(r.url).charAt(0).toUpperCase();
+      const text = el('span', 'text');
+      text.append(el('span', 'rt', r.title || r.url), el('span', 'rs', hostOf(r.url)));
+      text.title = `${r.title}\n${r.url}`;
+      text.onclick = (e) => { api.reading(r.id, 'read'); api.open(r.url, e.metaKey); };
+      text.onauxclick = (e) => { if (e.button === 1) { api.reading(r.id, 'read'); api.open(r.url, true); } };
+      const mark = el('button', 'mark');
+      mark.title = t(r.read ? 'Tandai belum dibaca' : 'Tandai sudah dibaca');
+      mark.append(icon(r.read ? 'M3.5 8.5 6.5 11.5l6-7' : 'M3.5 8.5 6.5 11.5l6-7'));
+      mark.onclick = () => api.reading(r.id, r.read ? 'unread' : 'read');
+      const del = el('button', 'del'); del.title = t('Hapus'); del.append(icon(X));
+      del.onclick = () => api.reading(r.id, 'remove');
+      li.append(fav, text, mark, del);
+      return li;
+    };
+    list.append(...unread.map(row));
+    if (!unread.length) list.append(el('li', 'empty', t('Belum ada. Klik kanan halaman atau tautan → Simpan ke Daftar Baca (⇧⌘D).')));
+    box.append(head, list);
+    if (done.length) {
+      const toggle = el('button', 'toggle-read', t(showRead ? 'Sembunyikan yang sudah dibaca ({n})' : 'Sudah dibaca ({n})', { n: done.length }));
+      toggle.onclick = () => { showRead = !showRead; build(state, true); };
+      box.append(toggle);
+      if (showRead) { const old = el('ul', 'read-list'); old.append(...done.map(row)); box.append(old); }
+    }
+    draggable(box, head, pos);
+    return box;
+  }
+
   // ---- Bangun ulang semua widget dari data ----
-  function build(data) {
+  function build(data, force = false) {
     // Jangan ganggu kalau sedang mengetik di salah satu widget di halaman ini.
-    if (layer.contains(document.activeElement) && state) return;
+    if (!force && layer.contains(document.activeElement) && document.activeElement.matches('input, textarea') && state) return;
     state = data;
     layer.replaceChildren();
     els.clear();
     addBtn.hidden = !data.showNotes;
     if (data.showTodo) { const b = todoEl(data.todo); els.set('todo', b); layer.append(b); }
+    if (data.showReading) { const b = readingEl(data.reading, data.readingItems || []); els.set('reading', b); layer.append(b); }
     if (data.showNotes) for (const n of data.notes) { const b = noteEl(n); els.set('note-' + n.id, b); layer.append(b); }
-    layer.hidden = !data.showNotes && !data.showTodo;
+    layer.hidden = !data.showNotes && !data.showTodo && !data.showReading;
     relayout();
   }
   function relayout() {
     if (!state) return;
-    for (const [key, box] of els) place(box, key === 'todo' ? state.todo : state.notes.find((n) => 'note-' + n.id === key));
+    for (const [key, box] of els) place(box, key === 'todo' ? state.todo : key === 'reading' ? state.reading : state.notes.find((n) => 'note-' + n.id === key));
   }
   addEventListener('resize', relayout);
 

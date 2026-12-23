@@ -25,6 +25,7 @@ const DEFAULTS = {
   newtabClock: true,       // jam & tanggal di tab baru
   clockFormat: '24',       // '24' atau '12'
   clockSeconds: false,
+  readingList: false,      // Daftar Baca (Baca Nanti)
   newtabSites: true,       // situs favorit di tab baru
   newtabNotes: false,      // sticky note di tab baru
   newtabTodo: false,       // daftar tugas di tab baru
@@ -32,13 +33,16 @@ const DEFAULTS = {
   prayerCity: null,        // null = tebak dari zona waktu
   privateLock: 'off',      // kunci jendela privat: 'off' | 'blur' | menit ('1','5','10','15','30')
   privateLockHash: null,   // { salt, hash } scrypt dari password Cell
+  poles: false,            // Poles: gaya tampilan per situs (opsional)
+  tabSleep: 0,             // tidurkan tab setelah N menit tidak dibuka (0 = mati)
   splitView: false,        // belah layar (dua halaman dalam satu tab)
   workspaces: false,       // workspace (opsional)
   workspaceList: null,     // [{ id, name, color }]
   defaultZoom: 100,        // zoom bawaan (persen)
   siteZoom: {},            // zoom per situs { host: persen }
   stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link
-  swipeNavigation: true,   // geser dua jari untuk mundur/maju
+  swipeNavigation: true,
+  pullRefresh: true,       // tarik ke bawah di paling atas halaman untuk muat ulang   // geser dua jari untuk mundur/maju
   pipButton: true,         // tombol Picture-in-Picture mengambang di atas video
   clearOnExit: null,       // { cookies, cache, history, downloads }: dihapus saat Cell ditutup
   clearOnExitKeep: [],     // situs yang cookie & datanya tidak dihapus (tetap login)

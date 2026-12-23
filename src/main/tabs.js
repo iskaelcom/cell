@@ -7,6 +7,9 @@ const adblock = require('./adblock');
 const privacy = require('./privacy');
 const workspaces = require('./workspaces');
 const privateLock = require('./private-lock');
+const { tabSleepMethods } = require('./tab-sleep');
+const readingList = require('./reading-list');
+const poles = require('./poles');
 const screenshot = require('./screenshot');
 const { splitMethods, splitEnabled } = require('./split');
 const sandboxes = require('./sandboxes');
@@ -76,7 +79,15 @@ class TabManager {
     this.scope.listen(adblock.events, 'status', () => this.statsSoon());
     this.scope.listen(downloads.events, 'changed', () => this.emit());
     this.scope.listen(bookmarks.events, 'changed', () => this.emit());
+    // Poles situs berubah (atau fiturnya dinyalakan/dimatikan): terapkan ulang ke tab situs itu.
+    this.scope.listen(poles.events, 'changed', (key) => {
+      this.emit(); // tombol Poles di toolbar (aktif/tidak)
+      for (const p of this.panes) if (!p.internal && !p.slept && (key === '*' || poles.siteOf(p.url) === key)) poles.apply(p.view.webContents, p.url);
+    });
     this.registerIpc();
+    // Tidurkan tab otomatis (kalau diaktifkan): cek tiap 30 detik.
+    const sleepTimer = setInterval(() => { if (!this.win.isDestroyed()) this.sleepIdleTabs(); }, 30_000);
+    win.on('closed', () => clearInterval(sleepTimer));
   }
 
   // ---- Latar toolbar buram: potongan bagian atas halaman, diburamkan di toolbar ----
@@ -484,6 +495,8 @@ class TabManager {
   wire(tab) {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
+    // Poles: tampilan per situs diterapkan setiap halaman siap.
+    wc.on('dom-ready', () => { if (!tab.internal) poles.apply(wc, wc.getURL()); });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
     wc.on('focus', () => {
       // Tab kosong / tab baru yang baru dibuat merebut fokus sendiri (bukan diklik): kembalikan ke kolom alamat,
@@ -693,7 +706,12 @@ class TabManager {
     this.find?.close();
     this.folderPanel?.hide();
     this.bubble?.hide();
-    if (prev && prev !== tab) this.viewsOf(prev).forEach((v) => this.win.contentView.removeChildView(v));
+    this.palette?.hide();
+    this.polesPanel?.hide();
+    if (prev && prev !== tab) { prev.lastActive = Date.now(); this.viewsOf(prev).forEach((v) => this.win.contentView.removeChildView(v)); }
+    // Tab yang ditidurkan otomatis: pulihkan halamannya (kedua halaman kalau terbelah).
+    for (const p of [tab, tab.pane2].filter(Boolean)) if (p.slept) this.wakeTab(p);
+    tab.lastActive = Date.now();
     if (prev !== tab) require('./screenshot-thumb').close(this.win); // thumbnail screenshot milik tab sebelumnya
     this.activeId = id;
     if (tab.sleeping) { tab.sleeping = false; tab.view.webContents.loadURL(tab.url).catch(() => {}); }
@@ -814,6 +832,21 @@ class TabManager {
     tab.view.webContents.print({}, () => {});
   }
 
+  // Simpan ke Daftar Baca (⇧⌘D, klik kanan halaman/tautan, ⌘K). Hanya kalau fiturnya aktif.
+  saveToReadingList(url = this.active?.url, title = this.active?.title, favicon = this.active?.favicon) {
+    if (!readingList.enabled() || !readingList.savable(url)) return;
+    readingList.add(url, url === this.active?.url ? title : title || url, url === this.active?.url ? favicon : null);
+    new (require('electron').Notification)({ title: t('Disimpan ke Daftar Baca'), body: title || url, silent: true }).show();
+  }
+
+  // Poles Situs Ini… (hanya kalau fiturnya aktif & tab berisi halaman web).
+  // right: tepi kanan tombol Poles di toolbar (panel muncul tepat di bawahnya).
+  openPoles(right) {
+    if (!poles.enabled()) return;
+    this.panel?.hide(); this.downloadsPanel?.hide();
+    this.polesPanel?.toggle(right);
+  }
+
   screenshot(full) { this.screenshotTab(this.active, full); }
   screenshotTab(tab, full) {
     if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
@@ -864,6 +897,11 @@ class TabManager {
       zoom: this.active && !this.active.internal ? Math.round(this.active.view.webContents.getZoomFactor() * 100) : null,
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
+      poles: (() => {
+        const a = this.active;
+        const key = a && !a.internal ? poles.siteOf(a.url) : null;
+        return poles.enabled() && key ? { available: true, site: key, active: !!poles.cssFor(key) } : null;
+      })(),
       shield: adblock.shieldState(this.active?.url, this.active?.view.webContents.id, this.active?.private ? this.active.view.webContents.session : null),
       tabs: this.tabs.map((strip) => {
         // Tab terbelah: tampilkan halaman yang aktif di dalamnya, plus favicon halaman satunya.
@@ -876,7 +914,7 @@ class TabManager {
         return {
           id: strip.id, title, url, favicon, loading: loading || !!other?.loading, private: !!p,
           sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null,
-          readerable: !!shown.readerable, reader: !!shown.reader,
+          readerable: !!shown.readerable, reader: !!shown.reader, asleep: !!(strip.slept || strip.sleeping),
           split: other ? { favicon: other.favicon, title: other.title || other.url, side: shown === strip ? 'left' : 'right' } : null,
         };
       }),
@@ -966,6 +1004,7 @@ class TabManager {
     // Pembatas belah layar digeser (dari celah pembatas di toolbar).
     on('ui:splitDragStart', () => this.startSplitDrag());
     // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
+    on('ui:poles', (right) => this.openPoles(Number(right) || undefined));
     on('ui:split', (x, y) => {
       const strip = this.activeStrip;
       if (!strip || strip.pane2 || !this.splitOn()) return;
@@ -1011,6 +1050,8 @@ class TabManager {
       const tab = this.panes.find((x) => x.view.webContents === e.sender);
       if (!tab) return; // tab jendela lain yang menjawab
       if (action === 'enabled') { e.returnValue = settings.get('swipeNavigation') !== false; return; }
+      if (action === 'pullEnabled') { e.returnValue = settings.get('pullRefresh') !== false; return; }
+      if (action === 'reload') { e.sender.reload(); return; }
       const history = e.sender.navigationHistory;
       if (action === 'back' && history.canGoBack()) history.goBack();
       if (action === 'forward' && history.canGoForward()) history.goForward();
@@ -1053,6 +1094,9 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods);
+Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, {
+  webPrefs: () => WEB_PREFS,
+  pageBackground: () => pageBackground(),
+});
 
 module.exports = { TabManager, TOOLBAR_HEIGHT };

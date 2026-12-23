@@ -106,17 +106,18 @@ const PICKER_SOURCE = String.raw`window.__cellPick = undefined; (() => new Promi
 const { t } = require('./i18n');
 
 // Jalankan pemilih di halaman. Hasilnya selector CSS, atau null kalau dibatalkan.
-async function pickElement(webContents) {
+// action: label tombol (bawaan "Blokir"; Poles memakai "Sembunyikan").
+async function pickElement(webContents, { action = 'Blokir' } = {}) {
   webContents.focus();
   // executeJavaScriptInIsolatedWorld tidak menunggu Promise, jadi hasilnya ditanyakan berkala.
   const run = (code) => webContents.executeJavaScriptInIsolatedWorld(1001, [{ code }], true);
   try {
     const T = {
-      hint: t('Klik elemen · ↑ ↓ perluas/persempit · Enter blokir · Esc batal'),
+      hint: action === 'Blokir' ? t('Klik elemen · ↑ ↓ perluas/persempit · Enter blokir · Esc batal') : t('Klik elemen · ↑ ↓ perluas/persempit · Enter {action} · Esc batal', { action: t(action).toLowerCase() }),
       placeholder: t('Arahkan kursor ke elemen, lalu klik'),
       cancel: t('Batal'),
-      block: t('Blokir'),
-      blockN: t('Blokir ({n})'),
+      block: t(action),
+      blockN: t(`${action} ({n})`),
     };
     await run(`const T = ${JSON.stringify(T)};\n` + PICKER_SOURCE);
     for (;;) {
