@@ -83,6 +83,9 @@ function render() {
   renderLayout(state.toolbarLayout);
   renderMacro(state.macro);
   renderWatch(state.watch);
+  $('dupBtn').hidden = !state.dup;
+  $('dupBtn').querySelector('.dup-text').textContent = t('Sudah terbuka · Pindah');
+  $('dupBtn').title = t('Alamat ini sudah terbuka di tab lain. Klik untuk pindah ke tab itu.');
   document.documentElement.classList.toggle('locked', !!state.locked);
 }
 
@@ -247,6 +250,14 @@ function updateNode(tab, compact) {
   el.title = active ? '' : (tab.title || tab.url || t('Tab Baru'));
   el._title.textContent = tab.title || hostOf(tab.url) || t('Tab Baru');
   setIcon(el, tab);
+  // Ikon suara (opsional): 🔊 berbunyi, 🔇 dibisukan. Klik untuk mengubah.
+  el._audio.hidden = !tab.audio;
+  if (tab.audio && el._audio._state !== tab.audio) {
+    el._audio._state = tab.audio;
+    el._audio.replaceChildren($(tab.audio === 'muted' ? 'muted-icon' : 'sound-icon').content.cloneNode(true));
+    el._audio.classList.toggle('muted', tab.audio === 'muted');
+  }
+  if (tab.audio) el._audio.title = t(tab.audio === 'muted' ? 'Nyalakan suara tab' : 'Bisukan tab');
   // Tab terbelah: favicon kecil halaman satunya, di samping ikon utama.
   if (tab.split) {
     if (!el._icon2) { el._icon2 = document.createElement('span'); el._icon2.className = 'icon2'; el.insertBefore(el._icon2, el._icon.nextSibling); }
@@ -295,7 +306,12 @@ function createNode(id) {
   el._x.className = 'x';
   el._x.title = t('Tutup tab (⌘W)');
   el._x.append($('x-icon').content.cloneNode(true));
-  el.append(el._icon, el._book, el._title, el._zoom, el._star, el._x); // ikon mode baca di kiri kolom URL
+  el._audio = document.createElement('span');
+  el._audio.className = 'audio';
+  el._audio.hidden = true;
+  el._audio.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:tabMute', id); });
+  el._audio.addEventListener('mousedown', (e) => e.stopPropagation()); // jangan mulai menyeret tab
+  el.append(el._icon, el._audio, el._book, el._title, el._zoom, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
   el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
   el._star.addEventListener('click', (e) => { e.stopPropagation(); const r = el._star.getBoundingClientRect(); api.send('ui:bookmark', r.right, r.bottom + 6); });
@@ -447,6 +463,7 @@ $('workspace').onclick = () => { const r = $('workspace').getBoundingClientRect(
 $('downloads').onclick = () => api.send('ui:downloads', $('downloads').getBoundingClientRect().right);
 api.onOpenDownloads(() => $('downloads').click());
 $('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);
+$('dupBtn').onclick = () => api.send('ui:dupSwitch');
 $('watchBtn').onclick = () => api.send('ui:watch');
 $('macroBtn').onclick = () => api.send('ui:macroStop');
 $('polesBtn').onclick = () => api.send('ui:poles', $('polesBtn').getBoundingClientRect().right);

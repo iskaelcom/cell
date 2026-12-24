@@ -220,7 +220,7 @@ function lock(tabs) {
     tabs.privateLocked = true;
     if (tabs.active?.private) tabs.win.setTitle('Cell'); // judul halaman privat jangan terlihat
   }
-  tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close();
+  tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close(); tabs.peek?.close(); tabs.qrPanel?.hide();
   silencePrivate(tabs);
   // Halaman privat disembunyikan, bukan hanya ditutup layar kunci: tidak ada yang bisa tembus saat
   // layar kunci belum tergambar (misalnya sesaat setelah jendela tersembunyi dimunculkan lagi).

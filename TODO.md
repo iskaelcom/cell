@@ -24,7 +24,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **Saran address bar di mode privat** — hanya dari riwayat privat sandbox yang sama.
 - [x] **DNS aman otomatis untuk DuckDuckGo** — memilih DuckDuckGo menyalakan DNS over HTTPS (bisa dimatikan manual).
 - [x] **32. Poles (opsional; Inggris: Polish)** — gaya tampilan per situs: nuansa (gelap, gelap hangat, sepia, hangat, redup, abu-abu), warna tautan & font, sembunyikan elemen, atau CSS sendiri; diatur per situs (mirip "Boosts" di Arc).
-- [ ] **33. Mode HTTPS saja** — tolak koneksi HTTP biasa, dengan peringatan dan tombol "Tetap buka".
+- [x] **33. Mode HTTPS saja** — alamat http:// dibuka lewat https://; kalau tidak didukung muncul peringatan dengan "Tetap buka (tidak aman)" (berlaku per situs sampai Cell ditutup). Alamat lokal dikecualikan. Opsional, Pengaturan → Privasi.
 - [ ] **34. Perlindungan fingerprinting** — kaburkan canvas, audio, dan daftar font yang dipakai untuk melacak tanpa cookie.
 - [x] **42. Tutup banner cookie otomatis** — banner "Terima cookie?" disembunyikan, dengan sakelar sendiri (tidak tergantung tingkat pemblokir).
 - [x] **43. JavaScript mati per situs** — sakelar di popup perisai untuk situs berat atau penuh pelacak.
@@ -45,12 +45,12 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **23. Folder markah** — folder bertingkat, popup markah ala Chrome dari bintang (nama, folder, folder baru), seret-lepas di bilah markah & popup folder, ganti nama/hapus folder dari bilah.
 - [x] **24. Panel pengaturan tab baru** — ikon ⚙︎ di tab baru: jam (24/12 jam, detik), situs favorit, jadwal sholat & kota, sticky note, daftar tugas.
 - [x] **27. Tidurkan tab otomatis** — opsional (Mati / 5 menit–2 jam); tab dilepas dari memori, riwayat mundur/maju tetap; tab aktif, bersuara, & privat tidak ditidurkan.
-- [ ] **28. Ikon suara di tab + mute** — tanda 🔊 di tab yang berbunyi, klik untuk mute.
+- [x] **28. Ikon suara di tab + mute** — 🔊 di tab yang berbunyi, klik untuk bisukan (juga di klik kanan tab). Opsional, Pengaturan → Tab & Jendela.
 - [x] **29. Command palette (⌘K)** — satu kotak untuk mencari tab terbuka, perintah (dengan shortcut), markah, riwayat, atau membuka/mencari alamat; riwayat biasa disembunyikan di mode privat.
-- [ ] **30. Kirim ke HP lewat QR** — QR alamat halaman dibuat di perangkat, dipindai kamera HP.
+- [x] **30. Kirim ke HP lewat QR** — panel QR (qrcode-generator, dibuat di perangkat) dari menu Tampilan, klik kanan halaman/tautan, dan ⌘K. Opsional.
 - [x] **31. Daftar Baca (Baca Nanti)** — opsional; ⇧⌘D / klik kanan halaman atau tautan / ⌘K; kartu di tab baru yang bisa digeser, tandai dibaca, hapus.
 - [x] **36. Salin tautan bersih (⇧⌘C)** — salin alamat halaman tanpa parameter pelacak, dengan konfirmasi kecil "Tersalin".
-- [ ] **37. Intip tautan** — ⇧+klik tautan membuka halaman di jendela mengambang (mirip "Peek" di Arc), Esc tutup, tombol "Buka di tab".
+- [x] **37. Intip tautan** — ⇧+klik tautan membuka jendela mengambang (session tab asal), Esc/klik di luar/× tutup, "Buka di tab". Opsional.
 - [x] **38. Sematkan tab (pin)** — tab penting jadi ikon kecil di kiri, tidak ikut "Tutup Tab Lain", dibuka lagi saat Cell dimulai.
 - [ ] **39. Kontrol kecepatan video** — 1× / 1,5× / 2× di dekat tombol PiP, plus shortcut.
 - [x] **40. Mode fokus** — sembunyikan toolbar & bilah markah, muncul lagi saat kursor ke atas (⇧⌘F, Pengaturan → Tampilan → Toolbar).
@@ -58,7 +58,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **45. Macro (opsional)** — rekam klik, ketikan & alamat di satu tab lalu putar ulang (menu Tampilan, ⌘K, Pengaturan → Macro). Kata sandi tidak direkam. Loop data CSV ({{kolom}}), jeda saat captcha, langkah "Ambil ke CSV" (klik kanan saat merekam) + simpan hasil, simpan baris gagal, impor/ekspor macro (satu, per situs, semua).
 - [ ] **46. Macro di dalam iframe** — suntik perekam ke setiap frame (`mainFrame.framesInSubtree`), catat frame di tiap langkah (alamat/`name` iframe), jalankan aksi di frame itu. Catatan: di frame skrip berjalan di dunia halaman (tidak terisolasi); iframe captcha tetap dikecualikan.
 - [x] **47. Kunci privat otomatis** — kunci saat Mac dikunci/tidur, saat Mac diam N menit (tombol "Sedang menonton" di toolbar menahannya, maks. 4 jam), dan ⌘; untuk kunci seketika (tekan lagi: yang terkunci disembunyikan, munculkan lewat Pengaturan → Privasi). Saat terkunci, video & audio di tab privat dijeda dan dibisukan. Semua opsional, perlu password kunci.
-- [ ] **41. Peringatan tab ganda** — alamat yang sudah terbuka di tab lain: tawarkan "Pindah ke tab itu?".
+- [x] **41. Peringatan tab ganda** — pil "Sudah terbuka · Pindah" di toolbar selama 8 detik; tab baru untuk alamat itu ditutup saat pindah. Opsional.
 
 ## Performa
 

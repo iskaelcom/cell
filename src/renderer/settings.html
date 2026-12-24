@@ -254,6 +254,27 @@
         </div>
       </div>
       <div class="group">
+        <h2>Tab</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Ikon suara di tab</div><div class="hint">Tab yang sedang berbunyi diberi ikon 🔊. Klik ikonnya untuk membisukan atau menyalakan suara tab itu.</div></div>
+            <button class="switch" id="tabAudio" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Peringatan tab ganda</div><div class="hint">Kalau alamat yang kamu buka sudah terbuka di tab lain, Cell menawarkan pindah ke tab itu.</div></div>
+            <button class="switch" id="dupTabs" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Intip tautan (⇧+klik)</div><div class="hint">Tahan ⇧ lalu klik tautan untuk melihatnya di jendela mengambang tanpa meninggalkan halaman. Esc untuk menutup.</div></div>
+            <button class="switch" id="linkPeek" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Kirim ke HP lewat QR</div><div class="hint">Tampilkan kode QR alamat halaman untuk dipindai kamera HP (klik kanan halaman atau ⌘K). Dibuat di perangkat ini.</div></div>
+            <button class="switch" id="qrShare" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
         <h2>Gestur</h2>
         <div class="card">
           <div class="row">
@@ -401,6 +422,10 @@ example.com##.banner-iklan
           <div class="row">
             <div class="text"><div class="label">Bersihkan link pelacak</div><div class="hint">Buang parameter pelacak seperti utm_source, fbclid, dan gclid dari alamat sebelum halaman dibuka. Parameter affiliate (tag, ref) tidak disentuh. Matikan kalau kamu butuh link utuh.</div></div>
             <button class="switch" id="stripTracking" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Mode HTTPS saja</div><div class="hint">Alamat http:// otomatis dibuka lewat https://. Kalau situsnya tidak mendukung, muncul peringatan dengan pilihan "Tetap buka". Alamat lokal (localhost, jaringan rumah) dikecualikan.</div></div>
+            <button class="switch" id="httpsOnly" role="switch"><span></span></button>
           </div>
         </div>
       </div>

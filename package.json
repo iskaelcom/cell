@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
-    "@mozilla/readability": "^0.6.0"
+    "@mozilla/readability": "^0.6.0",
+    "qrcode-generator": "^2.0.4"
   },
   "build": {
     "appId": "id.cell.browser",

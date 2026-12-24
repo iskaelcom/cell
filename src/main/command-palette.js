@@ -41,6 +41,7 @@ const COMMANDS = [
   { id: 'macroStop', label: 'Berhenti Merekam Macro', when: () => settings.get('macros') === true && require('./macros').recording(), run: () => require('./macros').stopRecording() },
   { id: 'macroResume', label: 'Lanjutkan Macro', when: () => settings.get('macros') === true && require('./macros').isPaused(), run: () => require('./macros').resume() },
   { id: 'macroHalt', label: 'Hentikan Macro', when: () => settings.get('macros') === true && require('./macros').isPlaying(), run: () => require('./macros').stopPlaying() },
+  { id: 'qr', label: 'Kirim ke HP (QR)', page: true, when: () => settings.get('qrShare') !== false, run: (x) => x.showQr() },
   { id: 'lockNow', label: 'Kunci Jendela Privat Sekarang', keys: '⌘;', run: (x) => x.lockPrivateNow() },
   { id: 'watch', label: 'Sedang Menonton (tahan kunci saat diam)', when: (x) => !!require('./private-lock').watchState(x), run: () => { const l = require('./private-lock'); l.setWatching(!l.watching()); } },
   { id: 'focus', label: 'Mode Fokus', keys: '⇧⌘F', run: (x) => x.toggleFocusMode() },

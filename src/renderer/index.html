@@ -25,6 +25,7 @@
         <button id="unsplitBtn" title="Pisahkan belahan jadi dua tab"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="5.5" height="10" rx="1.5"/><rect x="9" y="3" width="5.5" height="10" rx="1.5"/></svg></button>
         <button id="closePaneBtn" title="Tutup halaman aktif (⌘W)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M8 3v10M3.8 6.2l2.4 2.4M6.2 6.2 3.8 8.6" class="pane-x"/></svg></button>
       </span>
+      <button id="dupBtn" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="4.5" width="8" height="8" rx="1.6"/><path d="M5.5 4.5V3.6c0-.6.5-1.1 1.1-1.1h5.8c.6 0 1.1.5 1.1 1.1v5.8c0 .6-.5 1.1-1.1 1.1h-1.9"/></svg><span class="dup-text"></span></button>
       <button id="watchBtn" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8.5" rx="1.6"/><path d="M5.5 14h5"/><path class="play" d="M6.8 5.4v3.7l3-1.85z"/></svg><span class="watch-text"></span></button>
       <button id="macroBtn" hidden><span class="rec-dot"></span><svg class="play-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg><span class="macro-text"></span><span class="macro-count"></span><i class="macro-bar"></i></button>
       <button id="downloads" title="Download (⇧⌘J)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M3 13.5h10"/></svg><svg class="ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/></svg><span class="dot" hidden></span></button>
@@ -47,6 +48,8 @@
   <template id="star-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 2.3 1.7 3.5 3.9.6-2.8 2.7.7 3.8L8 11.1l-3.5 1.8.7-3.8-2.8-2.7 3.9-.6z"/></svg></template>
   <template id="mask-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.2c0-1 .8-1.7 1.8-1.7h8.4c1 0 1.8.7 1.8 1.7v1.6c0 2-1.6 3.7-3.6 3.7-1 0-1.6-.5-2.4-1.6-.8 1.1-1.4 1.6-2.4 1.6C3.6 11.5 2 9.8 2 7.8z"/><circle cx="5.4" cy="7.4" r="1"/><circle cx="10.6" cy="7.4" r="1"/></svg></template>
   <template id="book-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.2C6.6 3.1 4.6 2.8 2.5 3.2v9.3c2.1-.4 4.1-.1 5.5 1 1.4-1.1 3.4-1.4 5.5-1V3.2c-2.1-.4-4.1-.1-5.5 1z"/><path d="M8 4.2v9.3"/></svg></template>
+  <template id="sound-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.2h2.2L8.4 3.5v9L5.2 9.8H3z"/><path d="M10.6 5.8a3 3 0 0 1 0 4.4M12.3 4.2a5.3 5.3 0 0 1 0 7.6"/></svg></template>
+  <template id="muted-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.2h2.2L8.4 3.5v9L5.2 9.8H3z"/><path d="m10.5 6 3.5 4M14 6l-3.5 4"/></svg></template>
   <template id="x-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6M11 5l-6 6"/></svg></template>
 
   <script src="i18n.js"></script>

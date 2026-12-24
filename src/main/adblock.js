@@ -8,6 +8,7 @@ const { EventEmitter } = require('events');
 const settings = require('./settings');
 const { site } = require('./site');
 const urlCleaner = require('./url-cleaner');
+const httpsOnly = require('./https-only');
 const { t } = require('./i18n');
 
 const LISTS = [
@@ -249,12 +250,28 @@ function engineFor(pageUrl, ses) {
 let ipcRegistered = false;
 // Pasang pemblokir ke sebuah session (bisa dipanggil untuk session biasa dan session privat).
 function attachSession(ses) {
-  if (!ElectronBlocker) return; // pemblokir dimatikan (CELL_ADBLOCK=0)
+  if (!ElectronBlocker) { attachBasic(ses); return; } // pemblokir dimatikan (CELL_ADBLOCK=0)
   attach(ses);
+}
+
+// Pemblokir mati: tetap pasang pembersih link & mode HTTPS saja (Electron hanya mengizinkan satu onBeforeRequest).
+function attachBasic(ses) {
+  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    const https = httpsOnly.upgrade(details, ses);
+    if (https) return callback({ redirectURL: https });
+    if ((details.resourceType === 'mainFrame' || details.resourceType === 'subFrame') && urlCleaner.enabled()) {
+      const cleaned = urlCleaner.clean(details.url);
+      if (cleaned) return callback({ redirectURL: cleaned });
+    }
+    callback({});
+  });
 }
 
 function attach(ses) {
   ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    // Mode HTTPS saja: halaman http:// dibuka lewat https:// (opsional).
+    const https = httpsOnly.upgrade(details, ses);
+    if (https) return callback({ redirectURL: https });
     // Bersihkan link pelacak pada navigasi halaman (bukan permintaan data di dalam halaman).
     if ((details.resourceType === 'mainFrame' || details.resourceType === 'subFrame') && urlCleaner.enabled()) {
       const cleaned = urlCleaner.clean(details.url);
@@ -465,7 +482,7 @@ async function init(ses) {
     settings.set('siteLevels', map);
     settings.set('adblockOff', []);
   }
-  if (process.env.CELL_ADBLOCK === '0') return; // saklar pengembangan untuk debugging
+  if (process.env.CELL_ADBLOCK === '0') { attachBasic(ses); return; } // saklar pengembangan untuk debugging
   ({ ElectronBlocker } = await import('@ghostery/adblocker-electron'));
   attach(ses);
   await build();

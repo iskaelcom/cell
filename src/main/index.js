@@ -17,6 +17,8 @@ const { BookmarkFolderPanel } = require('./bookmark-folder-panel');
 const { BookmarkBubble } = require('./bookmark-bubble');
 const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
+const { QrPanel } = require('./qr-panel');
+const { Peek } = require('./peek');
 const { BookmarksBar } = require('./bookmarks-bar');
 const { FindBar } = require('./find-bar');
 const theme = require('./theme');
@@ -150,6 +152,8 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   tabs.bubble = new BookmarkBubble(win);
   tabs.palette = new CommandPalette(win, tabs);
   tabs.polesPanel = new PolesPanel(win, tabs);
+  tabs.qrPanel = new QrPanel(win, tabs); // kirim ke HP lewat QR (opsional)
+  tabs.peek = new Peek(win, tabs); // intip tautan dengan ⇧+klik (opsional)
   tabs.folderPanel = new BookmarkFolderPanel(win, {
     open: (url, newTab) => tabs.openBookmarkUrl(url, newTab),
     onVisible: (shown) => tabs.setBarHover('folder', shown), // bilah markah auto-hide tetap tampil selama popup terbuka

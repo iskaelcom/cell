@@ -7,6 +7,7 @@ const adblock = require('./adblock');
 const privacy = require('./privacy');
 const workspaces = require('./workspaces');
 const privateLock = require('./private-lock');
+const httpsOnly = require('./https-only');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -197,6 +198,57 @@ class TabManager {
     if (this.privateLocked && this.active?.private) { this.win.setTitle('Cell'); return; }
     const base = title || 'Cell';
     this.win.setTitle(this.privateWindow ? `${base} — ${t('Privat')}` : base);
+  }
+
+  // Halaman peringatan HTTPS saja: situs tidak mendukung https. Tombol "Tetap buka" menuju alamat http aslinya
+  // (diizinkan di will-navigate), "Kembali" ke halaman sebelumnya.
+  showHttpsWarning(tab, httpUrl, code) {
+    const wc = tab.view.webContents;
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    let host = httpUrl;
+    try { host = new URL(httpUrl).hostname; } catch { /* biarkan */ }
+    tab.httpsBlocked = httpUrl;
+    const html = `<meta charset="utf-8"><title>${esc(t('Koneksi tidak aman'))}</title>
+      <style>body{font:15px -apple-system,sans-serif;color:#666;display:grid;place-items:center;height:90vh;margin:0;text-align:center}
+      .box{max-width:460px;padding:0 24px}.ico{font-size:40px}h2{color:#333;font-weight:600;margin:10px 0}b{color:#333}
+      .btns{margin-top:22px;display:flex;gap:10px;justify-content:center}a{padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:500}
+      .back{background:#0a84ff;color:#fff}.go{color:#c0392b;border:1px solid rgba(192,57,43,.35)}small{display:block;margin-top:18px;color:#999}
+      @media(prefers-color-scheme:dark){body{background:#1e1e1e;color:#aaa}h2,b{color:#eee}}</style>
+      <div class="box"><div class="ico">⚠️</div><h2>${esc(t('Situs ini tidak mendukung koneksi aman'))}</h2>
+      <p>${t('<b>{host}</b> hanya bisa dibuka lewat HTTP. Data yang kamu kirim atau terima bisa dilihat dan diubah orang lain di jaringan yang sama.', { host: esc(host) })}</p>
+      <div class="btns"><a class="back" href="javascript:history.length>1?history.back():window.close()">${esc(t('Kembali'))}</a>
+      <a class="go" href="${esc(httpUrl)}">${esc(t('Tetap buka (tidak aman)'))}</a></div>
+      <small>${esc(t('Mode HTTPS saja aktif · kode {code}', { code }))}</small></div>`;
+    wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => { tab.url = httpUrl; this.emit(); }).catch(() => {});
+  }
+
+  // Ikon suara di tab (opsional): 'muted' kalau dibisukan, 'on' kalau sedang berbunyi. Tab terbelah: dua halamannya.
+  audioState(strip, other) {
+    if (settings.get('tabAudio') === false) return null;
+    if (this.locked || (this.privateLocked && (strip.private || other?.private))) return null;
+    const panes = [strip, other].filter((p) => p && !p.slept && !p.view.webContents.isDestroyed());
+    const wcs = panes.map((p) => p.view.webContents);
+    if (panes.some((p) => p.view.webContents.isAudioMuted() && !p.lockMuted)) return 'muted';
+    return wcs.some((w) => w.isCurrentlyAudible()) ? 'on' : null;
+  }
+
+  // Klik ikon suara / menu tab: bisukan atau nyalakan suara tab itu (kedua halaman kalau terbelah).
+  toggleMute(id) {
+    const strip = this.tabs.find((t) => t.id === id);
+    if (!strip) return;
+    const panes = [strip, strip.pane2].filter((p) => p && !p.view.webContents.isDestroyed());
+    const mute = !panes.some((p) => p.view.webContents.isAudioMuted());
+    for (const p of panes) { p.view.webContents.setAudioMuted(mute); p.lockMuted = false; }
+    this.emit();
+  }
+
+  // Kirim ke HP lewat QR (opsional): panel QR alamat halaman (atau alamat tertentu, misalnya link yang diklik kanan).
+  showQr(url, title) {
+    if (settings.get('qrShare') === false) return;
+    const tab = this.active;
+    url ||= tab && !tab.internal ? tab.url : null;
+    if (!/^https?:/.test(url || '')) { this.flash(t('Buka sebuah situs dulu'), true); return; }
+    this.qrPanel?.show(url, title ?? (url === tab?.url ? tab.title : ''));
   }
 
   // Objek TabManager asli (menu memakai proxy ke jendela aktif).
@@ -668,12 +720,15 @@ class TabManager {
       zoom.apply(wc, url); // zoom yang diingat untuk situs ini
       tab.favicon = null;
       tab.pageColor = null;
+      if (/^https?:/.test(url)) httpsOnly.done(wc.id);
       history.visit(url, wc.getTitle(), { private: tab.private, sandbox: tab.sandbox });
       changed();
     });
     wc.on('did-navigate-in-page', (_e, url, isMainFrame) => { if (isMainFrame && !tab.internal) { tab.url = url; changed(); } });
     // Tab Settings tidak boleh berpindah ke halaman lain; link dibuka di tab biasa.
     wc.on('will-navigate', (e, url) => {
+      // "Tetap buka (tidak aman)" di halaman peringatan HTTPS: situs ini boleh http sampai Cell ditutup.
+      if (tab.httpsBlocked && url === tab.httpsBlocked) { httpsOnly.allow(url, wc.session); tab.httpsBlocked = null; return; }
       if (!tab.internal) return;
       e.preventDefault();
       if (/^https?:/.test(url)) this.create(url);
@@ -698,6 +753,8 @@ class TabManager {
       }
     });
     // Warna tema situs (<meta name="theme-color">), dipakai lebih dulu seperti di Safari.
+    // Suara mulai/berhenti: perbarui ikon suara di tab.
+    wc.on('audio-state-changed', () => { if (settings.get('tabAudio') !== false) this.emit(); });
     wc.on('did-change-theme-color', (_e, color) => { tab.themeColor = color || null; this.emit(); });
     // Proses halaman crash (misalnya kehabisan memori): tampilkan halaman dengan tombol "Muat ulang".
     wc.on('render-process-gone', (_e, details) => {
@@ -716,6 +773,9 @@ class TabManager {
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return; // -3 = ERR_ABORTED (biasa saat redirect)
+      // Mode HTTPS saja: versi https gagal (tidak didukung / sertifikat salah) → peringatan + "Tetap buka".
+      const httpUrl = httpsOnly.failed(wc.id, url);
+      if (httpUrl) { this.showHttpsWarning(tab, httpUrl, code); return; }
       const html = `<meta charset="utf-8"><title>${t('Gagal memuat')}</title>
         <style>body{font:15px -apple-system,sans-serif;color:#888;display:grid;place-items:center;height:90vh;text-align:center}
         @media(prefers-color-scheme:dark){body{background:#1e1e1e}}</style>
@@ -725,7 +785,12 @@ class TabManager {
 
     // Link target=_blank jadi tab baru. Popup kecil (misalnya login OAuth) tetap jadi jendela,
     // karena butuh window.opener untuk bekerja.
-    wc.setWindowOpenHandler(({ url, disposition }) => {
+    wc.setWindowOpenHandler(({ url, disposition, features }) => {
+      // Intip tautan (opsional): ⇧+klik = disposition 'new-window' tanpa fitur jendela (bukan popup window.open).
+      if (disposition === 'new-window' && !features && !tab.internal && settings.get('linkPeek') === true && /^https?:/.test(url) && this.peek) {
+        this.peek.show(url, tab);
+        return { action: 'deny' };
+      }
       if (disposition === 'new-window' && !tab.internal) {
         // Popup dari tab privat ikut memakai session privat (cookie login tidak bocor ke session biasa).
         const webPreferences = tab.private ? { ...SAFE_PREFS, partition: sandboxes.partition(tab.sandbox) } : SAFE_PREFS;
@@ -841,6 +906,7 @@ class TabManager {
     if (!tab) return;
     const prev = this.activeStrip;
     this.panel?.hide();
+    if (prev?.id !== id) this.peek?.close(); // pindah tab: jendela intip ditutup
     this.downloadsPanel?.hide();
     this.suggest?.hide();
     this.find?.close();
@@ -937,6 +1003,7 @@ class TabManager {
     if (!url || !tab) return;
     if (isInternal(url)) { this.openPage(pageOf(url) || 'settings', url.split('#')[1]); return; }
     if (settings.get('macros') === true) require('./macros').typedUrl(this, url);
+    const dup = this.findDuplicate(url, tab);
     if (tab.internal && this.stripOf(tab)?.pane2) {
       // Halaman Cell di tab terbelah: ganti halaman itu saja, belahan tetap.
       this.replacePane(tab, this.create(url, { activate: false, detached: true, private: tab.private }));
@@ -946,13 +1013,51 @@ class TabManager {
     if (tab.internal) {
       // Mengetik alamat di halaman Cell (Pengaturan, tab baru, …): buka di tab biasa di posisi yang sama.
       const i = this.tabs.indexOf(tab);
-      this.create(url, { index: i + 1 });
+      const created = this.create(url, { index: i + 1 });
       this.close(tab.id);
+      if (dup) this.offerDuplicate(created, dup, true);
       return;
     }
+    const fresh = isBlank(tab.url) && !tab.view.webContents.navigationHistory.canGoBack();
     tab.url = url;
     tab.view.webContents.loadURL(url).catch(() => {});
     this.focusPage();
+    if (dup) this.offerDuplicate(tab, dup, fresh);
+    this.emit();
+  }
+
+  // ---- Peringatan tab ganda (opsional) ----
+  // Alamat sama (tanpa #, garis miring akhir, www.) sudah terbuka di tab lain jendela ini?
+  findDuplicate(url, except) {
+    if (settings.get('dupTabs') !== true) return null;
+    const norm = (u) => { try { const x = new URL(u); return (x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '') + x.search).toLowerCase(); } catch { return null; } };
+    const key = norm(url);
+    if (!key) return null;
+    return this.panes.find((p) => p !== except && !p.internal && !!p.private === !!except?.private && norm(p.url) === key) || null;
+  }
+
+  // Tawarkan "Pindah" di toolbar selama 8 detik. fresh: tab baru khusus alamat ini (ditutup kalau pindah).
+  offerDuplicate(tab, other, fresh) {
+    clearTimeout(this.dupTimer);
+    this.dupOffer = { tabId: tab.id, otherId: other.id, fresh };
+    this.dupTimer = setTimeout(() => { this.dupOffer = null; this.emit(); }, 8000);
+    this.emit();
+  }
+
+  switchToDuplicate() {
+    const offer = this.dupOffer;
+    this.dupOffer = null;
+    clearTimeout(this.dupTimer);
+    if (!offer) return;
+    const other = this.panes.find((p) => p.id === offer.otherId);
+    const tab = this.panes.find((p) => p.id === offer.tabId);
+    if (!other) { this.emit(); return; }
+    const strip = this.stripOf(other);
+    if (strip) { if (strip.pane2) strip.focus = other === strip.pane2 ? 2 : 1; this.activate(strip.id); }
+    if (tab && tab !== other) {
+      if (offer.fresh) this.close(tab.id, { keepWindow: true });
+      else if (tab.view.webContents.navigationHistory.canGoBack()) tab.view.webContents.navigationHistory.goBack();
+    }
     this.emit();
   }
 
@@ -1067,6 +1172,7 @@ class TabManager {
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
       toolbarLayout: settings.toolbarLayout(),
+      dup: this.dupOffer && this.dupOffer.tabId === this.active?.id ? true : null,
       locked: !!this.locked, // jendela privat terkunci: isi toolbar disamarkan
       watch: privateLock.watchState(this),
       macro: settings.get('macros') === true ? require('./macros').state(this) : null,
@@ -1090,6 +1196,7 @@ class TabManager {
           sandboxColor: sb?.color || null, sandboxNumber: sb ? (sb.id === 'shared' ? 0 : sb.number) : null,
           readerable: !!shown.readerable, reader: !!shown.reader, asleep: !!(strip.slept || strip.sleeping),
           split: other ? { favicon: other.favicon, title: other.title || other.url, side: shown === strip ? 'left' : 'right' } : null,
+          audio: this.audioState(strip, other),
         };
       }),
       split: this.splitGeometry(),
@@ -1186,6 +1293,8 @@ class TabManager {
     // Pembatas belah layar digeser (dari celah pembatas di toolbar).
     on('ui:splitDragStart', () => this.startSplitDrag());
     // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
+    on('ui:tabMute', (id) => this.toggleMute(id));
+    on('ui:dupSwitch', () => this.switchToDuplicate());
     on('ui:watch', () => privateLock.setWatching(!privateLock.watching()));
     on('ui:macroStop', () => { const m = require('./macros'); if (m.recording(this)) m.stopRecording(); else if (m.isPaused()) m.resume(); else m.stopPlaying(); });
     on('ui:poles', (right) => this.openPoles(Number(right) || undefined));
@@ -1259,6 +1368,7 @@ class TabManager {
       const right = this.tabs.slice(i + 1).filter((t) => !t.pinned).map((t) => t.id);
       popupAt(Menu.buildFromTemplate([
         ...(!this.tabs[i].private && !this.tabs[i].internal ? [{ label: t(this.tabs[i].pinned ? 'Lepas Sematan' : 'Sematkan Tab'), click: () => this.togglePin(id) }, { type: 'separator' }] : []),
+        ...(settings.get('tabAudio') !== false ? [{ label: t(this.tabs[i].view.webContents.isAudioMuted() ? 'Nyalakan Suara Tab' : 'Bisukan Tab'), click: () => this.toggleMute(id) }, { type: 'separator' }] : []),
         { label: t('Tutup Tab'), click: () => this.close(id) },
         { label: t('Tutup Tab Lain'), enabled: others.length > 0, click: () => this.closeMany(others, id) },
         { label: t('Tutup Tab di Kanan'), enabled: right.length > 0, click: () => this.closeMany(right, id) },

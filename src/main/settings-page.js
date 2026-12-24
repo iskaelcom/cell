@@ -76,6 +76,7 @@ function snapshot() {
     workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
     splitView: settings.get('splitView') === true,
     focusMode: settings.get('focusMode') === true,
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -150,6 +151,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly'].includes(key)) settings.set(key, !!value);
     if (key === 'focusMode') settings.set('focusMode', !!value);
     if (key === 'toolbarLayout' && value && typeof value === 'object') {
       settings.set('toolbarLayout', { left: value.left, right: value.right, hidden: value.hidden });
