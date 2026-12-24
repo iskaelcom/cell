@@ -8,6 +8,7 @@ const privacy = require('./privacy');
 const workspaces = require('./workspaces');
 const privateLock = require('./private-lock');
 const httpsOnly = require('./https-only');
+const siteNotes = require('./site-notes');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -249,6 +250,26 @@ class TabManager {
     url ||= tab && !tab.internal ? tab.url : null;
     if (!/^https?:/.test(url || '')) { this.flash(t('Buka sebuah situs dulu'), true); return; }
     this.qrPanel?.show(url, title ?? (url === tab?.url ? tab.title : ''));
+  }
+
+  // Catatan per situs (opsional): situs halaman aktif, atau null (bukan situs web / tab privat / terkunci).
+  siteNoteSite() {
+    const tab = this.active;
+    if (!siteNotes.enabled() || !tab || tab.internal || tab.private || this.locked) return null;
+    return siteNotes.siteOf(tab.url);
+  }
+
+  siteNoteState() {
+    const site = this.siteNoteSite();
+    return site ? { has: siteNotes.has(site) } : null;
+  }
+
+  toggleSiteNote() {
+    if (!siteNotes.enabled()) return;
+    if (this.active?.private) { this.flash(t('Catatan situs tidak tersedia di jendela privat'), true); return; }
+    const site = this.siteNoteSite();
+    if (!site) { this.flash(t('Buka sebuah situs dulu'), true); return; }
+    this.notesPanel?.toggle(site);
   }
 
   // Objek TabManager asli (menu memakai proxy ke jendela aktif).
@@ -906,7 +927,7 @@ class TabManager {
     if (!tab) return;
     const prev = this.activeStrip;
     this.panel?.hide();
-    if (prev?.id !== id) this.peek?.close(); // pindah tab: jendela intip ditutup
+    if (prev?.id !== id) { this.peek?.close(); this.notesPanel?.hide(); } // pindah tab: jendela intip & catatan ditutup
     this.downloadsPanel?.hide();
     this.suggest?.hide();
     this.find?.close();
@@ -1171,6 +1192,7 @@ class TabManager {
       zoom: this.active && !this.active.internal ? Math.round(this.active.view.webContents.getZoomFactor() * 100) : null,
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
+      siteNote: this.siteNoteState(),
       toolbarLayout: settings.toolbarLayout(),
       dup: this.dupOffer && this.dupOffer.tabId === this.active?.id ? true : null,
       locked: !!this.locked, // jendela privat terkunci: isi toolbar disamarkan
@@ -1295,6 +1317,7 @@ class TabManager {
     // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
     on('ui:tabMute', (id) => this.toggleMute(id));
     on('ui:dupSwitch', () => this.switchToDuplicate());
+    on('ui:siteNote', () => this.toggleSiteNote());
     on('ui:watch', () => privateLock.setWatching(!privateLock.watching()));
     on('ui:macroStop', () => { const m = require('./macros'); if (m.recording(this)) m.stopRecording(); else if (m.isPaused()) m.resume(); else m.stopPlaying(); });
     on('ui:poles', (right) => this.openPoles(Number(right) || undefined));

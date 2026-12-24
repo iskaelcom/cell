@@ -82,6 +82,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **49. Bingkai jendela Windows** — tombol minimize/maximize/close bawaan di kanan toolbar (title bar overlay, warnanya ikut toolbar); toolbar tidak menyisakan ruang tombol macOS di kiri; menu aplikasi khas macOS tidak dipakai.
 - [x] **50. Teks "Mac" → "komputer" di Windows** — misalnya "Kunci saat komputer dikunci (Win+L) atau tidur", "Saat komputer diam".
 - [x] **51. Impor dari browser lain di Windows** — jalur profil Chrome/Edge/Brave versi Windows (`%LOCALAPPDATA%`); impor Safari hanya di Mac.
+- [x] **55. Catatan per situs** — opsional; ikon catatan di kolom alamat (titik = ada catatan), klik kanan halaman / ⌘K; tersimpan otomatis per situs di perangkat ini, tidak di jendela privat; daftar & hapus di Pengaturan.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.
 - [x] **54. Mode Fokus di Windows** — tombol minimize/maximize/close bawaan tidak bisa disembunyikan, jadi di Windows/Linux Mode Fokus sekaligus membuat jendela layar penuh (seperti Zen Mode VS Code). Keluar layar penuh (F11/Esc) ikut mematikan Mode Fokus.

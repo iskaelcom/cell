@@ -18,6 +18,8 @@ const { BookmarkBubble } = require('./bookmark-bubble');
 const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
+const { NotesPanel } = require('./notes-panel');
+const siteNotes = require('./site-notes');
 const { Peek } = require('./peek');
 const { BookmarksBar } = require('./bookmarks-bar');
 const { FindBar } = require('./find-bar');
@@ -55,7 +57,7 @@ function markRunning() {
 
 const allTabs = () => [...windows];
 let quitting = false; // ⌘Q: semua jendela ditutup, sesi jendela utama jangan ditimpa jendela lain
-app.on('before-quit', () => { quitting = true; });
+app.on('before-quit', () => { quitting = true; siteNotes.flush(); });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
   const focused = BrowserWindow.getFocusedWindow();
@@ -128,6 +130,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
       nodeIntegration: false,
     },
   });
+  win.setMaxListeners(30); // banyak panel memasang pendengar resize/closed sendiri-sendiri
   // Jendela baru sedikit bergeser dari jendela aktif, seperti di macOS.
   const from = currentTabs()?.win;
   if (from && !from.isDestroyed()) { const [x, y] = from.getPosition(); win.setPosition(x + 28, y + 28); }
@@ -153,6 +156,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   tabs.palette = new CommandPalette(win, tabs);
   tabs.polesPanel = new PolesPanel(win, tabs);
   tabs.qrPanel = new QrPanel(win, tabs); // kirim ke HP lewat QR (opsional)
+  tabs.notesPanel = new NotesPanel(win, tabs); // catatan per situs (opsional)
   tabs.peek = new Peek(win, tabs); // intip tautan dengan ⇧+klik (opsional)
   tabs.folderPanel = new BookmarkFolderPanel(win, {
     open: (url, newTab) => tabs.openBookmarkUrl(url, newTab),
@@ -255,6 +259,8 @@ app.whenReady().then(async () => {
   // Macro: mulai/berhenti merekam, disimpan, dihapus → menu, toolbar & Pengaturan ikut diperbarui.
   const macros = require('./macros');
   macros.events.on('changed', settingsChanged);
+  // Catatan situs berubah → titik di ikon catatan & daftar di Pengaturan diperbarui.
+  siteNotes.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
   macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
   // Lupa password kunci privat: tutup semua jendela & tab privat (isinya memang hilang saat ditutup).

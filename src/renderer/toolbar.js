@@ -281,6 +281,9 @@ function updateNode(tab, compact) {
     el._book.hidden = !(tab.readerable || tab.reader);
     el._book.classList.toggle('on', !!tab.reader);
     el._book.title = t(tab.reader ? 'Keluar dari mode baca (⌥⌘R)' : 'Mode baca (⌥⌘R)');
+    el._note.hidden = !state.siteNote;
+    el._note.classList.toggle('has', !!state.siteNote?.has);
+    el._note.title = t(state.siteNote?.has ? 'Catatan situs ini (ada catatan)' : 'Catatan situs ini');
     const canMark = /^https?:/.test(tab.url || '');
     el._star.hidden = !canMark;
     el._star.classList.toggle('on', !!state.bookmarked);
@@ -299,6 +302,10 @@ function createNode(id) {
   el._book = document.createElement('span');
   el._book.className = 'book';
   el._book.append($('book-icon').content.cloneNode(true));
+  el._note = document.createElement('span');
+  el._note.className = 'note';
+  el._note.hidden = true;
+  el._note.append($('note-icon').content.cloneNode(true));
   el._star = document.createElement('span');
   el._star.className = 'star';
   el._star.append($('star-icon').content.cloneNode(true));
@@ -311,9 +318,10 @@ function createNode(id) {
   el._audio.hidden = true;
   el._audio.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:tabMute', id); });
   el._audio.addEventListener('mousedown', (e) => e.stopPropagation()); // jangan mulai menyeret tab
-  el.append(el._icon, el._audio, el._book, el._title, el._zoom, el._star, el._x); // ikon mode baca di kiri kolom URL
+  el.append(el._icon, el._audio, el._book, el._title, el._zoom, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
   el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
+  el._note.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:siteNote'); });
   el._star.addEventListener('click', (e) => { e.stopPropagation(); const r = el._star.getBoundingClientRect(); api.send('ui:bookmark', r.right, r.bottom + 6); });
 
   el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });

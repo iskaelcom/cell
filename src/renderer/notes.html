@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <link rel="stylesheet" href="notes.css">
+</head>
+<body>
+  <div id="panel">
+    <header>
+      <div><h1>Catatan Situs</h1><div id="site" class="site"></div></div>
+      <button id="close" title="Tutup (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6M11 5l-6 6"/></svg></button>
+    </header>
+    <textarea id="text" spellcheck="false" placeholder="Tulis catatan untuk situs ini…"></textarea>
+    <div class="foot"><span id="status">Tersimpan otomatis di perangkat ini.</span></div>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="notes.js"></script>
+</body>
+</html>

@@ -286,7 +286,7 @@ $('macroImport').onclick = async () => {
   try { const n = await api.macroImport(); if (n != null) { data = await api.get(); render(); toast(t('{n} macro diimpor', { n })); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
 };
 $('macroExportAll').onclick = async () => { const f = await api.macroExport(null); if (f) toast(t('Macro diekspor')); };
-for (const k of ["tabAudio", "dupTabs", "linkPeek", "qrShare", "httpsOnly"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
+for (const k of ["tabAudio", "dupTabs", "linkPeek", "qrShare", "httpsOnly", "siteNotes"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
 $('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))));
 
 // ---- Umum ----
@@ -953,8 +953,29 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
-  for (const k of ["tabAudio", "dupTabs", "linkPeek", "qrShare", "httpsOnly"]) setSwitch($(k), data.extras[k]);
+  for (const k of ["tabAudio", "dupTabs", "linkPeek", "qrShare", "httpsOnly", "siteNotes"]) setSwitch($(k), data.extras[k]);
   setSwitch($('focusMode'), data.focusMode);
+  // Daftar catatan per situs (hanya kalau fiturnya menyala).
+  $('siteNoteList').replaceChildren(...(data.extras.siteNotes ? data.siteNotes : []).map(({ site, text }) => {
+    const row = document.createElement('div');
+    row.className = 'row site';
+    const box = document.createElement('div');
+    box.className = 'text';
+    const name = document.createElement('div');
+    name.className = 'label';
+    name.textContent = site;
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = text.replace(/\s+/g, ' ');
+    box.append(name, hint);
+    const rm = document.createElement('button');
+    rm.className = 'remove';
+    rm.title = t('Hapus catatan {site}', { site });
+    rm.append(xIcon());
+    rm.onclick = () => call(api.setGeneral('siteNoteRemove', site), t('Catatan dihapus'));
+    row.append(box, rm);
+    return row;
+  }));
   renderMacros();
   renderToolbarLayout();
   $('tabSleep').value = String(data.tabSleep || 0);
