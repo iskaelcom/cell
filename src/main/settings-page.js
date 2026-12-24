@@ -19,7 +19,7 @@ const poles = require('./poles');
 const path = require('path');
 const fs = require('fs');
 
-const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'poles', 'adblock', 'filters', 'sites', 'privacy', 'data', 'about'];
+const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'poles', 'macros', 'adblock', 'filters', 'sites', 'privacy', 'data', 'about'];
 
 let getBookmarksBarMode = () => 'never';
 
@@ -76,12 +76,16 @@ function snapshot() {
     workspaces: { enabled: workspaces.enabled(), list: workspaces.list() },
     splitView: settings.get('splitView') === true,
     focusMode: settings.get('focusMode') === true,
+    macros: (() => {
+      const m = require('./macros');
+      return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
+    })(),
     toolbarLayout: settings.toolbarLayout(),
     tabSleep: Number(settings.get('tabSleep')) || 0,
     poles: { enabled: poles.enabled(), sites: poles.sites() },
     hideCookieBanners: settings.get('hideCookieBanners') === true,
     jsOffSites: adblock.jsOffSites(),
-    privateLock: { mode: privateLock.mode(), hasPassword: privateLock.hasPassword() },
+    privateLock: { mode: privateLock.mode(), hasPassword: privateLock.hasPassword(), hidden: privateLock.hiddenCount(), onScreenLock: settings.get('privateLockScreen') === true, idle: Number(settings.get('privateLockIdle')) || 0 },
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
     clearOnExit: { choices: exitCleaner.choices(), keep: exitCleaner.keepList() },
@@ -96,7 +100,7 @@ function snapshot() {
 
 // isSettings(webContents): apakah pengirim adalah tab Settings.
 // settingsContents(): semua webContents tab Settings yang terbuka (untuk kirim status).
-function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents, onChanged, setBookmarksBarMode, getBookmarksBarMode: getBarMode }) {
+function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settingsContents, onChanged, setBookmarksBarMode, getBookmarksBarMode: getBarMode }) {
   getBookmarksBarMode = getBarMode;
   const handle = (channel, fn) => ipcMain.handle(channel, async (e, ...args) => {
     if (!isSettings(e.sender)) throw new Error('ditolak');
@@ -140,6 +144,12 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
     if (key === 'tabSleep' && [0, 5, 15, 30, 60, 120].includes(Number(value))) settings.set('tabSleep', Number(value));
     if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
+    if (key === 'macros') {
+      settings.set('macros', !!value);
+      if (!value) { const m = require('./macros'); m.stopRecording(false); m.stopPlaying(); }
+    }
+    if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
+    if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
     if (key === 'focusMode') settings.set('focusMode', !!value);
     if (key === 'toolbarLayout' && value && typeof value === 'object') {
       settings.set('toolbarLayout', { left: value.left, right: value.right, hidden: value.hidden });
@@ -169,6 +179,77 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
   });
   const winFor = () => BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
   const stamp = () => new Date().toISOString().slice(0, 10);
+  // ---- Macro: CSV, impor & ekspor ----
+  const pendingCsv = {}; // CSV yang sudah dipilih per macro (dibaca di sini, tidak lewat halaman)
+  raw('cs:macroCsv', async (id) => {
+    const m = require('./macros');
+    const macro = m.list().find((x) => x.id === id);
+    if (!macro) return null;
+    const { canceled, filePaths } = await dialog.showOpenDialog(winFor(), {
+      title: i18n.t('Pilih file CSV'), filters: [{ name: 'CSV', extensions: ['csv', 'txt'] }], properties: ['openFile'],
+    });
+    if (canceled || !filePaths[0]) return null;
+    if (fs.statSync(filePaths[0]).size > 20 * 1024 * 1024) throw new Error(i18n.t('File CSV terlalu besar (maksimal 20 MB)'));
+    const csv = m.parseCsv(fs.readFileSync(filePaths[0], 'utf8'));
+    if (!csv.headers.length || !csv.rows.length) throw new Error(i18n.t('CSV kosong atau tanpa judul kolom'));
+    pendingCsv[id] = { ...csv, file: path.basename(filePaths[0]) };
+    const columns = m.columnsOf(macro);
+    return { file: path.basename(filePaths[0]), count: csv.rows.length, headers: csv.headers, preview: csv.rows.slice(0, 3), columns, missing: columns.filter((c) => !csv.headers.includes(c)) };
+  });
+  raw('cs:macroPlayCsv', (id, delay) => {
+    const csv = pendingCsv[id];
+    if (!csv) return false;
+    delete pendingCsv[id];
+    playMacro?.(String(id), { ...csv, delay: Number(delay) || 0 });
+    return true;
+  });
+  raw('cs:macroSaveResults', async (id) => {
+    const m = require('./macros');
+    const text = m.resultsCsv(id);
+    if (!text) return null;
+    const macro = m.list().find((x) => x.id === id);
+    const { canceled, filePath } = await dialog.showSaveDialog(winFor(), {
+      title: i18n.t('Simpan hasil macro'), defaultPath: path.join(app.getPath('downloads'), `${(macro?.name || 'Macro').replace(/[\\/:*?"<>|]/g, '-')} - hasil ${stamp()}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }],
+    });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, text);
+    return filePath;
+  });
+  raw('cs:macroSaveFailed', async (id) => {
+    const m = require('./macros');
+    const text = m.failedCsv(id);
+    if (!text) return null;
+    const { canceled, filePath } = await dialog.showSaveDialog(winFor(), {
+      title: i18n.t('Simpan baris yang gagal'), defaultPath: path.join(app.getPath('downloads'), `${m.lastRun(id).file.replace(/\.csv$/i, '')} - gagal.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }],
+    });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, text);
+    return filePath;
+  });
+  // id: satu macro; site: semua macro situs itu; keduanya kosong: semua macro.
+  raw('cs:macroExport', async (id, site) => {
+    const m = require('./macros');
+    const one = id ? m.list().find((x) => x.id === id) : null;
+    const ids = one ? [one.id] : site ? m.list().filter((x) => m.siteOf(x) === site).map((x) => x.id) : null;
+    const name = (one ? one.name : site ? `Macro ${site}` : i18n.t('Macro Cell')).replace(/[\\/:*?"<>|]/g, '-');
+    const { canceled, filePath } = await dialog.showSaveDialog(winFor(), {
+      title: i18n.t('Ekspor macro'), defaultPath: path.join(app.getPath('downloads'), `${name}.json`), filters: [{ name: 'Macro Cell', extensions: ['json'] }],
+    });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, JSON.stringify(m.exportData(ids), null, 2));
+    return filePath;
+  });
+  raw('cs:macroImport', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(winFor(), {
+      title: i18n.t('Impor macro'), filters: [{ name: 'Macro Cell', extensions: ['json'] }], properties: ['openFile'],
+    });
+    if (canceled || !filePaths[0]) return null;
+    let data;
+    try { data = JSON.parse(fs.readFileSync(filePaths[0], 'utf8')); } catch { throw new Error(i18n.t('Bukan file macro Cell')); }
+    const n = require('./macros').importData(data);
+    onChanged();
+    return n;
+  });
   raw('cs:importSources', () => importer.sources());
   raw('cs:import', async (sourceId, what) => {
     let result;
@@ -285,6 +366,15 @@ function registerSettingsIpc({ forgotLockPassword, isSettings, settingsContents,
   });
   handle('cs:removePoles', (siteKey) => poles.reset(String(siteKey)));
   handle('cs:clearPoles', () => poles.resetAll());
+  handle('cs:revealPrivate', () => privateLock.revealHidden());
+  handle('cs:macro', (action, id, a, b) => {
+    const m = require('./macros');
+    if (action === 'rename') m.rename(String(id), a);
+    if (action === 'remove') m.remove(String(id));
+    if (action === 'play') playMacro?.(String(id));
+    if (action === 'stop') m.stopPlaying();
+    if (action === 'step') m.editStep(String(id), Number(a), b);
+  });
   handle('cs:jsOn', (siteKey) => adblock.setJsOff(`https://${String(siteKey)}/`, false, null));
   handle('cs:setDefaultZoom', (percent) => { if (zoom.STEPS.includes(Number(percent))) settings.set('defaultZoom', Number(percent)); });
   handle('cs:removeSiteZoom', (host) => { const m = { ...zoom.siteZooms() }; delete m[String(host)]; settings.set('siteZoom', m); });

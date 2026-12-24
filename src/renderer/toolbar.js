@@ -81,6 +81,39 @@ function render() {
   renderSplit(state.split);
   renderSplitTools();
   renderLayout(state.toolbarLayout);
+  renderMacro(state.macro);
+  renderWatch(state.watch);
+  document.documentElement.classList.toggle('locked', !!state.locked);
+}
+
+// "Sedang menonton": tahan kunci-saat-diam jendela privat (pengguna menekannya sendiri saat menonton video).
+function renderWatch(w) {
+  const btn = $('watchBtn');
+  btn.hidden = !w;
+  if (!w) return;
+  btn.classList.toggle('on', !!w.on);
+  btn.querySelector('.watch-text').textContent = w.on ? t('Menonton') : '';
+  btn.title = w.on
+    ? t('Sedang menonton: kunci saat diam ditahan (maks. 4 jam). Klik untuk mematikan.')
+    : t('Sedang menonton video? Klik supaya jendela privat tidak terkunci setelah diam {n} menit.', { n: w.minutes });
+}
+
+// Macro sedang direkam/diputar: tombol merah kecil, klik untuk berhenti.
+function renderMacro(m) {
+  const btn = $('macroBtn');
+  btn.hidden = !m;
+  if (!m) return;
+  const paused = !!m.paused;
+  btn.classList.toggle('playing', !!m.playing && !paused);
+  btn.classList.toggle('paused', paused);
+  // Banyak baris CSV: kemajuan dihitung per baris; satu putaran: per langkah.
+  const csv = m.playing && m.rows > 0;
+  btn.querySelector('.macro-text').textContent = m.recording ? t('Rekam') : paused ? t('Captcha · Lanjutkan') : csv ? t('Baris') : t('Macro');
+  btn.querySelector('.macro-count').textContent = m.recording || paused ? (m.recording ? m.steps : '') : csv ? `${m.row}/${m.rows}` : `${m.index}/${m.total}`;
+  btn.style.setProperty('--p', !m.playing ? 0 : csv ? (m.row - 1 + m.index / m.total) / m.rows : m.index / m.total);
+  btn.title = m.recording ? t('Berhenti merekam & simpan macro')
+    : paused ? t('Selesaikan captcha di halaman, lalu klik untuk melanjutkan (berhenti: menu Tampilan → Hentikan Macro)')
+    : t('Hentikan macro');
 }
 
 // Susunan tombol toolbar dari Pengaturan → Tampilan: urutan per sisi & tombol yang disembunyikan.
@@ -414,6 +447,8 @@ $('workspace').onclick = () => { const r = $('workspace').getBoundingClientRect(
 $('downloads').onclick = () => api.send('ui:downloads', $('downloads').getBoundingClientRect().right);
 api.onOpenDownloads(() => $('downloads').click());
 $('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);
+$('watchBtn').onclick = () => api.send('ui:watch');
+$('macroBtn').onclick = () => api.send('ui:macroStop');
 $('polesBtn').onclick = () => api.send('ui:poles', $('polesBtn').getBoundingClientRect().right);
 $('menu').onclick = () => {
   // Buka dari tepi kanan tombol: macOS membalik menu yang tidak muat ke kanan,
@@ -482,7 +517,7 @@ api.onFlash((text) => {
   if (isEditing()) return;
   clearTimeout(flashTimer);
   address.classList.add('flash');
-  hostEl.textContent = '✓ ' + text;
+  hostEl.textContent = text.startsWith('!') ? '⚠ ' + text.slice(1) : '✓ ' + text;
   flashTimer = setTimeout(() => { address.classList.remove('flash'); renderDisplay(activeTab()); }, 1600);
 });
 // ⌘D: buka menu markah dari posisi bintang.

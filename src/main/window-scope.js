@@ -24,7 +24,11 @@ function windowScope(win) {
     },
     // tutup webContents milik popup/lapisan saat jendela ditutup
     own(view) {
-      cleanups.push(() => { if (!view.webContents.isDestroyed()) view.webContents.close(); });
+      cleanups.push(() => { if (view.webContents && !view.webContents.isDestroyed()) view.webContents.close(); });
+    },
+    // fungsi bebas yang dijalankan saat jendela ditutup (misalnya membatalkan timer)
+    onClose(fn) {
+      if (closed) fn(); else cleanups.push(fn);
     },
   };
 }

@@ -52,6 +52,8 @@ function markRunning() {
 }
 
 const allTabs = () => [...windows];
+let quitting = false; // ⌘Q: semua jendela ditutup, sesi jendela utama jangan ditimpa jendela lain
+app.on('before-quit', () => { quitting = true; });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
   const focused = BrowserWindow.getFocusedWindow();
@@ -64,7 +66,8 @@ const tabsProxy = new Proxy({}, {
     if (!tabs) return () => {};
     const v = tabs[key];
     // Jendela privat terkunci: shortcut menu (⌘T, ⌘W, ⌘L, …) tidak berbuat apa-apa.
-    if (privateLock.blocksInput(tabs) && typeof v === 'function') return () => {};
+    // ⌘; tetap boleh (tekan kedua menyembunyikan yang sudah terkunci).
+    if (privateLock.blocksInput(tabs) && typeof v === 'function' && key !== 'lockPrivateNow') return () => {};
     return typeof v === 'function' ? v.bind(tabs) : v;
   },
 });
@@ -142,6 +145,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
     onVisible: (shown) => tabs.setBarHover('folder', shown), // bilah markah auto-hide tetap tampil selama popup terbuka
   });
   tabs.openPrivateWindow = () => createWindow({ privateWindow: true });
+  tabs.openWindow = () => createWindow(); // ⌘N: jendela biasa baru
   privateLock.attach(tabs); // kunci jendela/tab privat setelah lama tidak difokus (opsional)
   tabs.onPrivateClosed = (sandboxId) => releaseIfUnused(sandboxId);
 
@@ -170,6 +174,12 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   win.on('closed', () => {
     const used = [...new Set(tabs.panes.filter((x) => x.private).map((x) => x.sandbox))];
     windows.delete(tabs);
+    // Jendela penyimpan sesi ditutup sementara jendela biasa lain masih terbuka (bukan saat keluar dari Cell):
+    // tugas menyimpan sesi pindah ke jendela itu, supaya sesi yang dipulihkan nanti berisi tab yang memang masih terbuka.
+    if (tabs.persist && !quitting) {
+      const next = allTabs().find((x) => !x.privateWindow);
+      if (next) { next.persist = true; next.saveSession(); }
+    }
     // Sandbox privat yang tidak dipakai jendela lain: hapus datanya.
     used.forEach(releaseIfUnused);
     rebuildMenu();
@@ -228,6 +238,11 @@ app.whenReady().then(async () => {
     }
     for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh');
   };
+  // Macro: mulai/berhenti merekam, disimpan, dihapus → menu, toolbar & Pengaturan ikut diperbarui.
+  const macros = require('./macros');
+  macros.events.on('changed', settingsChanged);
+  privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
+  macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
   // Lupa password kunci privat: tutup semua jendela & tab privat (isinya memang hilang saat ditutup).
   const closeAllPrivate = () => {
     for (const tabs of allTabs()) {
@@ -261,6 +276,7 @@ app.whenReady().then(async () => {
     openUrl: (url, background, wc) => openFrom(wc, url, background),
   });
   registerSettingsIpc({
+    playMacro: (id, csv) => { const tabs = currentTabs(); if (tabs) require('./macros').play(tabs, id, csv); },
     forgotLockPassword: () => privateLock.forgot(closeAllPrivate),
     isSettings: isPage('settings'),
     settingsContents: () => pageContents('settings'),
@@ -275,3 +291,5 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => app.quit());
+// Klik ikon Dock saat tidak ada jendela yang tampil (misalnya hanya tersisa jendela privat tersembunyi): buka jendela biasa.
+app.on('activate', () => { if (app.isReady() && windows.size && ![...windows].some((t) => !t.win.isDestroyed() && t.win.isVisible())) createWindow(); });

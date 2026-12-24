@@ -16,6 +16,7 @@
       <a href="#newtab" data-section="newtab"><span class="ico orange"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M8 6v4M6 8h4"/></svg></span>Tab Baru</a>
       <a href="#tabs" data-section="tabs"><span class="ico teal"><svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="9" rx="1.8"/><path d="M2 6.5h12M5 4V2.8h6V4"/></svg></span>Tab &amp; Jendela</a>
       <a href="#poles" data-section="poles"><span class="ico pink"><svg viewBox="0 0 16 16"><path d="M8 2.2A5.8 5.8 0 0 0 8 13.8c.9 0 1.2-.7.9-1.4-.4-.9.2-1.9 1.2-1.9H12a1.9 1.9 0 0 0 1.8-2A6 6 0 0 0 8 2.2z"/><circle cx="5.4" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="5.1" r="1" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></span>Poles</a>
+      <a href="#macros" data-section="macros"><span class="ico red"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="2.4" fill="currentColor" stroke="none"/></svg></span>Macro</a>
       <div class="nav-label">Pemblokir Iklan</div>
       <a href="#adblock" data-section="adblock"><span class="ico indigo"><svg viewBox="0 0 16 16"><path d="M8 1.8 2.8 3.6v4c0 3.1 2.2 5.4 5.2 6.6 3-1.2 5.2-3.5 5.2-6.6v-4z"/></svg></span>Tingkat &amp; Daftar Filter</a>
       <a href="#filters" data-section="filters"><span class="ico teal"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"/></svg></span>Filter Saya</a>
@@ -287,6 +288,28 @@
       </div>
     </section>
 
+    <!-- Macro -->
+    <section id="macros">
+      <h1>Macro</h1>
+      <p class="sub">Rekam klik, ketikan, dan alamat di sebuah situs, lalu putar ulang kapan saja. Tersimpan di perangkat ini saja.</p>
+      <div class="group">
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Macro</div><div class="hint">Saat mati, tidak ada skrip atau proses tambahan sama sekali. Mulai merekam dari menu Tampilan → Rekam Macro atau ⌘K.</div></div>
+            <button class="switch" id="macrosOn" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group" id="macroGroup">
+        <div class="group-head"><h2>Macro tersimpan</h2>
+          <span class="head-actions"><button class="link" id="macroImport">Impor…</button><button class="link" id="macroExportAll">Ekspor semua…</button></span></div>
+        <div class="card" id="macroList"></div>
+        <p class="group-hint">Data dari CSV: tulis <code>{{nama_kolom}}</code> di isi langkah Ketik atau alamat Buka, lalu pilih <b>CSV…</b> — macro diulang untuk setiap baris. Captcha membuat macro dijeda sampai kamu menyelesaikannya.</p>
+        <p class="group-hint">Kata sandi tidak ikut direkam maupun diekspor. Kalau perlu, isi sendiri di langkahnya — disimpan tanpa enkripsi di perangkat ini.</p>
+      </div>
+    </section>
+
+
 
     <!-- Pemblokir: tingkat & daftar -->
     <section id="adblock">
@@ -415,6 +438,30 @@ example.com##.banner-iklan
               <option value="15">Setelah 15 menit</option>
               <option value="30">Setelah 30 menit</option>
             </select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Kunci saat Mac dikunci atau tidur</div><div class="hint">Saat kamu mengunci Mac (⌃⌘Q), menutup laptop, atau Mac tidur.</div></div>
+            <button class="switch" id="privateLockScreen" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Kunci saat Mac diam</div><div class="hint">Tidak ada gerakan mouse atau ketikan di Mac. Sedang menonton video? Klik tombol ▶ di toolbar supaya tidak terkunci.</div></div>
+            <select id="privateLockIdle">
+              <option value="0">Mati</option>
+              <option value="1">1 menit</option>
+              <option value="3">3 menit</option>
+              <option value="5">5 menit</option>
+              <option value="10">10 menit</option>
+              <option value="15">15 menit</option>
+              <option value="30">30 menit</option>
+            </select>
+          </div>
+          <div class="row" id="hiddenPrivateRow" hidden>
+            <div class="text"><div class="label">Jendela privat tersembunyi</div><div class="hint" id="hiddenPrivateHint"></div></div>
+            <button class="btn" id="revealPrivate">Tampilkan</button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Kunci sekarang</div><div class="hint">Tekan sekali: semua jendela & tab privat terkunci. Tekan lagi: yang terkunci disembunyikan, dan hanya bisa dimunculkan dari sini.</div></div>
+            <kbd class="shortcut">⌘;</kbd>
           </div>
           <form class="row add" id="lockForm">
             <input id="lockOld" type="password" placeholder="Password lama" autocomplete="off">

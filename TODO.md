@@ -55,6 +55,9 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [ ] **39. Kontrol kecepatan video** — 1× / 1,5× / 2× di dekat tombol PiP, plus shortcut.
 - [x] **40. Mode fokus** — sembunyikan toolbar & bilah markah, muncul lagi saat kursor ke atas (⇧⌘F, Pengaturan → Tampilan → Toolbar).
 - [x] **44. Atur tombol toolbar** — pilih tombol yang tampil dan ubah urutannya (seret, bisa pindah sisi kiri/kanan) di Pengaturan → Tampilan. Menu ☰ selalu ada.
+- [x] **45. Macro (opsional)** — rekam klik, ketikan & alamat di satu tab lalu putar ulang (menu Tampilan, ⌘K, Pengaturan → Macro). Kata sandi tidak direkam. Loop data CSV ({{kolom}}), jeda saat captcha, langkah "Ambil ke CSV" (klik kanan saat merekam) + simpan hasil, simpan baris gagal, impor/ekspor macro (satu, per situs, semua).
+- [ ] **46. Macro di dalam iframe** — suntik perekam ke setiap frame (`mainFrame.framesInSubtree`), catat frame di tiap langkah (alamat/`name` iframe), jalankan aksi di frame itu. Catatan: di frame skrip berjalan di dunia halaman (tidak terisolasi); iframe captcha tetap dikecualikan.
+- [x] **47. Kunci privat otomatis** — kunci saat Mac dikunci/tidur, saat Mac diam N menit (tombol "Sedang menonton" di toolbar menahannya, maks. 4 jam), dan ⌘; untuk kunci seketika (tekan lagi: yang terkunci disembunyikan, munculkan lewat Pengaturan → Privasi). Saat terkunci, video & audio di tab privat dijeda dan dibisukan. Semua opsional, perlu password kunci.
 - [ ] **41. Peringatan tab ganda** — alamat yang sudah terbuka di tab lain: tawarkan "Pindah ke tab itu?".
 
 ## Performa

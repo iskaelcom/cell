@@ -395,3 +395,53 @@ svg {
 
 /* Tombol yang disembunyikan lewat Pengaturan → Tampilan → Tombol toolbar */
 #bar .user-hidden { display: none !important; }
+
+/* Macro sedang direkam (merah) / diputar (biru): pil kecil berwarna lembut, klik untuk berhenti. */
+#macroBtn {
+  --c: #e5352b;
+  position: relative; overflow: hidden;
+  flex: none; align-self: center; width: auto; height: 24px; margin: 0 4px; padding: 0 9px 0 8px; line-height: 1;
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 12px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 35%, transparent);
+}
+#macroBtn[hidden] { display: none; }
+#macroBtn:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 20%, transparent); }
+#macroBtn.playing { --c: var(--accent); }
+#macroBtn.paused { --c: #c77700; }
+@media (prefers-color-scheme: dark) { #macroBtn { --c: #ff6961; } #macroBtn.playing { --c: #64a8ff; } #macroBtn.paused { --c: #ffb340; } }
+:root[data-tint="dark"] #macroBtn { --c: #ff8a80; }
+:root[data-tint="dark"] #macroBtn.playing { --c: #8ec2ff; }
+:root[data-tint="dark"] #macroBtn.paused { --c: #ffc56b; }
+#macroBtn.paused .rec-dot { animation: none; border-radius: 1px; width: 3px; box-shadow: 4px 0 0 var(--c); margin-right: 4px; }
+#macroBtn.paused .macro-count:empty { display: none; }
+#macroBtn .macro-count { font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.75; }
+/* Titik rekam berdenyut; saat kursor di atas berubah jadi kotak "stop". */
+#macroBtn .rec-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 50%, transparent); animation: rec-pulse 1.6s ease-out infinite; transition: border-radius 0.15s; }
+#macroBtn:hover .rec-dot { border-radius: 2px; animation: none; }
+#macroBtn .play-ico { display: none; width: 10px; height: 10px; fill: var(--c); stroke: none; }
+#macroBtn.playing .rec-dot { display: none; }
+#macroBtn.playing .play-ico { display: block; }
+#macroBtn.playing:hover .play-ico path { d: path("M4.5 4.5h7v7h-7z"); }
+/* Garis kemajuan tipis di bawah saat macro diputar. */
+#macroBtn .macro-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 0) * 100%); background: var(--c); transition: width 0.25s; }
+@keyframes rec-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 5px transparent; }
+}
+
+/* Tombol "sedang menonton" (kunci privat saat diam ditahan) */
+#watchBtn { flex: none; align-self: center; }
+#watchBtn[hidden] { display: none; }
+#watchBtn.on { width: auto; height: 24px; margin: 0 4px; padding: 0 9px 0 7px; display: inline-flex; align-items: center; gap: 5px; border-radius: 12px; line-height: 1;
+  font-size: 11.5px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 35%, transparent); }
+#watchBtn.on:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+#watchBtn.on svg { width: 14px; height: 14px; }
+#watchBtn .play { fill: currentColor; stroke: none; }
+:root[data-tint="dark"] #watchBtn.on { color: #8ec2ff; }
+
+/* Jendela privat terkunci: isi toolbar tidak terlihat walau layar kunci belum tergambar */
+html.locked #bar > * { visibility: hidden; }

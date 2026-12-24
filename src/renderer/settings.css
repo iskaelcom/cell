@@ -362,3 +362,44 @@ mark.hit { background: color-mix(in srgb, var(--accent) 30%, transparent); color
 .tb-item.off svg { stroke-dasharray: 2 2; }
 .tb-item.dragging { opacity: 0.4; }
 .tb-fixed { opacity: 0.45; cursor: default; }
+
+/* Macro */
+.ico.red { background: #ff3b30; }
+.macro-row .ws-name { flex: 1; font-weight: 500; }
+.macro-step { min-height: 38px; padding: 6px 14px 6px 28px; gap: 10px; font-size: 12px; }
+.step-n { width: 18px; color: var(--muted); text-align: right; flex: none; }
+.step-kind { width: 80px; flex: none; font-weight: 500; }
+.step-target { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; font-size: 11px; }
+.step-val { flex: 1; min-width: 0; padding: 4px 8px; border: 0.5px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.step-val.short { flex: none; width: 90px; }
+.btn.small { padding: 2px 8px; font-size: 11px; }
+.macro-row .age { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.macro-row .age:hover { color: var(--accent); }
+
+.group-head { display: flex; align-items: baseline; justify-content: space-between; }
+.head-actions { display: flex; gap: 14px; margin-right: 12px; }
+.link { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.link:hover { text-decoration: underline; }
+.group-hint code { font-family: ui-monospace, monospace; font-size: 10.5px; background: var(--hover); padding: 0 4px; border-radius: 4px; }
+.csv-panel { margin: 0 14px 12px 28px; padding: 12px; border-radius: 10px; background: var(--hover); display: grid; gap: 8px; font-size: 12px; }
+.csv-head { font-weight: 600; }
+.csv-cols { display: flex; flex-wrap: wrap; gap: 4px; }
+.csv-cols span { padding: 1px 7px; border-radius: 10px; border: 0.5px solid var(--line); color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+.csv-cols span.used { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.csv-warn { color: #c77700; }
+.csv-preview { border-collapse: collapse; width: 100%; font-size: 11px; background: var(--card); border-radius: 6px; overflow: hidden; }
+.csv-preview th, .csv-preview td { text-align: left; padding: 4px 8px; border-bottom: 0.5px solid var(--line); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csv-preview th { color: var(--muted); font-weight: 500; }
+.csv-foot { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.csv-foot label { display: flex; align-items: center; gap: 6px; margin-right: auto; color: var(--muted); }
+.macro-last { min-height: 34px; padding: 4px 14px 4px 28px; gap: 12px; }
+.macro-last .hint { flex: 1; }
+
+.macro-site { display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; border-top: 0.5px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
+.macro-site:first-child { border-top: 0; }
+.macro-site .n { font-weight: 400; }
+.macro-site .link { margin-left: auto; font-weight: 400; }
+.macro-site .link[hidden] { display: none; }
+.step-val.col { font-family: ui-monospace, monospace; font-size: 11px; width: 110px; }
+
+kbd.shortcut { font: 12px -apple-system, sans-serif; color: var(--muted); border: 0.5px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--hover); }

@@ -199,6 +199,37 @@ class TabManager {
     this.win.setTitle(this.privateWindow ? `${base} — ${t('Privat')}` : base);
   }
 
+  // Objek TabManager asli (menu memakai proxy ke jendela aktif).
+  self() {
+    return this;
+  }
+
+  // ⌘;: kunci semua jendela & tab privat sekarang.
+  lockPrivateNow() {
+    if (!privateLock.hasPassword()) { this.openSettings('privacy'); this.flash(t('Buat password kunci privat dulu'), true); return; }
+    const result = privateLock.lockOrHide();
+    if (result === 'none') this.flash(t('Tidak ada jendela atau tab privat yang terbuka'), true);
+    else if (result === 'hidden') [...require('electron').BrowserWindow.getAllWindows()].find((w) => w.isFocused())?.webContents.send('flash', t('Jendela privat disembunyikan · munculkan lewat Pengaturan → Privasi'));
+  }
+
+  // Tab privat disembunyikan (⌘; kedua): kalau tab aktif ikut hilang, pindah ke tab lain yang masih tampil.
+  leaveHiddenStrips() {
+    if (this.activeStrip?.lockHidden) {
+      const next = this.visibleStrips()[0];
+      if (next) this.activate(next.id); else this.create();
+    }
+    this.emit();
+  }
+
+  visibleStrips() {
+    return this.tabs.filter((s) => !s.lockHidden);
+  }
+
+  // Pesan singkat di kolom alamat. warn: tanda ⚠ (bukan ✓).
+  flash(text, warn = false) {
+    if (!this.win.isDestroyed()) this.win.webContents.send('flash', warn ? '!' + text : text);
+  }
+
   // ---- Mode Fokus ----
   focusMode() {
     return settings.get('focusMode') === true;
@@ -380,6 +411,11 @@ class TabManager {
 
   // ⇧⌘N: jendela privat baru (bawaan, juga dari dalam jendela privat — seperti Chrome/Safari),
   // atau tab privat di jendela ini kalau dipilih di Pengaturan → Privasi.
+  // ⌘N: jendela biasa baru (juga dari jendela privat).
+  newWindow() {
+    this.openWindow?.();
+  }
+
   newPrivateTab() {
     if (settings.get('privateMode') === 'tab') this.create(undefined, { private: true });
     else this.openPrivateWindow?.();
@@ -718,7 +754,7 @@ class TabManager {
     if (!tab || tab.private || id === this.workspace) return;
     const entry = (this.stash[id] ||= { tabs: [], active: 0 });
     entry.tabs.push({ url: tab.url, title: tab.title, favicon: tab.favicon });
-    this.close(tabId, { quiet: true });
+    this.close(tabId, { quiet: true, keepWindow: true });
   }
 
   // Setelah pengaturan berubah: fitur dimatikan → semua tab tidur kembali ke jendela;
@@ -794,7 +830,8 @@ class TabManager {
   }
 
   // quiet: tab dipindah ke workspace lain, bukan ditutup (tidak masuk "buka kembali tab").
-  close(id, { quiet = false } = {}) {
+  // keepWindow: tab terakhir ditutup karena dipindah/dibersihkan (bukan ⌘W): jendela tetap ada dengan tab baru.
+  close(id, { quiet = false, keepWindow = false } = {}) {
     const i = this.tabs.findIndex((t) => t.id === id);
     if (i < 0) return;
     const [tab] = this.tabs.splice(i, 1);
@@ -816,7 +853,8 @@ class TabManager {
     }
 
     if (!this.tabs.length) {
-      if (this.privateWindow) { setImmediate(() => !this.win.isDestroyed() && this.win.close()); return; }
+      // Tab terakhir ditutup: jendelanya ikut ditutup (seperti Safari & Chrome).
+      if (!keepWindow || this.privateWindow) { setImmediate(() => !this.win.isDestroyed() && this.win.close()); return; }
       this.create();
     }
     else if (this.activeId === null) this.activate(this.tabs[Math.min(i, this.tabs.length - 1)].id);
@@ -836,14 +874,16 @@ class TabManager {
   }
 
   select(index) {
-    const tab = index < 0 ? this.tabs.at(-1) : this.tabs[index];
+    const list = this.visibleStrips();
+    const tab = index < 0 ? list.at(-1) : list[index];
     if (tab) this.activate(tab.id);
   }
 
   cycle(step) {
-    const i = this.tabs.findIndex((t) => t.id === this.activeId);
-    const n = this.tabs.length;
-    if (n > 1) this.activate(this.tabs[(i + step + n) % n].id);
+    const list = this.visibleStrips();
+    const i = list.findIndex((t) => t.id === this.activeId);
+    const n = list.length;
+    if (n > 1) this.activate(list[(i + step + n) % n].id);
   }
 
   navigate(input) {
@@ -852,6 +892,7 @@ class TabManager {
     const tab = this.active;
     if (!url || !tab) return;
     if (isInternal(url)) { this.openPage(pageOf(url) || 'settings', url.split('#')[1]); return; }
+    if (settings.get('macros') === true) require('./macros').typedUrl(this, url);
     if (tab.internal && this.stripOf(tab)?.pane2) {
       // Halaman Cell di tab terbelah: ganti halaman itu saja, belahan tetap.
       this.replacePane(tab, this.create(url, { activate: false, detached: true, private: tab.private }));
@@ -913,7 +954,7 @@ class TabManager {
     if (!tab || tab.internal || !/^https?:/.test(tab.url || '')) return;
     const url = require('./url-cleaner').clean(tab.url) || tab.url;
     require('electron').clipboard.writeText(url);
-    this.win.webContents.send('flash', t('Tautan bersih tersalin'));
+    this.flash(t('Tautan bersih tersalin'));
   }
 
   // Sematkan tab: tab berpindah ke deretan paling kiri (sebagai ikon), tidak ikut "Tutup Tab Lain",
@@ -961,6 +1002,7 @@ class TabManager {
     if (this.win.isDestroyed()) return;
     // Tab privat terkunci sudah tidak ada (ditutup): kunci tidak diperlukan lagi.
     if (this.privateLocked && !this.panes.some((p) => p.private)) { privateLock.unlock(this); return; }
+    privateLock.syncIdleWatch(); // kunci-saat-diam: pemantau hanya jalan selama ada isi privat
     this.layout();
     this.bar?.update({
       tint: this.toolbarTint(),
@@ -980,6 +1022,9 @@ class TabManager {
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
       toolbarLayout: settings.toolbarLayout(),
+      locked: !!this.locked, // jendela privat terkunci: isi toolbar disamarkan
+      watch: privateLock.watchState(this),
+      macro: settings.get('macros') === true ? require('./macros').state(this) : null,
       focusHidden: this.focusHidden(),
       poles: (() => {
         const a = this.active;
@@ -987,13 +1032,13 @@ class TabManager {
         return poles.enabled() && key ? { available: true, site: key, active: !!poles.cssFor(key) } : null;
       })(),
       shield: adblock.shieldState(this.active?.url, this.active?.view.webContents.id, this.active?.private ? this.active.view.webContents.session : null),
-      tabs: this.tabs.map((strip) => {
+      tabs: this.visibleStrips().map((strip) => {
         // Tab terbelah: tampilkan halaman yang aktif di dalamnya, plus favicon halaman satunya.
         const shown = strip.pane2 && strip.focus === 2 ? strip.pane2 : strip;
         const other = strip.pane2 ? (shown === strip ? strip.pane2 : strip) : null;
         let { title, url, favicon, loading, private: p, sandbox } = shown;
         // Tab privat terkunci: judul, alamat & ikon disembunyikan dari deretan tab.
-        if (this.privateLocked && (p || other?.private)) { title = t('Tab privat terkunci'); url = ''; favicon = null; }
+        if (this.locked || (this.privateLocked && (p || other?.private))) { title = t('Tab privat terkunci'); url = ''; favicon = null; }
         const sb = p ? sandboxes.info(sandbox) : null;
         return {
           id: strip.id, title, url, favicon, loading: loading || !!other?.loading, private: !!p, pinned: !!strip.pinned,
@@ -1096,6 +1141,8 @@ class TabManager {
     // Pembatas belah layar digeser (dari celah pembatas di toolbar).
     on('ui:splitDragStart', () => this.startSplitDrag());
     // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
+    on('ui:watch', () => privateLock.setWatching(!privateLock.watching()));
+    on('ui:macroStop', () => { const m = require('./macros'); if (m.recording(this)) m.stopRecording(); else if (m.isPaused()) m.resume(); else m.stopPlaying(); });
     on('ui:poles', (right) => this.openPoles(Number(right) || undefined));
     on('ui:split', (x, y) => {
       const strip = this.activeStrip;

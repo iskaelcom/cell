@@ -12,6 +12,7 @@ const WIDTH = 600;
 // Perintah: label (dicari), shortcut (petunjuk), run(tabs). `when` = hanya tampil kalau tersedia.
 const COMMANDS = [
   { id: 'newTab', label: 'Tab Baru', keys: '⌘T', run: (x) => x.create() },
+  { id: 'newWindow', label: 'Jendela Baru', keys: '⌘N', run: (x) => x.newWindow() },
   { id: 'private', label: 'Jendela Privat Baru', keys: '⇧⌘N', run: (x) => x.newPrivateTab() },
   { id: 'reopen', label: 'Buka Kembali Tab Tertutup', keys: '⇧⌘T', run: (x) => x.reopen() },
   { id: 'close', label: 'Tutup Tab', keys: '⌘W', run: (x) => x.closeActive() },
@@ -36,6 +37,12 @@ const COMMANDS = [
   { id: 'bookmarks', label: 'Kelola Markah', keys: '⌥⌘B', run: (x) => x.openBookmarks() },
   { id: 'history', label: 'Riwayat', keys: '⌘Y', run: (x) => x.openHistory() },
   { id: 'downloads', label: 'Download', keys: '⇧⌘J', run: (x) => x.showDownloads() },
+  { id: 'macroRec', label: 'Rekam Macro', page: true, when: () => settings.get('macros') === true && !require('./macros').recording(), run: (x) => require('./macros').startRecording(x) },
+  { id: 'macroStop', label: 'Berhenti Merekam Macro', when: () => settings.get('macros') === true && require('./macros').recording(), run: () => require('./macros').stopRecording() },
+  { id: 'macroResume', label: 'Lanjutkan Macro', when: () => settings.get('macros') === true && require('./macros').isPaused(), run: () => require('./macros').resume() },
+  { id: 'macroHalt', label: 'Hentikan Macro', when: () => settings.get('macros') === true && require('./macros').isPlaying(), run: () => require('./macros').stopPlaying() },
+  { id: 'lockNow', label: 'Kunci Jendela Privat Sekarang', keys: '⌘;', run: (x) => x.lockPrivateNow() },
+  { id: 'watch', label: 'Sedang Menonton (tahan kunci saat diam)', when: (x) => !!require('./private-lock').watchState(x), run: () => { const l = require('./private-lock'); l.setWatching(!l.watching()); } },
   { id: 'focus', label: 'Mode Fokus', keys: '⇧⌘F', run: (x) => x.toggleFocusMode() },
   { id: 'settings', label: 'Pengaturan', keys: '⌘,', run: (x) => x.openSettings('general') },
   { id: 'import', label: 'Impor dari Browser Lain', run: (x) => x.openSettings('data') },
@@ -111,6 +118,13 @@ class CommandPalette {
     for (const p of tabs) items.push({ kind: 'tab', title: p.title || p.url || t('Tab Baru'), sub: p.url, favicon: p.favicon, pane: p, active: p === x.active });
     const cmds = COMMANDS.filter((c) => (!c.page || page) && (!c.when || c.when(x)) && (!ws.length || matches(t(c.label) + ' ' + c.label, ws)));
     for (const c of cmds.slice(0, q ? 8 : 6)) items.push({ kind: 'command', title: t(c.label), keys: c.keys, cmd: c });
+    // Macro tersimpan: "Jalankan macro: <nama>" (hanya kalau fiturnya aktif & sedang mencari).
+    const macros = settings.get('macros') === true ? require('./macros') : null;
+    if (macros && q && !macros.recording()) {
+      for (const m of macros.list().filter((m) => matches(`${t('Jalankan macro')} macro ${m.name}`, ws)).slice(0, 5)) {
+        items.push({ kind: 'command', title: t('Jalankan macro: {name}', { name: m.name }), cmd: { run: (x) => macros.play(x, m.id) } });
+      }
+    }
     if (q) {
       const seen = new Set(items.map((i) => i.url || i.pane?.url));
       for (const b of bookmarks.search(q).slice(0, 5)) if (!seen.has(b.url)) { seen.add(b.url); items.push({ kind: 'bookmark', title: b.title || b.url, sub: b.url, favicon: b.favicon, url: b.url }); }

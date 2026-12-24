@@ -1,7 +1,8 @@
 // Kunci jendela & tab privat (opsional, Pengaturan → Privasi): setelah jendela tidak difokus
 // (langsung saat pindah jendela, atau setelah 1–30 menit), isinya ditutup layar kunci sampai password Cell diketik.
 // Yang disimpan hanya hash scrypt + salt, bukan password-nya.
-const { WebContentsView, ipcMain } = require('electron');
+const { WebContentsView, ipcMain, powerMonitor, BrowserWindow, nativeTheme } = require('electron');
+const { EventEmitter } = require('events');
 const crypto = require('crypto');
 const path = require('path');
 const settings = require('./settings');
@@ -30,11 +31,131 @@ function removePassword() {
 // Kunci aktif hanya kalau mode dipilih DAN password sudah dibuat.
 const active = () => mode() !== 'off' && hasPassword();
 
+// ---- Pemicu tambahan (opsional, perlu password): Mac dikunci/tidur, Mac diam N menit, ⌘; ----
+const IDLE_CHOICES = [0, 1, 3, 5, 10, 15, 30];
+const onScreenLock = () => hasPassword() && settings.get('privateLockScreen') === true;
+const idleMinutes = () => (hasPassword() && IDLE_CHOICES.includes(Number(settings.get('privateLockIdle'))) ? Number(settings.get('privateLockIdle')) : 0);
+const attached = new Set(); // semua TabManager (untuk mengunci semua jendela sekaligus)
+const hasPrivateIn = (tabs) => !tabs.win.isDestroyed() && (tabs.privateWindow || tabs.panes.some((p) => p.private));
+
+// "Sedang menonton": pengguna sendiri menahan kunci-saat-diam (video, presentasi). Maksimal 4 jam,
+// dan tetap terkunci kalau Mac dikunci/tidur atau ⌘; ditekan.
+const WATCH_MAX = 4 * 60 * 60_000;
+let watchingUntil = 0;
+const watching = () => Date.now() < watchingUntil;
+function setWatching(on) {
+  watchingUntil = on ? Date.now() + WATCH_MAX : 0;
+  for (const tabs of attached) tabs.emit();
+}
+
+// Kunci semua jendela yang punya isi privat. Mengembalikan jumlah jendela yang dikunci.
+function lockAll() {
+  let n = 0;
+  for (const tabs of attached) if (hasPrivateIn(tabs) && !isLocked(tabs)) { lock(tabs); n++; }
+  if (watching()) setWatching(false);
+  return n;
+}
+
+// ---- ⌘; bertahap: tekan pertama mengunci, tekan kedua menyembunyikan yang terkunci ----
+// Jendela privat disembunyikan sepenuhnya (tidak di layar, Mission Control, maupun menu Jendela);
+// tab privat di jendela biasa dihilangkan dari deretan tab. Munculkan lagi hanya lewat Pengaturan → Privasi.
+const events = new EventEmitter();
+const privateStrips = (tabs) => tabs.tabs.filter((s) => s.private);
+
+function lockOrHide() {
+  const open = [...attached].filter((tabs) => hasPrivateIn(tabs) && !isLocked(tabs));
+  if (open.length) { lockAll(); return 'locked'; }
+  let hidden = 0;
+  for (const tabs of attached) {
+    if (tabs.win.isDestroyed() || !isLocked(tabs)) continue;
+    if (tabs.privateWindow) {
+      if (tabs.win.isVisible()) { tabs.hiddenByLock = true; tabs.win.hide(); hidden++; }
+    } else {
+      const strips = privateStrips(tabs).filter((s) => !s.lockHidden);
+      if (strips.length) { strips.forEach((s) => { s.lockHidden = true; }); tabs.leaveHiddenStrips(); hidden++; }
+    }
+  }
+  if (!hidden) return 'none';
+  // Jendela yang tadi aktif ikut tersembunyi: pindahkan fokus ke jendela Cell lain yang masih tampil.
+  if (!BrowserWindow.getFocusedWindow()) [...attached].find((tabs) => !tabs.win.isDestroyed() && tabs.win.isVisible())?.win.focus();
+  events.emit('changed');
+  return 'hidden';
+}
+
+function hiddenCount() {
+  let windows = 0, tabsN = 0;
+  for (const tabs of attached) {
+    if (tabs.win.isDestroyed()) continue;
+    if (tabs.hiddenByLock) windows++;
+    tabsN += tabs.tabs.filter((s) => s.lockHidden).length;
+  }
+  return { windows, tabs: tabsN };
+}
+
+// Pengaturan → Privasi → "Tampilkan": jendela & tab muncul lagi, tetap terkunci.
+function revealHidden() {
+  const front = BrowserWindow.getFocusedWindow(); // jendela Pengaturan: tetap di depan
+  const windows = [];
+  for (const tabs of attached) {
+    if (tabs.win.isDestroyed()) continue;
+    if (tabs.hiddenByLock) { tabs.hiddenByLock = false; windows.push(tabs); }
+    if (tabs.tabs.some((s) => s.lockHidden)) { tabs.tabs.forEach((s) => { s.lockHidden = false; }); tabs.emit(); }
+  }
+  // Satu per satu, tanpa merebut fokus: beberapa jendela yang muncul serentak di paling depan membuat macOS
+  // menggambar setengah jadi. Layar kunci digambar dulu sebelum jendelanya tampil.
+  windows.forEach((tabs, i) => setTimeout(() => {
+    if (tabs.win.isDestroyed()) return;
+    sync(tabs);
+    tabs.lockView?.webContents.invalidate();
+    tabs.win.showInactive();
+    if (front && !front.isDestroyed()) front.moveTop();
+    setTimeout(() => {
+      if (tabs.win.isDestroyed()) return;
+      tabs.lockView?.webContents.invalidate();
+      tabs.win.webContents.invalidate();
+    }, 50);
+  }, i * 120));
+  events.emit('changed');
+}
+
+// Status untuk toolbar: tombol "sedang menonton" hanya kalau kunci-saat-diam aktif & jendela punya isi privat.
+function watchState(tabs) {
+  if (!idleMinutes() || !hasPrivateIn(tabs) || isLocked(tabs)) return null;
+  return { on: watching(), minutes: idleMinutes() };
+}
+
+let idleTimer = null;
+// Cek waktu diam sistem tiap 15 detik, hanya selama kunci-saat-diam aktif dan ada isi privat terbuka.
+function syncIdleWatch() {
+  const need = idleMinutes() > 0 && [...attached].some(hasPrivateIn);
+  if (need && !idleTimer) {
+    idleTimer = setInterval(() => {
+      const min = idleMinutes();
+      if (!min || ![...attached].some(hasPrivateIn)) { clearInterval(idleTimer); idleTimer = null; return; }
+      if (watching()) return;
+      if (powerMonitor.getSystemIdleTime() >= min * 60) lockAll();
+    }, 15_000);
+  } else if (!need && idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+  if (!need && watching()) watchingUntil = 0;
+}
+
+let powerHooked = false;
+function hookPower() {
+  if (powerHooked) return;
+  powerHooked = true;
+  const onLock = () => { if (onScreenLock()) lockAll(); };
+  powerMonitor.on('lock-screen', onLock); // ⌃⌘Q, layar kunci macOS
+  powerMonitor.on('suspend', onLock); // tidur / laptop ditutup
+}
+
 // Pasang ke setiap jendela. Jendela privat: seluruh isinya dikunci. Jendela biasa: hanya tab privatnya
 // (halaman ditutup layar kunci, judul & alamatnya disembunyikan dari deretan tab).
 function attach(tabs) {
   const win = tabs.win;
   let timer = null;
+  attached.add(tabs);
+  hookPower();
+  win.on('closed', () => { attached.delete(tabs); syncIdleWatch(); });
   const hasPrivate = () => tabs.privateWindow || tabs.panes.some((p) => p.private);
   win.on('blur', () => {
     clearTimeout(timer);
@@ -62,6 +183,7 @@ function ensureView(tabs) {
     webPreferences: { preload: path.join(__dirname, '../preload/lock.js'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   tabs.lockView = view;
+  view.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7'); // padat sejak awal: tidak ada yang tembus saat dimuat
   view.webContents.loadFile(path.join(__dirname, '../renderer/lock.html'), { hash: tabs.locked ? 'window' : 'tab' });
   // Fokus ke kolom password hanya kalau jendelanya sedang aktif: memberi fokus ke jendela di belakang
   // membuat macOS membawanya ke depan (padahal pengguna baru saja pindah ke jendela lain).
@@ -99,11 +221,41 @@ function lock(tabs) {
     if (tabs.active?.private) tabs.win.setTitle('Cell'); // judul halaman privat jangan terlihat
   }
   tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close();
+  silencePrivate(tabs);
+  // Halaman privat disembunyikan, bukan hanya ditutup layar kunci: tidak ada yang bisa tembus saat
+  // layar kunci belum tergambar (misalnya sesaat setelah jendela tersembunyi dimunculkan lagi).
+  for (const p of tabs.panes) if (p.private || tabs.privateWindow) p.view.setVisible(false);
   sync(tabs);
   tabs.emit(); // deretan tab: sembunyikan judul & alamat tab privat
 }
 
+// Terkunci: semua video & audio di halaman privat dijeda dan dibisukan (termasuk Picture-in-Picture).
+// Dibuka lagi: suara kembali, tapi video tidak diputar otomatis.
+const PAUSE_MEDIA = `(() => {
+  for (const m of document.querySelectorAll('video, audio')) { try { m.pause(); } catch {} }
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+})()`;
+function silencePrivate(tabs) {
+  for (const p of tabs.panes) {
+    if (!p.private || p.slept) continue;
+    const wc = p.view.webContents;
+    if (wc.isDestroyed()) continue;
+    if (!wc.isAudioMuted()) { wc.setAudioMuted(true); p.lockMuted = true; }
+    // Semua frame (video sering ada di iframe, misalnya embed YouTube).
+    for (const f of wc.mainFrame.framesInSubtree) f.executeJavaScript(PAUSE_MEDIA).catch(() => {});
+  }
+}
+function unsilencePrivate(tabs) {
+  for (const p of tabs.panes) {
+    if (!p.lockMuted) continue;
+    p.lockMuted = false;
+    if (!p.view.webContents.isDestroyed()) p.view.webContents.setAudioMuted(false);
+  }
+}
+
 function unlock(tabs) {
+  unsilencePrivate(tabs);
+  for (const p of tabs.panes) p.view.setVisible(true);
   const view = tabs.lockView;
   tabs.locked = false;
   tabs.privateLocked = false;
@@ -145,7 +297,7 @@ function closePrivateTabs(tabs) {
   for (const strip of [...tabs.tabs]) {
     if (strip.pane2?.private && !strip.private) tabs.closePane(strip, 2);
     else if (strip.private && strip.pane2 && !strip.pane2.private) tabs.closePane(strip, 1);
-    else if (strip.private) tabs.close(strip.id);
+    else if (strip.private) tabs.close(strip.id, { keepWindow: true }); // jendela biasa tetap ada walau isinya tinggal tab privat
   }
 }
 
@@ -154,4 +306,4 @@ function forgot(closeAllPrivate) {
   removePassword();
 }
 
-module.exports = { MODES, mode, hasPassword, setPassword, verify, removePassword, attach, raise, sync, isLocked, blocksInput, unlock, closePrivateTabs, forgot, registerLockIpc };
+module.exports = { events, lockOrHide, hiddenCount, revealHidden, IDLE_CHOICES, idleMinutes, lockAll, watchState, setWatching, watching, syncIdleWatch, MODES, mode, hasPassword, setPassword, verify, removePassword, attach, raise, sync, isLocked, blocksInput, unlock, closePrivateTabs, forgot, registerLockIpc };

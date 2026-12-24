@@ -13,6 +13,9 @@ function lazyView(scope, { preload, file, radius, setup, onLoad }) {
   let loaded = false;
   let timer = null;
   const pending = new Map(); // pesan yang dikirim sebelum halaman siap: yang terakhir per kanal
+  // Jendela ditutup: batalkan pelepasan terjadwal (view-nya sudah dibuang Electron, webContents bisa undefined).
+  scope.onClose(() => { clearTimeout(timer); view = null; });
+  const alive = () => !!view?.webContents && !view.webContents.isDestroyed();
 
   const create = () => {
     view = new WebContentsView({
@@ -44,10 +47,10 @@ function lazyView(scope, { preload, file, radius, setup, onLoad }) {
     // View-nya (dibuat kalau belum ada). Pelepasan yang terjadwal tetap jalan, tapi batal sendiri
     // kalau saat waktunya tiba lapisan sedang tampil (isHidden() bernilai false).
     get view() {
-      if (!view || view.webContents.isDestroyed()) create();
+      if (!alive()) create();
       return view;
     },
-    webContents() { return view && !view.webContents.isDestroyed() ? view.webContents : null; },
+    webContents() { return alive() ? view.webContents : null; },
     is(sender) { return !!view && sender === view.webContents; },
     send(channel, ...args) {
       const wc = this.webContents();
@@ -60,12 +63,12 @@ function lazyView(scope, { preload, file, radius, setup, onLoad }) {
     release(isHidden) {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        if (!view || !isHidden()) return;
+        if (!view || scope.closed || !isHidden()) return;
         const wc = view.webContents;
         view = null;
         loaded = false;
         pending.clear();
-        if (!wc.isDestroyed()) wc.close();
+        if (wc && !wc.isDestroyed()) wc.close();
       }, RELEASE_AFTER);
     },
   };

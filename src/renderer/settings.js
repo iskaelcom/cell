@@ -135,6 +135,159 @@ function renderToolbarLayout() {
 $('toolbarReset').onclick = () => call(api.setGeneral('toolbarLayout', {}), t('Toolbar dikembalikan'));
 $('focusMode').onclick = () => call(api.setGeneral('focusMode', !isOn($('focusMode'))));
 
+// ---- Macro ----
+const openMacros = new Set(); // macro yang langkahnya sedang dibuka
+const csvReady = {}; // CSV yang sudah dipilih per macro: ringkasan dari main process
+const STEP_NAMES = { goto: 'Buka', click: 'Klik', type: 'Ketik', key: 'Tekan Enter', wait: 'Jeda', extract: 'Ambil ke CSV' };
+function macroStepRow(m, s, i) {
+  const row = document.createElement('div'); row.className = 'row site macro-step';
+  const n = document.createElement('span'); n.className = 'step-n'; n.textContent = i + 1;
+  const kind = document.createElement('span'); kind.className = 'step-kind'; kind.textContent = t(STEP_NAMES[s.type] || s.type);
+  row.append(n, kind);
+  const field = (value, key, attrs = {}) => {
+    const inp = document.createElement('input'); inp.className = 'step-val'; inp.value = value; inp.spellcheck = false;
+    Object.assign(inp, attrs);
+    inp.onchange = () => call(api.macro('step', m.id, i, { [key]: inp.value }));
+    inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+    return inp;
+  };
+  if (s.type === 'goto') row.append(field(s.url, 'url'));
+  else if (s.type === 'type') row.append(field(s.value, 'value', s.secret ? { type: 'password', placeholder: t('Kata sandi (tidak direkam)') } : {}));
+  else if (s.type === 'extract') {
+    const f = field(s.col, 'col'); f.classList.add('short', 'col'); f.title = t('Nama kolom di CSV hasil');
+    const tg = document.createElement('span'); tg.className = 'step-target'; tg.textContent = s.sample ? `“${s.sample}”` : s.sel; tg.title = s.sel;
+    row.append(f, tg);
+  }
+  else if (s.type === 'wait') { const f = field(s.ms, 'ms', { type: 'number', min: 100, step: 100 }); f.classList.add('short'); const u = document.createElement('span'); u.className = 'step-target'; u.textContent = 'ms'; row.append(f, u); }
+  else { const tg = document.createElement('span'); tg.className = 'step-target'; tg.textContent = s.text ? `“${s.text}”` : s.sel; tg.title = s.sel; row.append(tg); }
+  const wait = document.createElement('button'); wait.className = 'btn small'; wait.textContent = t('+ Jeda'); wait.title = t('Tambah jeda setelah langkah ini');
+  wait.onclick = () => call(api.macro('step', m.id, i, 'addWait'));
+  const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus langkah'); rm.append(xIcon());
+  rm.onclick = () => call(api.macro('step', m.id, i, 'delete'));
+  row.append(wait, rm);
+  return row;
+}
+// Panel CSV: nama file, jumlah baris, kolom yang cocok, pratinjau, jeda antarbaris, Mulai/Batal.
+function csvPanel(m, c) {
+  const box = document.createElement('div'); box.className = 'csv-panel';
+  const head = document.createElement('div'); head.className = 'csv-head';
+  head.textContent = t('{file} — {n} baris', { file: c.file, n: c.count });
+  const cols = document.createElement('div'); cols.className = 'csv-cols';
+  cols.append(...c.headers.map((h) => { const s = document.createElement('span'); s.textContent = h; s.className = c.columns.includes(h) ? 'used' : ''; return s; }));
+  box.append(head, cols);
+  if (!c.columns.length) {
+    const w = document.createElement('div'); w.className = 'csv-warn';
+    w.textContent = t('Macro ini belum memakai kolom apa pun. Ganti isi langkah Ketik dengan {{nama_kolom}}, misalnya {{example}}.', { example: c.headers[0] });
+    box.append(w);
+  }
+  if (c.missing.length) {
+    const w = document.createElement('div'); w.className = 'csv-warn';
+    w.textContent = t('Kolom tidak ada di CSV: {cols}', { cols: c.missing.map((x) => `{{${x}}}`).join(', ') });
+    box.append(w);
+  }
+  const table = document.createElement('table'); table.className = 'csv-preview';
+  const tr = (cells, tag) => { const r = document.createElement('tr'); r.append(...cells.map((v) => { const td = document.createElement(tag); td.textContent = v; return td; })); return r; };
+  table.append(tr(c.headers, 'th'), ...c.preview.map((row) => tr(c.headers.map((h) => row[h]), 'td')));
+  const foot = document.createElement('div'); foot.className = 'csv-foot';
+  const label = document.createElement('label'); label.textContent = t('Jeda antarbaris');
+  const delay = document.createElement('input'); delay.type = 'number'; delay.min = 0; delay.max = 600; delay.step = 0.5; delay.value = 1; delay.className = 'step-val short';
+  const unit = document.createElement('span'); unit.textContent = t('detik');
+  const cancel = document.createElement('button'); cancel.className = 'btn'; cancel.textContent = t('Batal');
+  cancel.onclick = () => { delete csvReady[m.id]; renderMacros(); };
+  const start = document.createElement('button'); start.className = 'btn primary'; start.textContent = t('Mulai {n} baris', { n: c.count });
+  start.disabled = !c.columns.length || c.missing.length > 0;
+  start.onclick = async () => { delete csvReady[m.id]; await api.macroPlayCsv(m.id, Number(delay.value) || 0); renderMacros(); };
+  label.append(delay, unit);
+  foot.append(label, cancel, start);
+  box.append(table, foot);
+  return box;
+}
+
+// Hasil putaran CSV terakhir: jumlah berhasil/gagal, simpan baris yang gagal sebagai CSV baru.
+function lastRunRow(m) {
+  const r = m.lastRun;
+  const row = document.createElement('div'); row.className = 'row macro-last';
+  const text = document.createElement('div'); text.className = 'hint';
+  text.textContent = (r.file ? t('Terakhir dengan {file}: {ok} berhasil, {fail} gagal', { file: r.file, ok: r.ok, fail: r.failed }) : t('Terakhir: {n} baris hasil', { n: r.results }))
+    + (r.stopped ? ' · ' + t('dihentikan') : '');
+  row.append(text);
+  if (r.results) {
+    const res = document.createElement('button'); res.className = 'btn primary small'; res.textContent = t('Simpan hasil ({n} baris)…', { n: r.results });
+    res.onclick = async () => { const f = await api.macroSaveResults(m.id); if (f) toast(t('Tersimpan')); };
+    row.append(res);
+  }
+  if (r.failed) {
+    const save = document.createElement('button'); save.className = 'link'; save.textContent = t('Simpan baris yang gagal…');
+    save.onclick = async () => { const f = await api.macroSaveFailed(m.id); if (f) toast(t('Tersimpan')); };
+    row.append(save);
+  }
+  return row;
+}
+
+function renderMacros() {
+  const M = data.macros;
+  setSwitch($('macrosOn'), M.enabled);
+  $('macroGroup').hidden = !M.enabled && !M.list.length;
+  if (!M.list.length) {
+    const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = t('Belum ada macro. Buka sebuah situs, lalu pilih Rekam Macro.');
+    $('macroList').replaceChildren(empty);
+    return;
+  }
+  // Dikelompokkan per situs; tiap situs bisa diekspor sendiri.
+  const bySite = new Map();
+  for (const m of M.list) bySite.set(m.site, [...(bySite.get(m.site) || []), m]);
+  const sites = [...bySite.keys()].sort((a, b) => (a || '~').localeCompare(b || '~'));
+  $('macroList').replaceChildren(...sites.flatMap((site) => [siteHead(site, bySite.get(site).length), ...bySite.get(site).flatMap(macroRows)]));
+}
+
+function siteHead(site, n) {
+  const head = document.createElement('div'); head.className = 'macro-site';
+  const name = document.createElement('span'); name.textContent = site || t('Tanpa situs');
+  const count = document.createElement('span'); count.className = 'n'; count.textContent = t('{n} macro', { n });
+  const exp = document.createElement('button'); exp.className = 'link'; exp.textContent = t('Ekspor situs ini…');
+  exp.onclick = async () => { const f = await api.macroExport(null, site); if (f) toast(t('Macro diekspor')); };
+  exp.hidden = !site;
+  head.append(name, count, exp);
+  return head;
+}
+
+function macroRows(m) {
+  const M = data.macros;
+  {
+    const row = document.createElement('div'); row.className = 'row site ws-row macro-row';
+    const name = document.createElement('input'); name.className = 'ws-name'; name.value = m.name; name.maxLength = 60; name.spellcheck = false;
+    name.onchange = () => call(api.macro('rename', m.id, name.value));
+    name.onkeydown = (e) => { if (e.key === 'Enter') name.blur(); };
+    const count = document.createElement('button'); count.className = 'link age';
+    count.textContent = t('{n} langkah', { n: m.steps.length }) + (openMacros.has(m.id) ? ' ▴' : ' ▾');
+    count.onclick = () => { openMacros.has(m.id) ? openMacros.delete(m.id) : openMacros.add(m.id); renderMacros(); };
+    const play = document.createElement('button'); play.className = 'btn'; play.textContent = t('Jalankan'); play.disabled = !M.enabled;
+    play.onclick = () => call(api.macro('play', m.id));
+    const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus {site}', { site: m.name }); rm.append(xIcon());
+    rm.onclick = () => { if (confirm(t('Hapus macro "{name}"?', { name: m.name }))) call(api.macro('remove', m.id)); };
+    const csv = document.createElement('button'); csv.className = 'btn'; csv.textContent = t('CSV…'); csv.disabled = !M.enabled || M.playing;
+    csv.title = t('Jalankan sekali untuk setiap baris file CSV');
+    csv.onclick = async () => {
+      try { const r = await api.macroCsv(m.id); if (r) { csvReady[m.id] = r; renderMacros(); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
+    };
+    const exp = document.createElement('button'); exp.className = 'remove'; exp.title = t('Ekspor macro ini');
+    exp.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8M5 5.5l3-3 3 3M3 10.5v2c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-2"/></svg>';
+    exp.onclick = async () => { const f = await api.macroExport(m.id); if (f) toast(t('Macro diekspor')); };
+    play.disabled = !M.enabled || M.playing;
+    row.append(name, count, csv, play, exp, rm);
+    const out = [row];
+    if (csvReady[m.id]) out.push(csvPanel(m, csvReady[m.id]));
+    if (m.lastRun) out.push(lastRunRow(m));
+    if (openMacros.has(m.id)) out.push(...m.steps.map((s, i) => macroStepRow(m, s, i)));
+    return out;
+  }
+}
+$('macroImport').onclick = async () => {
+  try { const n = await api.macroImport(); if (n != null) { data = await api.get(); render(); toast(t('{n} macro diimpor', { n })); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
+};
+$('macroExportAll').onclick = async () => { const f = await api.macroExport(null); if (f) toast(t('Macro diekspor')); };
+$('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))));
+
 // ---- Umum ----
 function renderGeneral() {
   const g = data.general;
@@ -671,6 +824,13 @@ function renderPrivateLock() {
   const l = data.privateLock;
   $('privateLock').value = l.mode;
   $('privateLock').disabled = !l.hasPassword;
+  setSwitch($('privateLockScreen'), l.onScreenLock);
+  $('privateLockScreen').disabled = !l.hasPassword;
+  $('privateLockIdle').value = String(l.idle);
+  const h = l.hidden || { windows: 0, tabs: 0 };
+  $('hiddenPrivateRow').hidden = !h.windows && !h.tabs;
+  $('hiddenPrivateHint').textContent = [h.windows ? t('{n} jendela', { n: h.windows }) : '', h.tabs ? t('{n} tab', { n: h.tabs }) : ''].filter(Boolean).join(', ') + ' · ' + t('muncul lagi dalam keadaan terkunci');
+  $('privateLockIdle').disabled = !l.hasPassword;
   $('lockOld').hidden = !l.hasPassword;
   $('lockRemove').hidden = !l.hasPassword;
   $('lockForgotRow').hidden = !l.hasPassword;
@@ -680,6 +840,9 @@ function renderPrivateLock() {
     ? t('Jendela & tab privat ditutup layar kunci sampai password Cell diketik.')
     : t('Buat password dulu di bawah untuk memakai kunci.');
 }
+$('revealPrivate').onclick = () => call(api.revealPrivate(), t('Jendela privat ditampilkan'));
+$('privateLockScreen').onclick = () => call(api.setGeneral('privateLockScreen', !isOn($('privateLockScreen'))));
+$('privateLockIdle').onchange = () => call(api.setGeneral('privateLockIdle', Number($('privateLockIdle').value)));
 $('privateLock').onchange = () => call(api.setPrivateLock($('privateLock').value), t('Kunci jendela privat diperbarui'));
 $('lockForm').onsubmit = (e) => {
   e.preventDefault();
@@ -790,6 +953,7 @@ function render() {
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
   setSwitch($('focusMode'), data.focusMode);
+  renderMacros();
   renderToolbarLayout();
   $('tabSleep').value = String(data.tabSleep || 0);
   setSwitch($('hideCookieBanners'), data.hideCookieBanners);

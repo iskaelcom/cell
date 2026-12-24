@@ -7,6 +7,32 @@ const { t } = require('./i18n');
 const readingList = require('./reading-list');
 const poles = require('./poles');
 
+// Menu Macro: hanya kalau fiturnya dinyalakan (Pengaturan → Macro).
+function macroMenu(tabs) {
+  const macros = require('./macros');
+  if (!macros.enabled()) return [];
+  const rec = macros.recording();
+  const list = macros.list();
+  const playing = macros.isPlaying();
+  return [
+    { type: 'separator' },
+    ...(playing ? [
+      ...(macros.isPaused() ? [{ label: t('Lanjutkan Macro'), click: () => macros.resume() }] : []),
+      { label: t('Hentikan Macro'), click: () => macros.stopPlaying() },
+    ] : []),
+    rec
+      ? { label: t('Berhenti Merekam Macro'), click: () => macros.stopRecording() }
+      : { label: t('Rekam Macro'), enabled: !macros.isPlaying(), click: () => macros.startRecording(tabs.self()) },
+    {
+      label: t('Jalankan Macro'),
+      enabled: !rec && !playing && list.length > 0,
+      submenu: list.length ? list.map((m) => ({ label: m.name, click: () => macros.play(tabs.self(), m.id) })) : [{ label: t('Belum ada'), enabled: false }],
+    },
+    ...(macros.latestResults() ? [{ label: t('Simpan Hasil Macro ke CSV…'), click: () => tabs.openSettings('macros') }] : []),
+    { label: t('Kelola Macro…'), click: () => tabs.openSettings('macros') },
+  ];
+}
+
 function buildAppMenu(tabs) {
   const wc = () => tabs.active?.view.webContents;
   const zoom = (step) => tabs.zoomActive(step); // per situs, diingat (lihat zoom.js)
@@ -36,7 +62,9 @@ function buildAppMenu(tabs) {
       label: t('File'),
       submenu: [
         { label: t('Tab Baru'), accelerator: 'CmdOrCtrl+T', click: () => tabs.create() },
+        { label: t('Jendela Baru'), accelerator: 'CmdOrCtrl+N', click: () => tabs.newWindow() },
         { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
+        { label: t('Kunci Jendela Privat Sekarang'), accelerator: 'CmdOrCtrl+;', click: () => tabs.lockPrivateNow() },
         { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', click: () => tabs.reopen() },
         { type: 'separator' },
         { label: t('Tutup Tab'), accelerator: 'CmdOrCtrl+W', click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
@@ -100,6 +128,7 @@ function buildAppMenu(tabs) {
         { type: 'separator' },
         { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', click: () => tabs.screenshot(false) },
         { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', click: () => tabs.screenshot(true) },
+        ...macroMenu(tabs),
         { type: 'separator' },
         { label: t('Developer Tools'), accelerator: 'Alt+CmdOrCtrl+I', click: () => wc()?.toggleDevTools() },
         { role: 'togglefullscreen', label: t('Layar Penuh') },
@@ -142,6 +171,7 @@ function hamburgerMenu(tabs) {
   const canPick = !!page && !page.internal && /^https?:/.test(page.url);
   return Menu.buildFromTemplate([
     { label: t('Tab Baru'), accelerator: 'CmdOrCtrl+T', click: () => tabs.create() },
+    { label: t('Jendela Baru'), accelerator: 'CmdOrCtrl+N', click: () => tabs.newWindow() },
     { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
     { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', enabled: tabs.closedUrls.length > 0, click: () => tabs.reopen() },
     { type: 'separator' },
@@ -161,6 +191,10 @@ function hamburgerMenu(tabs) {
 function pageContextMenu(tabs, tab, p) {
   const wc = tab.view.webContents;
   const items = [];
+  // Sedang merekam macro di tab ini: ambil teks elemen yang diklik kanan ke kolom CSV.
+  if (require('./macros').recordingIn(wc)) {
+    items.push({ label: t('Macro: Ambil Teks Ini ke CSV'), click: () => require('./macros').addExtract(wc, p.x, p.y) }, { type: 'separator' });
+  }
 
   if (p.misspelledWord) {
     p.dictionarySuggestions.slice(0, 5).forEach((s) =>
