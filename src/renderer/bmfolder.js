@@ -41,7 +41,7 @@ function item(b) {
   label.textContent = b.title || hostOf(b.url);
   el.append(ic, label);
   if (b.folder) { const c = svg('m6 4 4 4-4 4'); c.classList.add('chev'); el.append(c); }
-  el.addEventListener('click', (e) => (b.folder ? api.send('bf:enter', b.id) : api.send('bf:open', b.url, e.metaKey)));
+  el.addEventListener('click', (e) => (b.folder ? api.send('bf:enter', b.id) : api.send('bf:open', b.url, e.metaKey || e.ctrlKey)));
   el.addEventListener('auxclick', (e) => { if (e.button === 1 && !b.folder) api.send('bf:open', b.url, true); });
   // Seret
   el.draggable = true;

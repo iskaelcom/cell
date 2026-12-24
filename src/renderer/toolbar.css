@@ -445,3 +445,6 @@ svg {
 
 /* Jendela privat terkunci: isi toolbar tidak terlihat walau layar kunci belum tergambar */
 html.locked #bar > * { visibility: hidden; }
+
+/* Windows/Linux: tidak ada tombol macOS di kiri; tombol minimize/maximize/close bawaan di kanan (±140px) */
+html.not-mac #bar { padding: 0 146px 0 10px; }

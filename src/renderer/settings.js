@@ -63,7 +63,7 @@ function clearSearch() { if ($('search').value) { $('search').value = ''; runSea
 $('search').addEventListener('input', runSearch);
 $('search').addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
 // ⌘F di halaman Pengaturan: fokus ke kotak cari.
-addEventListener('keydown', (e) => { if (e.metaKey && e.key === 'f') { e.preventDefault(); $('search').focus(); $('search').select(); } });
+addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); $('search').focus(); $('search').select(); } });
 document.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', clearSearch));
 api.onSection(showSection);
 

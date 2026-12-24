@@ -34,7 +34,7 @@ function tile(site) {
   el.addEventListener('click', (e) => {
     e.preventDefault();
     if (e.target.closest('.hide')) { api.hide(site.host).then(render); return; }
-    api.open(site.url, e.metaKey);
+    api.open(site.url, e.metaKey || e.ctrlKey);
   });
   el.addEventListener('auxclick', (e) => { if (e.button === 1) { e.preventDefault(); api.open(site.url, true); } });
   return el;

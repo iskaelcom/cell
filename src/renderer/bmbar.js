@@ -48,7 +48,7 @@ function renderBookmarksBar(list) {
       el.addEventListener('contextmenu', (e) => { e.preventDefault(); api.send('bb:menu', b.id, e.clientX, e.clientY); });
       return el;
     }
-    el.addEventListener('click', (e) => api.send('bb:open', b.url, e.metaKey ? 'background' : false));
+    el.addEventListener('click', (e) => api.send('bb:open', b.url, e.metaKey || e.ctrlKey ? 'background' : false));
     el.addEventListener('auxclick', (e) => { if (e.button === 1) api.send('bb:open', b.url, 'background'); });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); api.send('bb:menu', b.id, e.clientX, e.clientY); });
     return el;

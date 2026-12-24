@@ -172,7 +172,7 @@
       const text = el('span', 'text');
       text.append(el('span', 'rt', r.title || r.url), el('span', 'rs', hostOf(r.url)));
       text.title = `${r.title}\n${r.url}`;
-      text.onclick = (e) => { api.reading(r.id, 'read'); api.open(r.url, e.metaKey); };
+      text.onclick = (e) => { api.reading(r.id, 'read'); api.open(r.url, e.metaKey || e.ctrlKey); };
       text.onauxclick = (e) => { if (e.button === 1) { api.reading(r.id, 'read'); api.open(r.url, true); } };
       const mark = el('button', 'mark');
       mark.title = t(r.read ? 'Tandai belum dibaca' : 'Tandai sudah dibaca');

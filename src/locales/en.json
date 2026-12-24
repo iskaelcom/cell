@@ -805,5 +805,13 @@
   "{n} jendela": "{n} windows",
   "{n} tab": "{n} tabs",
   "muncul lagi dalam keadaan terkunci": "they reappear locked",
-  "Jendela privat ditampilkan": "Private windows shown"
+  "Jendela privat ditampilkan": "Private windows shown",
+  "Kunci saat komputer dikunci atau tidur": "Lock when the computer locks or sleeps",
+  "Saat kamu mengunci komputer (Win+L) atau komputer tidur.": "When you lock the computer (Win+L) or it goes to sleep.",
+  "Kunci saat komputer diam": "Lock when the computer is idle",
+  "Tidak ada gerakan mouse atau ketikan di komputer. Sedang menonton video? Klik tombol ▶ di toolbar supaya tidak terkunci.": "No mouse movement or typing on the computer. Watching a video? Click the ▶ button in the toolbar to keep it unlocked.",
+  "Catat situs yang kamu buka di halaman Riwayat (⌘Y). Hanya disimpan di komputer ini.": "Record the sites you visit on the History page (⌘Y). Stored on this computer only.",
+  "Tampilkan di folder": "Show in folder",
+  "Riwayat sedang dipakai browser itu. Tutup browsernya dulu, lalu coba lagi.": "That browser is using its history. Close it first, then try again.",
+  "Jendela jadi layar penuh dan toolbar disembunyikan. Arahkan kursor ke tepi atas layar untuk memunculkannya (⇧⌘F).": "The window goes full screen and the toolbar hides. Move the pointer to the top edge of the screen to bring it back (⇧⌘F)."
 }

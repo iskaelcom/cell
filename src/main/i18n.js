@@ -21,7 +21,20 @@ const dict = () => (lang() === 'en' ? en : id);
 function t(text, vars) {
   let s = dict()[text] ?? text;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
-  return s;
+  return keys(s);
+}
+
+// Simbol shortcut macOS → teks Windows/Linux: ⌘K → Ctrl+K, ⌥⇧⌘S → Ctrl+Alt+Shift+S.
+// ⌃ + angka (workspace) → Alt+angka, karena Ctrl+angka di Windows dipakai untuk pindah tab.
+const MOD = { '⌘': 'Ctrl', '⌃': 'Ctrl', '⌥': 'Alt', '⇧': 'Shift' };
+const ORDER = ['Ctrl', 'Alt', 'Shift'];
+function keysForPlatform(text, mac) {
+  if (mac || typeof text !== 'string' || !/[⌃⌥⇧⌘]/.test(text)) return text;
+  return text.replace(/[⌃⌥⇧⌘]+/g, (m, at, s) => {
+    const next = s[at + m.length] || '';
+    const mods = m === '⌃' && /\d/.test(next) ? ['Alt'] : [...new Set([...m].map((c) => MOD[c]))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+    return mods.join('+') + (next && !/[\s+]/.test(next) ? '+' : '');
+  });
 }
 
 function setLanguage(code) {
@@ -33,4 +46,6 @@ function setLanguage(code) {
 // Preload (sandbox) mengambil kamus secara sinkron saat halaman dimuat.
 ipcMain.on('i18n:get', (e) => { e.returnValue = { lang: lang(), dict: dict() }; });
 
-module.exports = { t, lang, setLanguage, LANGUAGES, events };
+const keys = (text) => keysForPlatform(text, process.platform === 'darwin');
+
+module.exports = { t, keys, lang, setLanguage, LANGUAGES, events };

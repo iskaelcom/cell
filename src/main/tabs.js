@@ -252,7 +252,32 @@ class TabManager {
     clearInterval(this.focusTimer);
     this.focusRevealed = false;
     if (this.focusMode()) this.focusTimer = setInterval(() => this.focusTick(), 100);
+    this.syncFocusFullScreen();
     this.syncFocusChrome();
+  }
+
+  // Windows/Linux: tombol minimize/maximize/close bawaan tidak bisa disembunyikan, jadi Mode Fokus
+  // sekaligus membuat jendela layar penuh (seperti Zen Mode di VS Code). Kalau jendelanya memang sudah
+  // layar penuh sebelumnya, keadaan itu dibiarkan saat Mode Fokus dimatikan.
+  syncFocusFullScreen() {
+    if (process.platform === 'darwin') return;
+    if (this.focusOn) {
+      if (this.win.isFullScreen()) return;
+      this.focusFullScreen = true;
+      this.win.setFullScreen(true);
+      if (!this.focusFsHooked) {
+        this.focusFsHooked = true;
+        // Keluar layar penuh sendiri (F11/Esc) saat Mode Fokus: matikan Mode Fokus juga.
+        this.win.on('leave-full-screen', () => {
+          if (!this.focusFullScreen) return;
+          this.focusFullScreen = false;
+          if (this.focusMode()) this.toggleFocusMode();
+        });
+      }
+    } else if (this.focusFullScreen) {
+      this.focusFullScreen = false;
+      this.win.setFullScreen(false);
+    }
   }
 
   syncFocusChrome() {
@@ -407,6 +432,25 @@ class TabManager {
     const tab = this.active;
     if (!tab || tab.internal || !/^https?:/.test(tab.url) || settings.get('tintToolbar') === false) return custom;
     return tab.themeColor || tab.pageColor || custom;
+  }
+
+  // Windows/Linux: tombol minimize/maximize/close bawaan diwarnai seperti toolbar
+  // (toolbar = warna tint 78% di atas latar jendela, lihat toolbar.js applyTint).
+  syncTitleBar() {
+    if (process.platform === 'darwin' || !this.win.setTitleBarOverlay) return;
+    const dark = nativeTheme.shouldUseDarkColors;
+    const base = dark ? [42, 42, 44] : [236, 236, 236];
+    const tint = this.toolbarTint();
+    let rgb = base;
+    if (tint) {
+      const c = tint.startsWith('#') ? [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16)) : (tint.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      if (c.length === 3 && c.every(Number.isFinite)) rgb = c.map((v, i) => Math.round(v * 0.78 + base[i] * 0.22));
+    }
+    const hex = '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+    if (hex === this.titleBarColor) return;
+    this.titleBarColor = hex;
+    const light = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 >= 0.6;
+    try { this.win.setTitleBarOverlay({ color: hex, symbolColor: light ? '#222222' : '#f2f2f2', height: TOOLBAR_HEIGHT }); } catch { /* tidak didukung */ }
   }
 
   // ⇧⌘N: jendela privat baru (bawaan, juga dari dalam jendela privat — seperti Chrome/Safari),
@@ -1003,6 +1047,7 @@ class TabManager {
     // Tab privat terkunci sudah tidak ada (ditutup): kunci tidak diperlukan lagi.
     if (this.privateLocked && !this.panes.some((p) => p.private)) { privateLock.unlock(this); return; }
     privateLock.syncIdleWatch(); // kunci-saat-diam: pemantau hanya jalan selama ada isi privat
+    this.syncTitleBar();
     this.layout();
     this.bar?.update({
       tint: this.toolbarTint(),

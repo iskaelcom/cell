@@ -48,12 +48,15 @@ function buildAppMenu(tabs) {
         { role: 'about', label: t('Tentang Cell') },
         { type: 'separator' },
         { label: t('Pengaturan…'), accelerator: 'CmdOrCtrl+,', click: () => tabs.openSettings() },
-        { type: 'separator' },
-        { role: 'services', label: t('Layanan') },
-        { type: 'separator' },
-        { role: 'hide', label: t('Sembunyikan Cell') },
-        { role: 'hideOthers', label: t('Sembunyikan Lainnya') },
-        { role: 'unhide', label: t('Tampilkan Semua') },
+        // Layanan & Sembunyikan hanya ada di macOS.
+        ...(process.platform === 'darwin' ? [
+          { type: 'separator' },
+          { role: 'services', label: t('Layanan') },
+          { type: 'separator' },
+          { role: 'hide', label: t('Sembunyikan Cell') },
+          { role: 'hideOthers', label: t('Sembunyikan Lainnya') },
+          { role: 'unhide', label: t('Tampilkan Semua') },
+        ] : []),
         { type: 'separator' },
         { role: 'quit', label: t('Keluar dari Cell') },
       ],
@@ -148,7 +151,7 @@ function buildAppMenu(tabs) {
         ...(require('./workspaces').enabled() ? [
           { type: 'separator' },
           ...require('./workspaces').list().slice(0, 9).map((w, i) => ({
-            label: t('Workspace: {name}', { name: w.name }), accelerator: `Ctrl+${i + 1}`, click: () => tabs.switchWorkspaceIndex(i),
+            label: t('Workspace: {name}', { name: w.name }), accelerator: process.platform === 'darwin' ? `Ctrl+${i + 1}` : `Alt+${i + 1}`, click: () => tabs.switchWorkspaceIndex(i), // Windows: Ctrl+angka dipakai pindah tab
           })),
         ] : []),
       ],

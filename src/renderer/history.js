@@ -47,7 +47,7 @@ function row(e) {
   el.querySelector('.time').textContent = new Date(e.visitedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   el.title = e.url;
   // Klik: buka di tab baru. ⌘-klik / klik tengah: buka di latar belakang.
-  el.addEventListener('click', (ev) => { if (!ev.target.closest('.remove')) api.open(e.url, ev.metaKey); });
+  el.addEventListener('click', (ev) => { if (!ev.target.closest('.remove')) api.open(e.url, ev.metaKey || ev.ctrlKey); });
   el.addEventListener('auxclick', (ev) => { if (ev.button === 1) api.open(e.url, true); });
   el.querySelector('.remove').addEventListener('click', () => api.remove([e.id], query).then(render));
   return el;

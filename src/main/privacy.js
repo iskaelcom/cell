@@ -28,7 +28,9 @@ const cleanUA = (ua) => ua.replace(/\s(Electron|cell-browser|Cell)\/\S+/g, '');
 // walaupun UA-nya sudah bersih. Cara yang umum dipakai aplikasi Electron lain: di halaman login
 // Google saja, menyamar sebagai Firefox (Google tidak memeriksa client hints Chromium untuk Firefox).
 const GOOGLE_LOGIN = new Set(['accounts.google.com', 'accounts.youtube.com']);
-const FIREFOX_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0';
+const FIREFOX_UA = process.platform === 'win32'
+  ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0'
+  : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0';
 const isGoogleLogin = (url) => { try { return GOOGLE_LOGIN.has(new URL(url).hostname); } catch { return false; } };
 // UA yang dipakai webContents untuk sebuah URL (supaya navigator.userAgent ikut cocok).
 const uaFor = (url, ses) => (isGoogleLogin(url) ? FIREFOX_UA : cleanUA(ses.getUserAgent()));

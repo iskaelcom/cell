@@ -18,7 +18,7 @@ q.addEventListener('input', () => {
 q.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); api.send('find:next', e.shiftKey); }
   if (e.key === 'Escape') { e.preventDefault(); api.send('find:close'); }
-  if (e.key === 'g' && e.metaKey) { e.preventDefault(); api.send('find:next', e.shiftKey); }
+  if (e.key === 'g' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); api.send('find:next', e.shiftKey); }
 });
 $('prev').onclick = () => api.send('find:next', true);
 $('next').onclick = () => api.send('find:next', false);

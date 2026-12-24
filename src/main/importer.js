@@ -10,17 +10,43 @@ const bookmarks = require('./bookmarks');
 const history = require('./history');
 
 const HOME = os.homedir();
-const APP_SUPPORT = path.join(HOME, 'Library', 'Application Support');
 const HISTORY_LIMIT = 5000; // kunjungan terbaru yang diimpor
 
-// Browser berbasis Chromium (format file sama dengan Chrome).
-const CHROMIUM = [
-  { id: 'chrome', name: 'Chrome', dir: path.join(APP_SUPPORT, 'Google', 'Chrome') },
-  { id: 'brave', name: 'Brave', dir: path.join(APP_SUPPORT, 'BraveSoftware', 'Brave-Browser') },
-  { id: 'edge', name: 'Edge', dir: path.join(APP_SUPPORT, 'Microsoft Edge') },
-  { id: 'arc', name: 'Arc', dir: path.join(APP_SUPPORT, 'Arc', 'User Data') },
-];
-const SAFARI_DIR = path.join(HOME, 'Library', 'Safari');
+// Browser berbasis Chromium (format file sama dengan Chrome): folder profil per sistem operasi.
+function chromiumDirs() {
+  if (process.platform === 'win32') {
+    const LOCAL = process.env.LOCALAPPDATA || path.join(HOME, 'AppData', 'Local');
+    // Arc di Windows terpasang lewat Microsoft Store: folder paketnya diakhiri kode acak.
+    let arc = null;
+    try {
+      const pkg = fs.readdirSync(path.join(LOCAL, 'Packages')).find((d) => d.startsWith('TheBrowserCompany.Arc'));
+      if (pkg) arc = path.join(LOCAL, 'Packages', pkg, 'LocalCache', 'Local', 'Arc', 'User Data');
+    } catch { /* tidak ada */ }
+    return [
+      { id: 'chrome', name: 'Chrome', dir: path.join(LOCAL, 'Google', 'Chrome', 'User Data') },
+      { id: 'brave', name: 'Brave', dir: path.join(LOCAL, 'BraveSoftware', 'Brave-Browser', 'User Data') },
+      { id: 'edge', name: 'Edge', dir: path.join(LOCAL, 'Microsoft', 'Edge', 'User Data') },
+      ...(arc ? [{ id: 'arc', name: 'Arc', dir: arc }] : []),
+    ];
+  }
+  if (process.platform === 'linux') {
+    const CONFIG = process.env.XDG_CONFIG_HOME || path.join(HOME, '.config');
+    return [
+      { id: 'chrome', name: 'Chrome', dir: path.join(CONFIG, 'google-chrome') },
+      { id: 'brave', name: 'Brave', dir: path.join(CONFIG, 'BraveSoftware', 'Brave-Browser') },
+      { id: 'edge', name: 'Edge', dir: path.join(CONFIG, 'microsoft-edge') },
+    ];
+  }
+  const APP_SUPPORT = path.join(HOME, 'Library', 'Application Support');
+  return [
+    { id: 'chrome', name: 'Chrome', dir: path.join(APP_SUPPORT, 'Google', 'Chrome') },
+    { id: 'brave', name: 'Brave', dir: path.join(APP_SUPPORT, 'BraveSoftware', 'Brave-Browser') },
+    { id: 'edge', name: 'Edge', dir: path.join(APP_SUPPORT, 'Microsoft Edge') },
+    { id: 'arc', name: 'Arc', dir: path.join(APP_SUPPORT, 'Arc', 'User Data') },
+  ];
+}
+// Safari hanya ada di Mac.
+const SAFARI_DIR = process.platform === 'darwin' ? path.join(HOME, 'Library', 'Safari') : null;
 
 // ---- Daftar sumber yang ditemukan ----
 function chromiumProfiles(b) {
@@ -35,15 +61,15 @@ function chromiumProfiles(b) {
 }
 
 function sources() {
-  const list = CHROMIUM.flatMap(chromiumProfiles);
-  if (fs.existsSync(SAFARI_DIR)) list.push({ id: 'safari', label: 'Safari', browser: 'Safari' });
+  const list = chromiumDirs().flatMap(chromiumProfiles);
+  if (SAFARI_DIR && fs.existsSync(SAFARI_DIR)) list.push({ id: 'safari', label: 'Safari', browser: 'Safari' });
   return list;
 }
 
 // ---- Chromium ----
 function chromiumPaths(id) {
   const [bid, profile] = id.split(':');
-  const b = CHROMIUM.find((x) => x.id === bid);
+  const b = chromiumDirs().find((x) => x.id === bid);
   if (!b || !/^(Default|Profile \d+)$/.test(profile || '')) throw new Error('sumber tidak dikenal');
   return { browser: b.name, dir: path.join(b.dir, profile) };
 }
@@ -68,8 +94,14 @@ function withDbCopy(file, fn) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cell-import-'));
   const copy = path.join(tmp, 'db');
   try {
-    fs.copyFileSync(file, copy);
-    for (const ext of ['-wal', '-shm']) if (fs.existsSync(file + ext)) fs.copyFileSync(file + ext, copy + ext);
+    try {
+      fs.copyFileSync(file, copy);
+      for (const ext of ['-wal', '-shm']) if (fs.existsSync(file + ext)) fs.copyFileSync(file + ext, copy + ext);
+    } catch (e) {
+      // Windows mengunci file riwayat selama browsernya terbuka (macOS tidak).
+      if (/EBUSY|EPERM|EACCES/.test(e.code || '')) throw new Error('Riwayat sedang dipakai browser itu. Tutup browsernya dulu, lalu coba lagi.');
+      throw e;
+    }
     const { DatabaseSync } = require('node:sqlite');
     const db = new DatabaseSync(copy, { readOnly: true });
     try { return fn(db); } finally { db.close(); }

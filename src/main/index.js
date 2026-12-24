@@ -103,12 +103,22 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
     minWidth: 640,
     minHeight: 400,
     title: privateWindow ? t('Cell — Privat') : 'Cell',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 14, y: 13 },
-    // Efek kaca macOS: toolbar setengah tembus memperlihatkan blur di balik jendela.
-    vibrancy: 'under-window',
-    visualEffectState: 'followWindow',
-    backgroundColor: '#00000000',
+    ...(process.platform === 'darwin' ? {
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: { x: 14, y: 13 },
+      // Efek kaca macOS: toolbar setengah tembus memperlihatkan blur di balik jendela.
+      vibrancy: 'under-window',
+      visualEffectState: 'followWindow',
+      backgroundColor: '#00000000',
+    } : {
+      // Windows/Linux: toolbar Cell jadi bilah judul; tombol minimize/maximize/close bawaan di kanan
+      // (warnanya diikutkan ke toolbar di tabs.syncTitleBar). Menu aplikasi lewat tombol ☰.
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#2a2a2c' : '#ececec', symbolColor: nativeTheme.shouldUseDarkColors ? '#ececec' : '#222222', height: 40 },
+      autoHideMenuBar: true,
+      icon: APP_ICON, // ikon di taskbar & Alt+Tab
+      backgroundColor: nativeTheme.shouldUseDarkColors ? '#2a2a2c' : '#ececec',
+    }),
     webPreferences: {
       preload: path.join(__dirname, '../preload/toolbar.js'),
       sandbox: true,

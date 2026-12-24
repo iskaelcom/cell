@@ -65,7 +65,7 @@ function row(b) {
   // Hasil cari: tampilkan nama foldernya juga.
   highlight(el.querySelector('.url'), b.folderTitle ? `${b.folderTitle} · ${short(b.url)}` : short(b.url));
   el.title = b.url;
-  el.addEventListener('click', (e) => { if (!e.target.closest('button, input')) api.open(b.url, e.metaKey); });
+  el.addEventListener('click', (e) => { if (!e.target.closest('button, input')) api.open(b.url, e.metaKey || e.ctrlKey); });
   el.addEventListener('auxclick', (e) => { if (e.button === 1) api.open(b.url, true); });
   el.addEventListener('dblclick', (e) => { if (e.target.closest('.title')) { e.preventDefault(); editTitle(el, b); } });
   el.querySelector('.edit').addEventListener('click', () => editTitle(el, b));
