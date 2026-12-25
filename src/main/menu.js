@@ -251,6 +251,7 @@ function pageContextMenu(tabs, tab, p) {
     { label: t('Muat Ulang'), accelerator: 'CmdOrCtrl+R', registerAccelerator: false, click: () => wc.reload() },
     { type: 'separator' },
     { label: t('Salin Tautan Bersih'), accelerator: 'Shift+CmdOrCtrl+C', registerAccelerator: false, click: () => tabs.copyCleanLink() },
+    ...(/^https?:/.test(tab.url || '') && !tab.internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => tabs.clearSiteData() }] : []),
     ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
     ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr(tab.url, tab.title) }] : []),
     ...(settings.get('siteNotes') === true && !tab.private ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),

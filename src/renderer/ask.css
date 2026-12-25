@@ -1,0 +1,23 @@
+:root { --bg: #f5f5f7; --card: #fff; --fg: #1d1d1f; --muted: #6e6e73; --line: rgba(0,0,0,.12); --accent: #0a7aff; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #2a2a2c; --card: #3a3a3c; --fg: #f2f2f7; --muted: #a1a1a6; --line: rgba(255,255,255,.14); } }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; user-select: none; }
+form { height: 100%; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+h1 { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+p { color: var(--muted); line-height: 1.4; }
+p.error, p.warn { color: #d0342c; }
+@media (prefers-color-scheme: dark) { p.error, p.warn { color: #ff8078; } }
+input { height: 32px; padding: 0 10px; border: 0.5px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; outline: none; }
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.buttons { margin-top: auto; display: flex; justify-content: flex-end; gap: 8px; }
+.buttons button { height: 30px; padding: 0 16px; border: 0.5px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
+.buttons .primary { background: var(--accent); border-color: transparent; color: #fff; }
+button:disabled { opacity: .5; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#sources { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; padding: 2px; }
+.source { min-width: 0; padding: 6px; border: 2px solid transparent; border-radius: 10px; background: var(--card); color: inherit; font: inherit; font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
+.source[aria-selected="true"] { border-color: var(--accent); }
+.source .pic { width: 100%; height: 100px; object-fit: contain; border-radius: 6px; background: var(--bg); }
+.source span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

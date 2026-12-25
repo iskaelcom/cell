@@ -83,6 +83,10 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **50. Teks "Mac" → "komputer" di Windows** — misalnya "Kunci saat komputer dikunci (Win+L) atau tidur", "Saat komputer diam".
 - [x] **51. Impor dari browser lain di Windows** — jalur profil Chrome/Edge/Brave versi Windows (`%LOCALAPPDATA%`); impor Safari hanya di Mac.
 - [x] **55. Catatan per situs** — opsional; ikon catatan di kolom alamat (titik = ada catatan), klik kanan halaman / ⌘K; tersimpan otomatis per situs di perangkat ini, tidak di jendela privat; daftar & hapus di Pengaturan.
+- [x] **56. Hapus data situs ini** — tombol "Hapus data" di popup perisai, klik kanan halaman, dan ⌘K; konfirmasi dulu, hapus cookie & penyimpanan situs itu (termasuk subdomain) lalu muat ulang; situs lain tidak tersentuh.
+- [x] **57. Penyimpanan & backup lebih aman** — file data ditulis lewat file sementara, file rusak disisihkan sebagai `.rusak`, perubahan yang tertunda ditulis saat keluar; backup berisi catatan situs & macro (tanpa kata sandi).
+- [x] **58. Login HTTP, berbagi layar & "Tinggalkan halaman?"** — kotak login untuk router/NAS/situs kantor, getDisplayMedia (pemilih macOS 15+ atau pemilih Cell), konfirmasi saat halaman punya perubahan belum disimpan.
+- [ ] **59. Konfirmasi saat menutup tab/jendela** yang punya perubahan belum disimpan — sekarang langsung tertutup.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.
 - [x] **54. Mode Fokus di Windows** — tombol minimize/maximize/close bawaan tidak bisa disembunyikan, jadi di Windows/Linux Mode Fokus sekaligus membuat jendela layar penuh (seperti Zen Mode VS Code). Keluar layar penuh (F11/Esc) ikut mematikan Mode Fokus.

@@ -119,6 +119,14 @@ async function cached(name, url, force) {
   }
 }
 
+// Buang aturan jaringan yang salah dibaca mesin Ghostery dan jadi memblokir terlalu luas:
+// - syarat khusus uBlock (ipaddress=, header=) yang tidak dikenalnya;
+// - nilai opsi berupa regex yang berakhir "$/": tanda $ itu dikira awal opsi, sehingga seluruh baris jadi satu regex
+//   dan potongan seperti "|de|" cocok dengan alamat apa pun (skrip utama Google Meet pernah ikut terblokir).
+const MISREAD = /[$,](?:ipaddress|header)=|\$[^$]*=.*\$\/\s*$/;
+const COSMETIC = /#[@?$%^]*#|#@?\^/;
+const usable = (text) => text.split('\n').filter((l) => !MISREAD.test(l) || l.startsWith('!') || COSMETIC.test(l)).join('\n');
+
 const countFilters = (text) => text.split('\n').filter((l) => l.trim() && !/^\s*[![]/.test(l)).length;
 
 // ---- Pengaturan per situs ----
@@ -194,10 +202,10 @@ function buildNow({ forceDownload = false } = {}) {
     const texts = new Map(await Promise.all(LISTS.filter((l) => listIds.includes(l.id))
       .map(async (l) => [l.id, await cached(l.id + '.txt', l.url, forceDownload)])));
     const resources = await cached('resources.json', RESOURCES_URL, forceDownload);
-    const custom = settings.get('customFilters') || '';
+    const custom = usable(settings.get('customFilters') || '');
 
     for (const level of wanted) {
-      const parts = configFor(level).lists.map((id) => texts.get(id) || '');
+      const parts = configFor(level).lists.map((id) => usable(texts.get(id) || ''));
       const key = hash([...parts, resources, custom].join('\u0000'));
       if (engines.get(level)?.key === key) continue;
 
@@ -489,6 +497,7 @@ async function init(ses) {
 }
 
 module.exports = {
+  usable,
   init, attachSession, build, events, statusOf: () => status,
   catalog, levels, setLevel, setCustomFilters, addElementFilter,
   customFilters: () => settings.get('customFilters') || '',

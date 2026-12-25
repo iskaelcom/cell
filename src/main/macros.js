@@ -422,24 +422,44 @@ function importData(data) {
   if (data?.cell !== 'macros' || !src) throw new Error(t('Bukan file macro Cell'));
   let n = 0;
   for (const m of src.slice(0, 200)) {
-    const steps = (Array.isArray(m?.steps) ? m.steps : []).slice(0, 500).map((s) => {
-      if (!STEP_TYPES.includes(s?.type)) return null;
-      if (s.type === 'goto') return /^(https?:\/\/|\{\{)/.test(s.url || '') ? { type: 'goto', url: str(s.url, 2000) } : null;
-      if (s.type === 'wait') return { type: 'wait', ms: Math.min(Math.max(Number(s.ms) || 1000, 100), 60000) };
-      const step = { type: s.type, sel: str(s.sel, 1000) };
-      if (!step.sel) return null;
-      if (s.type === 'click') step.text = str(s.text, 40);
-      if (s.type === 'type') { step.value = str(s.value, 5000); step.secret = !!s.secret; }
-      if (s.type === 'key') step.key = 'Enter';
-      if (s.type === 'extract') { step.col = str(s.col, 40).replace(/[{}\n\r,;"]/g, '') || 'data'; step.sample = str(s.sample, 60); }
-      return step;
-    }).filter(Boolean);
+    const steps = cleanSteps(m?.steps);
     if (!steps.length) continue;
     all().push({ id: Date.now().toString(36) + n, name: str(m.name, 60) || t('Macro baru'), steps, createdAt: Date.now() });
     n++;
   }
   if (n) save();
   return n;
+}
+
+// Backup Cell: semua macro tanpa isi kolom kata sandi.
+const backup = () => all().map((m) => ({ id: m.id, createdAt: m.createdAt, ...exportData([m.id]).macros[0] }));
+
+// Isi macros.json dari backup. Kata sandi langkah yang sama di perangkat ini tetap dipakai.
+function fromBackup(saved) {
+  return saved.map((m, i) => {
+    const mine = find(m?.id);
+    const steps = cleanSteps(m?.steps);
+    steps.forEach((s, j) => {
+      const old = mine?.steps[j];
+      if (s.secret && !s.value && old?.secret && old.sel === s.sel) s.value = old.value;
+    });
+    return { id: /^[a-z0-9]{1,40}$/i.test(m?.id) ? m.id : Date.now().toString(36) + i, name: str(m?.name, 60) || t('Macro baru'), steps, createdAt: Number(m?.createdAt) || Date.now() };
+  }).filter((m) => m.steps.length);
+}
+
+function cleanSteps(steps) {
+  return (Array.isArray(steps) ? steps : []).slice(0, 500).map((s) => {
+    if (!STEP_TYPES.includes(s?.type)) return null;
+    if (s.type === 'goto') return /^(https?:\/\/|\{\{)/.test(s.url || '') ? { type: 'goto', url: str(s.url, 2000) } : null;
+    if (s.type === 'wait') return { type: 'wait', ms: Math.min(Math.max(Number(s.ms) || 1000, 100), 60000) };
+    const step = { type: s.type, sel: str(s.sel, 1000) };
+    if (!step.sel) return null;
+    if (s.type === 'click') step.text = str(s.text, 40);
+    if (s.type === 'type') { step.value = str(s.value, 5000); step.secret = !!s.secret; }
+    if (s.type === 'key') step.key = 'Enter';
+    if (s.type === 'extract') { step.col = str(s.col, 40).replace(/[{}\n\r,;"]/g, '') || 'data'; step.sample = str(s.sample, 60); }
+    return step;
+  }).filter(Boolean);
 }
 
 // ---- Kelola (Pengaturan) ----
@@ -470,4 +490,4 @@ function editStep(id, index, change) {
   save();
 }
 
-module.exports = { events, enabled, list: all, recording, startRecording, stopRecording, typedUrl, play, stopPlaying, resume, state, rename, remove, editStep, isPlaying: () => !!playing, isPaused: () => !!playing?.paused, exportData, importData, parseCsv, addExtract, recordingIn, resultsCsv, latestResults, siteOf, columnsOf, lastRun: (id) => lastRuns[id] || null, failedCsv };
+module.exports = { events, enabled, list: all, recording, startRecording, stopRecording, typedUrl, play, stopPlaying, resume, state, rename, remove, editStep, isPlaying: () => !!playing, isPaused: () => !!playing?.paused, exportData, importData, backup, fromBackup, parseCsv, addExtract, recordingIn, resultsCsv, latestResults, siteOf, columnsOf, lastRun: (id) => lastRuns[id] || null, failedCsv };

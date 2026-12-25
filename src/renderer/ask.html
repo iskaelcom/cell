@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src data:">
+  <title>Cell</title>
+  <link rel="stylesheet" href="ask.css">
+</head>
+<body>
+  <form id="login" hidden>
+    <h1 id="loginTitle"></h1>
+    <p id="loginHint"></p>
+    <p id="retry" class="error" hidden>Nama pengguna atau kata sandi salah.</p>
+    <input id="user" type="text" placeholder="Nama pengguna" autocomplete="off" spellcheck="false">
+    <input id="password" type="password" placeholder="Kata sandi" autocomplete="off">
+    <div class="buttons"><button type="button" class="cancel">Batal</button><button class="primary">Masuk</button></div>
+  </form>
+  <form id="screens" hidden>
+    <h1>Pilih yang dibagikan</h1>
+    <p id="screenHint"></p>
+    <div id="sources" role="listbox"></div>
+    <div class="buttons"><button type="button" class="cancel">Batal</button><button id="share" class="primary" disabled>Bagikan</button></div>
+  </form>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="ask.js"></script>
+</body>
+</html>

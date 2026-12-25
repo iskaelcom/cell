@@ -9,6 +9,7 @@ const workspaces = require('./workspaces');
 const privateLock = require('./private-lock');
 const httpsOnly = require('./https-only');
 const siteNotes = require('./site-notes');
+const siteData = require('./site-data');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -250,6 +251,22 @@ class TabManager {
     url ||= tab && !tab.internal ? tab.url : null;
     if (!/^https?:/.test(url || '')) { this.flash(t('Buka sebuah situs dulu'), true); return; }
     this.qrPanel?.show(url, title ?? (url === tab?.url ? tab.title : ''));
+  }
+
+  // Hapus data situs ini: konfirmasi dulu (akan logout), lalu hapus cookie & penyimpanan situs itu dan muat ulang.
+  async clearSiteData(tab = this.active) {
+    const site = tab && !tab.internal ? siteData.siteOf(tab.url) : null;
+    if (!site) { this.flash(t('Buka sebuah situs dulu'), true); return; }
+    const { response } = await require('electron').dialog.showMessageBox(this.win, {
+      type: 'warning', buttons: [t('Hapus'), t('Batal')], defaultId: 1, cancelId: 1,
+      message: t('Hapus data {site}?', { site }),
+      detail: t('Cookie dan data tersimpan {site} beserta semua subdomainnya dihapus, jadi kamu akan keluar (logout). Situs lain tidak terpengaruh.', { site }),
+    });
+    if (response !== 0 || tab.view.webContents.isDestroyed()) return;
+    const visited = history.search('', { limit: Infinity, private: !!tab.private, sandboxes: tab.private ? [tab.sandbox] : null }).map((e) => e.url);
+    await siteData.clear(tab.view.webContents.session, tab.url, visited);
+    if (!tab.slept && !tab.sleeping && !tab.view.webContents.isDestroyed()) tab.view.webContents.reload(); // tab tidur dimuat saat dibuka
+    this.flash(t('Data {site} dihapus', { site }));
   }
 
   // Catatan per situs (opsional): situs halaman aktif, atau null (bukan situs web / tab privat / terkunci).
@@ -1397,6 +1414,7 @@ class TabManager {
         { label: t('Tutup Tab di Kanan'), enabled: right.length > 0, click: () => this.closeMany(right, id) },
         { type: 'separator' },
         { label: t('Muat Ulang'), click: () => this.tabs[i]?.view.webContents.reload() },
+        ...(siteData.siteOf(this.tabs[i].url) && !this.tabs[i].internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => this.clearSiteData(this.tabs[i]) }] : []),
         { label: t('Buka Kembali Tab Tertutup'), enabled: this.closedUrls.length > 0, click: () => this.reopen() },
         ...this.splitMenuItems(id),
         ...(this.workspacesOn() && !this.tabs[i].private ? [

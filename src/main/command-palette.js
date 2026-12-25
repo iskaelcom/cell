@@ -16,6 +16,7 @@ const COMMANDS = [
   { id: 'private', label: 'Jendela Privat Baru', keys: '⇧⌘N', run: (x) => x.newPrivateTab() },
   { id: 'reopen', label: 'Buka Kembali Tab Tertutup', keys: '⇧⌘T', run: (x) => x.reopen() },
   { id: 'close', label: 'Tutup Tab', keys: '⌘W', run: (x) => x.closeActive() },
+  { id: 'clearSite', label: 'Hapus Data Situs Ini', page: true, run: (x) => x.clearSiteData() },
   { id: 'copyLink', label: 'Salin Tautan Bersih', keys: '⇧⌘C', page: true, run: (x) => x.copyCleanLink() },
   { id: 'reload', label: 'Muat Ulang', keys: '⌘R', page: true, run: (x) => x.active?.view.webContents.reload() },
   { id: 'find', label: 'Cari di Halaman', keys: '⌘F', page: true, run: (x) => x.find?.open() },

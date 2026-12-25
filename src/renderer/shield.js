@@ -74,6 +74,7 @@ function render(s) {
 
   $('blocked').textContent = s.on ? s.stats.blocked : '–';
   $('pick').disabled = !s.available;
+  $('clearSite').disabled = !s.site;
   // JavaScript per situs (berlaku walaupun pemblokir dimatikan di situs ini).
   $('jsToggle').disabled = !s.site;
   $('jsToggle').setAttribute('aria-checked', String(!s.jsOff));
@@ -98,6 +99,7 @@ $('toggle').onclick = () => api.send('panel:toggleSite');
 $('jsToggle').onclick = () => api.send('panel:setJs', $('jsToggle').getAttribute('aria-checked') === 'true' ? 'off' : 'on');
 $('pick').onclick = () => api.send('panel:pick');
 $('settings').onclick = () => api.send('panel:settings');
+$('clearSite').onclick = () => api.send('panel:clearSite');
 addEventListener('keydown', (e) => { if (e.key === 'Escape') api.send('panel:close'); });
 api.onState(render);
 // Tinggi popup mengikuti isinya (auto height), juga saat slider atau daftar domain berubah.

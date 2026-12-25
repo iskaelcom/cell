@@ -5,15 +5,29 @@ const path = require('path');
 
 const file = (name) => path.join(app.getPath('userData'), name);
 
+// null = belum ada. File rusak disisihkan sebagai .rusak supaya tidak langsung tertimpa data kosong.
 function read(name) {
-  try { return JSON.parse(fs.readFileSync(file(name), 'utf8')); } catch { return null; }
+  let text;
+  try { text = fs.readFileSync(file(name), 'utf8'); } catch { return null; }
+  try { return JSON.parse(text); } catch (e) {
+    console.error(`[settings] ${name} rusak, disisihkan sebagai ${name}.rusak:`, e.message);
+    try { fs.renameSync(file(name), file(name) + '.rusak'); } catch { /* abaikan */ }
+    return null;
+  }
 }
 
+// Ditulis ke file sementara dulu, baru menggantikan yang lama dalam satu langkah: kalau Cell atau komputer
+// mati di tengah penulisan, file lama tetap utuh.
 function write(name, data) {
+  const tmp = file(name) + '.tmp';
   try {
     fs.mkdirSync(app.getPath('userData'), { recursive: true });
-    fs.writeFileSync(file(name), JSON.stringify(data, null, 2));
-  } catch (e) { console.error('[settings]', e.message); }
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { flush: true });
+    fs.renameSync(tmp, file(name));
+  } catch (e) {
+    console.error('[settings]', e.message);
+    try { fs.unlinkSync(tmp); } catch { /* abaikan */ }
+  }
 }
 
 // DuckDuckGo diblokir ISP di Indonesia, jadi default-nya Brave Search.

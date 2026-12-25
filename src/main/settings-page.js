@@ -299,7 +299,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning', buttons: [i18n.t('Pulihkan & Buka Ulang'), i18n.t('Batal')], defaultId: 0, cancelId: 1,
       message: i18n.t('Pulihkan data Cell dari backup ini?'),
-      detail: i18n.t('Dibuat {date}. Berisi {n} markah{history}. Pengaturan, markah, dan catatan di Cell sekarang akan diganti, lalu Cell dibuka ulang.', {
+      detail: i18n.t('Dibuat {date}. Berisi {n} markah{history}. Pengaturan, markah, catatan, dan macro di Cell sekarang akan diganti, lalu Cell dibuka ulang.', {
         date: info.createdAt ? new Date(info.createdAt).toLocaleString(i18n.lang() === 'en' ? 'en-US' : 'id-ID') : '?',
         n: info.bookmarks,
         history: info.history !== null ? i18n.t(' dan {n} riwayat', { n: info.history }) : '',

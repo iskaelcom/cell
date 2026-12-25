@@ -42,4 +42,11 @@ function set(site, text) {
 const list = () => Object.entries(load()).map(([site, n]) => ({ site, text: n.text, updatedAt: n.updatedAt })).sort((a, b) => b.updatedAt - a.updatedAt);
 function flush() { if (notes) { clearTimeout(saveTimer); settings.write('site-notes.json', notes); } }
 
-module.exports = { events, enabled, siteOf, get, has, set, list, flush };
+// Isi catatan dari file backup: hanya bentuk yang dikenal.
+function fromBackup(data) {
+  return Object.fromEntries(Object.entries(data)
+    .filter(([site, n]) => site && typeof n?.text === 'string' && n.text.trim())
+    .map(([site, n]) => [site, { text: n.text.slice(0, 20000), updatedAt: Number(n.updatedAt) || Date.now() }]));
+}
+
+module.exports = { fromBackup, events, enabled, siteOf, get, has, set, list, flush };

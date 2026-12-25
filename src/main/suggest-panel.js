@@ -62,7 +62,9 @@ class SuggestPanel {
 
     // Pelengkap otomatis (tidak saat menghapus, supaya Backspace tidak "melawan").
     const ctx = this.context();
-    const completion = deleting ? null : history.complete(typed, ctx);
+    // Ada spasi (juga di akhir: "google ") berarti sedang mengetik kata pencarian, bukan alamat.
+    const words = /\s/.test(text.trimStart());
+    const completion = deleting || words ? null : history.complete(typed, ctx);
     if (completion) this.win.webContents.send('suggest:inline', { typed: text, completion });
 
     const engine = settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'search engine';
@@ -71,7 +73,7 @@ class SuggestPanel {
     const matches = history.suggest(typed, 6, ctx);
     if (looksLikeUrl(target)) {
       items.push({ kind: 'url', title: target, url: settings.toUrl(target), fill: target });
-    } else if (matches[0]?.prefix && !/\s/.test(typed)) {
+    } else if (matches[0]?.prefix && !words) {
       // Ketikan cocok dengan nama situs di riwayat: situs itu jadi pilihan utama (Enter membukanya).
       const h = matches[0];
       items.push({ kind: 'history', title: h.title || h.url, url: h.url, favicon: h.favicon, fill: h.url, top: true });

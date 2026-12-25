@@ -258,6 +258,7 @@ function backupData({ includeHistory }) {
   bookmarks.flush?.();
   require('./reading-list').flush();
   history.flush();
+  require('./site-notes').flush();
   const s = { ...(settings.read('settings.json') || {}) };
   for (const k of SECRET_KEYS) delete s[k];
   return {
@@ -267,6 +268,8 @@ function backupData({ includeHistory }) {
     newtabWidgets: settings.read('newtab-widgets.json') || null,
     readingList: settings.read('reading-list.json') || [],
     poles: settings.read('poles.json') || {},
+    siteNotes: settings.read('site-notes.json') || {},
+    macros: require('./macros').backup(), // tanpa isi kolom kata sandi
     ...(includeHistory ? { history: settings.read('history.json') || [] } : {}),
   };
 }
@@ -291,6 +294,9 @@ function restoreData(data) {
   if (data.newtabWidgets) settings.write('newtab-widgets.json', data.newtabWidgets);
   if (Array.isArray(data.readingList)) settings.write('reading-list.json', data.readingList);
   if (data.poles && typeof data.poles === 'object') settings.write('poles.json', data.poles);
+  // Backup lama belum berisi catatan situs & macro: yang ada sekarang dibiarkan.
+  if (data.siteNotes && typeof data.siteNotes === 'object') settings.write('site-notes.json', require('./site-notes').fromBackup(data.siteNotes));
+  if (Array.isArray(data.macros)) settings.write('macros.json', require('./macros').fromBackup(data.macros));
   if (Array.isArray(data.history)) settings.write('history.json', data.history);
 }
 

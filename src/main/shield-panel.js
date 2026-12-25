@@ -72,6 +72,7 @@ class ShieldPanel {
     });
     on('panel:pick', () => { this.hide(); pickElement(); });
     on('panel:settings', () => { this.hide(); openSettings(); });
+    on('panel:clearSite', () => { this.hide(); this.tabs.clearSiteData?.(); });
 
     win.on('resize', () => this.layout());
   }

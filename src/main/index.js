@@ -21,6 +21,8 @@ const { QrPanel } = require('./qr-panel');
 const { NotesPanel } = require('./notes-panel');
 const siteNotes = require('./site-notes');
 const { Peek } = require('./peek');
+const pagePrompts = require('./page-prompts');
+const { isAsk } = require('./ask');
 const { BookmarksBar } = require('./bookmarks-bar');
 const { FindBar } = require('./find-bar');
 const theme = require('./theme');
@@ -57,7 +59,11 @@ function markRunning() {
 
 const allTabs = () => [...windows];
 let quitting = false; // ⌘Q: semua jendela ditutup, sesi jendela utama jangan ditimpa jendela lain
-app.on('before-quit', () => { quitting = true; siteNotes.flush(); });
+app.on('before-quit', () => {
+  quitting = true;
+  // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
+  for (const store of [siteNotes, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
+});
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
   const focused = BrowserWindow.getFocusedWindow();
@@ -71,6 +77,8 @@ const tabsProxy = new Proxy({}, {
     const v = tabs[key];
     // Jendela privat terkunci: shortcut menu (⌘T, ⌘W, ⌘L, …) tidak berbuat apa-apa.
     // ⌘; tetap boleh (tekan kedua menyembunyikan yang sudah terkunci).
+    // Begitu juga selama jendela tanya (login, pilih layar) sedang terbuka.
+    if (isAsk(BrowserWindow.getFocusedWindow()) && typeof v === 'function' && key !== 'lockPrivateNow') return () => {};
     if (privateLock.blocksInput(tabs) && typeof v === 'function' && key !== 'lockPrivateNow') return () => {};
     return typeof v === 'function' ? v.bind(tabs) : v;
   },
@@ -79,12 +87,17 @@ const rebuildMenu = () => buildAppMenu(tabsProxy);
 // Pemilik sebuah webContents (tab di jendela mana pun).
 const ownerOf = (wc) => allTabs().find((t) => t.panes.some((x) => x.view.webContents === wc)) || null;
 
+// Pemilik halaman web: tab, atau jendela intip tautan.
+const pageOwner = (wc) => ownerOf(wc) || allTabs().find((t) => t.peek?.page?.webContents === wc) || null;
+pagePrompts.install({ find: pageOwner, blocked: (tabs, wc) => tabs.locked || (tabs.privateLocked && wc.session !== session.defaultSession) });
+
 // ---- Sandbox privat ----
 // Setiap sandbox baru disiapkan sekali: perlindungan privasi, pemblokir iklan (pengaturan situs sementara), unduhan.
 sandboxes.configure((partition) => privacy.preparePrivateSession(partition, () => currentTabs()?.win, (ses) => {
   adblock.attachSession(ses);
   adblock.markPrivate(ses);
   permissions.markTemporary(ses);
+  pagePrompts.setupScreenShare(ses, pageOwner);
   downloads.track(ses, { ephemeral: true });
 }));
 
@@ -237,6 +250,7 @@ app.whenReady().then(async () => {
   privacy.applyDoh();
   privacy.setupSession(ses, () => currentTabs()?.win);
   downloads.track(ses);
+  pagePrompts.setupScreenShare(ses, pageOwner);
   const isPage = (name) => (wc) => allTabs().some((t) => t.isPage(wc, name));
   const pageContents = (name) => allTabs().flatMap((t) => t.pageContents(name));
   // Buka alamat di jendela tempat halaman Cell itu berada.
