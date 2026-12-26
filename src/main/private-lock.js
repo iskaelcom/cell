@@ -288,7 +288,7 @@ function registerLockIpc(findTabs, closeAllPrivate) {
   ipcMain.handle('lock:close', (e) => {
     const tabs = findTabs(e.sender);
     if (!tabs || !isLocked(tabs)) return;
-    if (tabs.privateWindow) tabs.win.close();
+    if (tabs.privateWindow) { tabs.closeApproved = true; tabs.win.close(); }
     else { closePrivateTabs(tabs); unlock(tabs); }
   });
 }

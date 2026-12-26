@@ -10,6 +10,7 @@ const privateLock = require('./private-lock');
 const httpsOnly = require('./https-only');
 const siteNotes = require('./site-notes');
 const siteData = require('./site-data');
+const unsaved = require('./unsaved');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -1012,8 +1013,19 @@ class TabManager {
 
   // Tutup beberapa tab sekaligus, tab `keepId` tetap terbuka dan jadi aktif.
   closeMany(ids, keepId) {
-    if (keepId !== this.activeId && ids.includes(this.activeId)) this.activate(keepId);
-    ids.forEach((id) => this.close(id));
+    const strips = this.tabs.filter((x) => ids.includes(x.id));
+    unsaved.closeTabs(this, strips.flatMap((x) => (x.pane2 ? [x, x.pane2] : [x])), () => {
+      if (keepId !== this.activeId && ids.includes(this.activeId)) this.activate(keepId);
+      ids.forEach((id) => this.close(id));
+    });
+  }
+
+  // Tutup atas permintaan pengguna (⌘W, ×, menu): tanya dulu kalau ada perubahan belum disimpan (unsaved.js).
+  askClose(id) {
+    const strip = this.tabs.find((x) => x.id === id);
+    if (!strip) return;
+    unsaved.closeTabs(this, strip.pane2 ? [strip, strip.pane2] : [strip], () => this.close(id),
+      id === this.activeId ? null : () => { if (this.tabs.includes(strip)) this.activate(id); });
   }
 
   reopen() {
@@ -1315,7 +1327,7 @@ class TabManager {
     const popupAt = (menu, x, y) => menu.popup({ window: this.win, x: Math.round(x), y: Math.round(y) });
 
     on('tab:new', () => this.create());
-    on('tab:close', (id) => this.close(id));
+    on('tab:close', (id) => this.askClose(id));
     on('tab:activate', (id) => this.activate(id));
     on('tab:navigate', (text) => this.navigate(text));
     on('nav:back', () => this.back());
@@ -1409,7 +1421,7 @@ class TabManager {
       popupAt(Menu.buildFromTemplate([
         ...(!this.tabs[i].private && !this.tabs[i].internal ? [{ label: t(this.tabs[i].pinned ? 'Lepas Sematan' : 'Sematkan Tab'), click: () => this.togglePin(id) }, { type: 'separator' }] : []),
         ...(settings.get('tabAudio') !== false ? [{ label: t(this.tabs[i].view.webContents.isAudioMuted() ? 'Nyalakan Suara Tab' : 'Bisukan Tab'), click: () => this.toggleMute(id) }, { type: 'separator' }] : []),
-        { label: t('Tutup Tab'), click: () => this.close(id) },
+        { label: t('Tutup Tab'), click: () => this.askClose(id) },
         { label: t('Tutup Tab Lain'), enabled: others.length > 0, click: () => this.closeMany(others, id) },
         { label: t('Tutup Tab di Kanan'), enabled: right.length > 0, click: () => this.closeMany(right, id) },
         { type: 'separator' },

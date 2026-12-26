@@ -16,6 +16,7 @@ const { site } = require('./site');
 const i18n = require('./i18n');
 const importer = require('./importer');
 const poles = require('./poles');
+const newtabBg = require('./newtab-bg');
 const path = require('path');
 const fs = require('fs');
 
@@ -43,6 +44,7 @@ function snapshot() {
       newtabSites: settings.get('newtabSites') !== false,
       clock: { on: settings.get('newtabClock') !== false, format: settings.get('clockFormat') === '12' ? '12' : '24', seconds: !!settings.get('clockSeconds') },
       newtabTodo: !!settings.get('newtabTodo'),
+      newtabBg: newtabBg.get(),
       prayer: {
         enabled: !!settings.get('prayerTimes'),
         city: prayerCities.CITIES.some((c) => c.name === settings.get('prayerCity')) ? settings.get('prayerCity') : null,
@@ -181,6 +183,11 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (!isSettings(e.sender)) throw new Error('ditolak');
     return fn(...args);
   });
+  // Latar tab baru: file yang dipilih dikecilkan di halaman (nt-bg.js), lalu disimpan.
+  raw('cs:bgPick', () => newtabBg.pick());
+  handle('cs:bgSet', (patch) => newtabBg.set(patch));
+  handle('cs:bgSave', (result) => newtabBg.save(result));
+  handle('cs:bgRemove', () => newtabBg.remove());
   const winFor = () => BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
   const stamp = () => new Date().toISOString().slice(0, 10);
   // ---- Macro: CSV, impor & ekspor ----

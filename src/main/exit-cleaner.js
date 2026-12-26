@@ -62,7 +62,7 @@ async function run() {
 function install() {
   let done = false;
   app.on('before-quit', (e) => {
-    if (done || !anyChosen()) return;
+    if (e.defaultPrevented || done || !anyChosen()) return; // defaultPrevented: masih menunggu jawaban "belum disimpan"
     e.preventDefault();
     done = true;
     Promise.race([run(), new Promise((r) => setTimeout(r, 5000))])

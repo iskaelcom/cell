@@ -4,6 +4,7 @@
 // zoom, ⌘F, dll. berlaku untuk halaman itu (lihat getter `active` di tabs.js).
 const settings = require('./settings');
 const { t } = require('./i18n');
+const unsaved = require('./unsaved');
 
 const GAP = 6;          // celah pembatas (px), digambar oleh toolbar di belakang halaman
 const MIN_RATIO = 0.15;
@@ -86,6 +87,17 @@ const methods = {
   },
 
   // Tutup satu halaman dari tab terbelah; halaman yang tersisa jadi tab biasa.
+  // Tutup atas permintaan pengguna: tanya dulu kalau ada perubahan belum disimpan (unsaved.js).
+  askClosePane(strip, which) {
+    const pane = which === 2 ? strip.pane2 : strip;
+    if (!pane) return;
+    unsaved.closeTabs(this, [pane], () => {
+      const now = this.stripOf(pane); // susunan bisa berubah selama bertanya
+      if (now?.pane2) this.closePane(now, now.pane2 === pane ? 2 : 1);
+      else if (now) this.close(now.id);
+    });
+  },
+
   closePane(strip, which) {
     const gone = which === 2 ? strip.pane2 : strip;
     const keep = which === 2 ? strip : strip.pane2;
@@ -114,8 +126,8 @@ const methods = {
   closeActive() {
     const strip = this.activeStrip;
     if (!strip) return;
-    if (strip.pane2) this.closePane(strip, strip.focus === 2 ? 2 : 1);
-    else this.close(strip.id);
+    if (strip.pane2) this.askClosePane(strip, strip.focus === 2 ? 2 : 1);
+    else this.askClose(strip.id);
   },
 
   swapPanes(stripId) {
@@ -216,8 +228,8 @@ const methods = {
         { type: 'separator' },
         { label: t('Pisahkan Belahan'), click: () => this.unsplit(id) },
         { label: t('Tukar Kiri-Kanan'), click: () => this.swapPanes(id) },
-        { label: t('Tutup Halaman Kiri'), click: () => this.closePane(strip, 1) },
-        { label: t('Tutup Halaman Kanan'), click: () => this.closePane(strip, 2) },
+        { label: t('Tutup Halaman Kiri'), click: () => this.askClosePane(strip, 1) },
+        { label: t('Tutup Halaman Kanan'), click: () => this.askClosePane(strip, 2) },
       ];
     }
     const others = this.tabs.filter((x) => x !== strip && !x.pane2);

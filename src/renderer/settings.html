@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">
   <title>Pengaturan</title>
   <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="nt-bg.css">
 </head>
 <body>
   <aside>
@@ -181,6 +182,11 @@
             <div class="text"><div class="label">Situs favorit di tab baru</div><div class="hint">Situs yang paling sering kamu buka.</div></div>
             <button class="switch" id="newtabSites" role="switch"><span></span></button>
           </div>
+          <div class="row">
+            <div class="text"><div class="label">Latar belakang</div><div class="hint">Warna, gradasi, atau gambar dari komputermu. Gambar disalin dan dikecilkan supaya ringan.</div></div>
+            <select id="newtabBg"></select>
+          </div>
+          <div class="row" id="newtabBgRow" hidden></div>
         </div>
       </div>
       <div class="group">
@@ -640,6 +646,7 @@ example.com##.banner-iklan
 
   <script src="i18n.js"></script>
   <script src="theme.js"></script>
+  <script src="nt-bg.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

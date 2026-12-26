@@ -40,6 +40,20 @@ function tile(site) {
   return el;
 }
 
+// Latar (opsional): warna, gradasi, atau gambar. Warna teks mengikuti gelap/terangnya latar.
+let paintNow = '';
+function paintBg(paint) {
+  const key = JSON.stringify(paint || null);
+  if (key === paintNow) return; // tidak berubah: gambar tidak dimuat ulang
+  paintNow = key;
+  const root = document.documentElement;
+  if (!paint) { delete root.dataset.bg; document.body.style.background = ''; return; }
+  root.dataset.bg = paint.dark ? 'dark' : 'light';
+  document.body.style.background = paint.image
+    ? `linear-gradient(rgba(0,0,0,${paint.shade}), rgba(0,0,0,${paint.shade})), url("${paint.image}") center / cover no-repeat fixed ${paint.base}`
+    : `${paint.background} fixed`;
+}
+
 let showSites = true;
 function render(sites) {
   $('sites').replaceChildren(...sites.map(tile));
@@ -47,7 +61,7 @@ function render(sites) {
   $('empty').hidden = !showSites || sites.length > 0;
 }
 // Situs favorit bisa dimatikan (panel ⚙︎ atau Pengaturan).
-const loadSites = () => api.config().then((c) => { showSites = c.sites; clock = c; tick(); return api.sites(); }).then(render);
+const loadSites = () => api.config().then((c) => { showSites = c.sites; clock = c; paintBg(c.bg?.paint); tick(); return api.sites(); }).then(render);
 
 // ---- Jadwal sholat (opsional, Pengaturan → Umum) ----
 const PRAYER_NAMES = { fajr: 'Subuh', sunrise: 'Terbit', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya' };

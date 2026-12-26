@@ -43,6 +43,7 @@ const DEFAULTS = {
   newtabSites: true,       // situs favorit di tab baru
   newtabNotes: false,      // sticky note di tab baru
   newtabTodo: false,       // daftar tugas di tab baru
+  newtabBg: null,          // latar tab baru: { type, color, gradient, image, base } (newtab-bg.js); null = polos
   prayerTimes: false,      // jadwal sholat di halaman tab baru
   prayerCity: null,        // null = tebak dari zona waktu
   privateLock: 'off',      // kunci jendela privat: 'off' | 'blur' | menit ('1','5','10','15','30')

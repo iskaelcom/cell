@@ -29,6 +29,12 @@ contextBridge.exposeInMainWorld('nt', {
   widgets: first('widgets', 'nt:widgets'),
   config: first('config', 'nt:config'),
   set: (key, value) => ipcRenderer.invoke('nt:set', key, value),
+  bg: {
+    set: (patch) => ipcRenderer.invoke('nt:bgSet', patch),
+    pick: () => ipcRenderer.invoke('nt:bgPick'),
+    save: (result) => ipcRenderer.invoke('nt:bgSave', result),
+    remove: () => ipcRenderer.invoke('nt:bgRemove'),
+  },
   saveWidgets: (data) => ipcRenderer.invoke('nt:saveWidgets', data),
   reading: (id, action) => ipcRenderer.invoke('nt:reading', id, action),
   onRefresh: (cb) => ipcRenderer.on('nt:refresh', () => cb()),

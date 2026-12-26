@@ -23,6 +23,7 @@ const siteNotes = require('./site-notes');
 const { Peek } = require('./peek');
 const pagePrompts = require('./page-prompts');
 const { isAsk } = require('./ask');
+const unsaved = require('./unsaved');
 const { BookmarksBar } = require('./bookmarks-bar');
 const { FindBar } = require('./find-bar');
 const theme = require('./theme');
@@ -59,7 +60,8 @@ function markRunning() {
 
 const allTabs = () => [...windows];
 let quitting = false; // ⌘Q: semua jendela ditutup, sesi jendela utama jangan ditimpa jendela lain
-app.on('before-quit', () => {
+app.on('before-quit', (e) => {
+  if (unsaved.guardQuit(app, allTabs(), e)) return; // ada perubahan belum disimpan? tanya dulu
   quitting = true;
   // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
   for (const store of [siteNotes, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
@@ -201,7 +203,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   // Toolbar dimuat ulang (misalnya setelah ganti bahasa): kirim ulang state tab.
   win.webContents.on('did-finish-load', () => tabs.emit());
   win.on('focus', rebuildMenu);
-  win.on('close', () => tabs.saveSession());
+  win.on('close', (e) => { if (!unsaved.guardWindow(tabs, e)) tabs.saveSession(); });
   win.on('closed', () => {
     const used = [...new Set(tabs.panes.filter((x) => x.private).map((x) => x.sandbox))];
     windows.delete(tabs);
@@ -236,6 +238,7 @@ i18n.events.on('changed', () => {
 app.whenReady().then(async () => {
   markRunning();
   exitCleaner.install();
+  unsaved.watchShutdown();
   app.userAgentFallback = privacy.cleanUA(app.userAgentFallback);
   app.setAboutPanelOptions({
     applicationName: 'Cell',
@@ -280,7 +283,7 @@ app.whenReady().then(async () => {
   // Lupa password kunci privat: tutup semua jendela & tab privat (isinya memang hilang saat ditutup).
   const closeAllPrivate = () => {
     for (const tabs of allTabs()) {
-      if (tabs.privateWindow) { if (!tabs.win.isDestroyed()) tabs.win.close(); }
+      if (tabs.privateWindow) { if (!tabs.win.isDestroyed()) { tabs.closeApproved = true; tabs.win.close(); } }
       else { privateLock.closePrivateTabs(tabs); privateLock.unlock(tabs); }
     }
   };

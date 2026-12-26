@@ -266,6 +266,7 @@ function backupData({ includeHistory }) {
     settings: s,
     bookmarks: settings.read('bookmarks.json') || [],
     newtabWidgets: settings.read('newtab-widgets.json') || null,
+    newtabBgImage: require('./newtab-bg').backup(),
     readingList: settings.read('reading-list.json') || [],
     poles: settings.read('poles.json') || {},
     siteNotes: settings.read('site-notes.json') || {},
@@ -289,6 +290,8 @@ function restoreData(data) {
   const current = settings.read('settings.json') || {};
   const next = { ...(data.settings || {}) };
   for (const k of SECRET_KEYS) { delete next[k]; if (current[k] !== undefined) next[k] = current[k]; }
+  const bgImage = require('./newtab-bg').fromBackup(data.newtabBgImage);
+  if (next.newtabBg) next.newtabBg = { ...next.newtabBg, image: bgImage };
   settings.write('settings.json', next);
   settings.write('bookmarks.json', Array.isArray(data.bookmarks) ? data.bookmarks : []);
   if (data.newtabWidgets) settings.write('newtab-widgets.json', data.newtabWidgets);

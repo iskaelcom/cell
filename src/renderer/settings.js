@@ -303,6 +303,10 @@ function renderGeneral() {
   $('clockMode').value = !g.clock.on ? 'off' : g.clock.format + (g.clock.seconds ? 's' : '');
   setSwitch($('newtabTodo'), g.newtabTodo);
   setSwitch($('readingList'), g.readingList);
+  $('newtabBg').replaceChildren(...window.ntBg.TYPES.map(([v, label]) => new Option(t(label), v, false, v === g.newtabBg.type)));
+  const bgOptions = window.ntBg.options(g.newtabBg, api.bg, bgDone, 'btn');
+  $('newtabBgRow').hidden = !bgOptions;
+  $('newtabBgRow').replaceChildren(...(bgOptions ? [bgOptions] : []));
   $('prayerCityRow').hidden = !g.prayer.enabled;
   // Kota: ketik untuk mencari (datalist); kosong = perkiraan dari zona waktu.
   if (document.activeElement !== $('prayerCity')) $('prayerCity').value = g.prayer.city || '';
@@ -350,6 +354,13 @@ for (const key of ['newtabSites', 'prayerTimes', 'newtabNotes', 'newtabTodo', 'r
     call(api.setGeneral(key, on)).then(() => needPage && call(api.setGeneral('newTabPage', 'speed')));
   };
 }
+// Latar tab baru. Batal memilih file: hasilnya null, tampilan dikembalikan ke pilihan semula.
+const bgDone = (snap) => call(snap || api.get());
+$('newtabBg').onchange = async () => {
+  const type = $('newtabBg').value;
+  await bgDone(await window.ntBg.setType(type, data.general.newtabBg, api.bg));
+  if (data.general.newtabBg.type !== 'none' && data.general.newTabPage !== 'speed') call(api.setGeneral('newTabPage', 'speed'));
+};
 // Kolom kota dengan daftar saran sendiri (datalist bawaan Chromium tampilannya tidak serasi).
 const cityInput = $('prayerCity');
 const cityList = $('cityList');

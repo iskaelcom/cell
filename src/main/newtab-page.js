@@ -4,6 +4,7 @@ const settings = require('./settings');
 const history = require('./history');
 const prayerCities = require('./prayer-cities');
 const readingList = require('./reading-list');
+const newtabBg = require('./newtab-bg');
 
 // Widget tab baru (sticky note & daftar tugas), disimpan lokal di newtab-widgets.json.
 // Posisi disimpan sebagai pecahan (0–1) dari area halaman, jadi tetap pas walau jendela diubah ukurannya.
@@ -63,6 +64,7 @@ function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged, typeT
     notes: !!settings.get('newtabNotes'),
     todo: !!settings.get('newtabTodo'),
     reading: readingList.enabled(),
+    bg: newtabBg.get(),
     city: prayerCities.CITIES.some((c) => c.name === settings.get('prayerCity')) ? settings.get('prayerCity') : null,
     autoCity: prayerCities.resolve(null).name,
     cities: prayerCities.CITIES.map((c) => c.name),
@@ -76,6 +78,11 @@ function registerNewTabIpc({ isNewTab, openUrl, newTabContents, onChanged, typeT
     else return;
     onChanged?.(); // tab baru lain, halaman Pengaturan, dll. ikut diperbarui
   });
+  // Latar: pilih file → halaman mengecilkannya (nt-bg.js) → simpan.
+  handle('nt:bgSet', (_wc, patch) => { newtabBg.set(patch); onChanged?.(); });
+  handle('nt:bgPick', () => newtabBg.pick());
+  handle('nt:bgSave', (_wc, result) => { newtabBg.save(result); onChanged?.(); });
+  handle('nt:bgRemove', () => { newtabBg.remove(); onChanged?.(); });
   // Simpan, lalu kirim ke tab baru lain yang terbuka (bukan pengirimnya, supaya ketikan tidak terganggu).
   handle('nt:saveWidgets', (wc, data) => {
     settings.write('newtab-widgets.json', cleanWidgets(data));

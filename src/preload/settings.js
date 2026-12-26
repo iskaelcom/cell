@@ -18,6 +18,12 @@ contextBridge.exposeInMainWorld('cellTheme', {
 contextBridge.exposeInMainWorld('cs', {
   get: () => ipcRenderer.invoke('cs:get'),
   setGeneral: (key, value) => ipcRenderer.invoke('cs:setGeneral', key, value),
+  bg: {
+    set: (patch) => ipcRenderer.invoke('cs:bgSet', patch),
+    pick: () => ipcRenderer.invoke('cs:bgPick'),
+    save: (result) => ipcRenderer.invoke('cs:bgSave', result),
+    remove: () => ipcRenderer.invoke('cs:bgRemove'),
+  },
   revealPrivate: () => ipcRenderer.invoke('cs:revealPrivate'),
   macro: (action, id, a, b) => ipcRenderer.invoke('cs:macro', action, id, a, b),
   macroCsv: (id) => ipcRenderer.invoke('cs:macroCsv', id),
