@@ -5,6 +5,7 @@ const { windowScope } = require('./window-scope');
 const settings = require('./settings');
 const bookmarks = require('./bookmarks');
 const history = require('./history');
+const searchKeywords = require('./search-keywords');
 const { t } = require('./i18n');
 
 const WIDTH = 600;
@@ -24,6 +25,7 @@ const COMMANDS = [
   { id: 'readLater', label: 'Simpan ke Daftar Baca', keys: '⇧⌘D', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },
   { id: 'poles', label: 'Poles Situs Ini', keys: '⌥⌘L', page: true, when: () => require('./poles').enabled(), run: (x) => x.openPoles() },
   { id: 'reader', label: 'Mode Baca', keys: '⌥⌘R', page: true, run: (x) => x.toggleReader() },
+  { id: 'speak', label: 'Bacakan Halaman / Berhenti', page: true, when: () => settings.get('readAloud') === true, run: (x) => x.readAloud() },
   { id: 'pip', label: 'Picture-in-Picture', keys: '⌥⌘P', page: true, run: (x) => x.togglePictureInPicture() },
   { id: 'shot', label: 'Screenshot Bagian Terlihat', keys: '⇧⌘S', page: true, run: (x) => x.screenshot(false) },
   { id: 'shotFull', label: 'Screenshot Seluruh Halaman', keys: '⌥⇧⌘S', page: true, run: (x) => x.screenshot(true) },
@@ -112,9 +114,10 @@ class CommandPalette {
     const priv = !!x.active?.private || x.privateWindow;
     const items = [];
     if (q) {
-      const url = settings.toUrl(q);
-      const isSearch = url && url.startsWith(settings.searchUrl(''));
-      const engine = settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web';
+      const keyword = searchKeywords.match(q);
+      const url = keyword?.url || settings.toUrl(q);
+      const isSearch = !!keyword || (url && url.startsWith(settings.searchUrl('')));
+      const engine = keyword?.name || settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web';
       items.push({ kind: isSearch ? 'search' : 'open', title: q, sub: isSearch ? t('Cari di {engine}', { engine }) : t('Buka alamat'), url });
     }
     const tabs = x.panes.filter((p) => !ws.length || matches(`${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);

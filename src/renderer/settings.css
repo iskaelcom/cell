@@ -403,3 +403,23 @@ mark.hit { background: color-mix(in srgb, var(--accent) 30%, transparent); color
 .step-val.col { font-family: ui-monospace, monospace; font-size: 11px; width: 110px; }
 
 kbd.shortcut { font: 12px -apple-system, sans-serif; color: var(--muted); border: 0.5px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--hover); }
+
+/* Kata kunci pencarian, rem situs, stabilo */
+#keywordForm[hidden], #limitForm[hidden] { display: none; }
+.kw-row { gap: 8px; min-height: 0; padding: 7px 14px; }
+.kw-row input, .limit-row input { height: 28px; min-width: 0; padding: 0 8px; border: 0.5px solid var(--line); border-radius: 7px; background: var(--bg); color: inherit; font: inherit; outline: none; }
+.kw-row input:focus, .limit-row input:focus { border-color: var(--accent); }
+.kw-key { width: 60px; } .kw-name { width: 120px; } .kw-url { flex: 1; }
+.kw-row .remove, .limit-row .remove, .hl-item .remove { flex: none; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; }
+.kw-row .remove:hover, .limit-row .remove:hover, .hl-item .remove:hover { background: var(--hover); color: var(--red); }
+.kw-row .remove svg, .limit-row .remove svg, .hl-item .remove svg { width: 12px; height: 12px; }
+.limit-row { flex-wrap: wrap; }
+.limit-row .text { flex: 1 1 150px; }
+.limit-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.limit-controls select { min-width: 0; }
+.hl-page { display: block; }
+.hl-page a { color: var(--fg); text-decoration: none; }
+.hl-page a:hover { text-decoration: underline; }
+.hl-item { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.hl-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; border-left: 4px solid #ffe66b; color: var(--muted); font-size: 12px; }
+.hl-text.green { border-color: #a8eba0; } .hl-text.blue { border-color: #a6d4ff; } .hl-text.pink { border-color: #ffb8d4; }

@@ -68,9 +68,12 @@ function schedule() {
 if (location.protocol === 'data:') {
   document.addEventListener('cell-reader', (e) => {
     const d = e.detail || {};
-    ipcRenderer.send('page:reader', { exit: !!d.exit, prefs: d.prefs ? { size: Number(d.prefs.size), font: String(d.prefs.font), theme: String(d.prefs.theme) } : null });
+    ipcRenderer.send('page:reader', { exit: !!d.exit, speak: !!d.speak, limit: d.limit ? String(d.limit) : null, prefs: d.prefs ? { size: Number(d.prefs.size), font: String(d.prefs.font), theme: String(d.prefs.theme) } : null });
   });
 }
+
+// Untuk alat Cell yang berjalan di dunia preload ini (page-tools.js); tidak terlihat oleh situs.
+globalThis.cellSend = (what, value) => ipcRenderer.send('page:tool', what, value);
 
 // ---- Tombol Picture-in-Picture mengambang di atas video ----
 // Muncul di pojok kanan atas video saat kursor di atasnya. Ada di shadow DOM sendiri supaya gaya situs
@@ -225,7 +228,7 @@ addEventListener('DOMContentLoaded', setupSwipe);
 // biru saat cukup; lepas jari → halaman dimuat ulang. Elemen yang masih bisa digulir ke atas didahulukan.
 function setupPullRefresh() {
   if (!ipcRenderer.sendSync('page:swipe', 'pullEnabled')) return;
-  const THRESHOLD = 150;
+  const THRESHOLD = 240; // agak jauh: tarikan biasa saat menggulir ke atas tidak boleh memuat ulang
   const IDLE = 180;
   let pull = 0;
   let timer = null;
@@ -263,7 +266,7 @@ function setupPullRefresh() {
     }
     const p = Math.min(1, amount / THRESHOLD);
     // Efek karet: halaman ikut turun, makin jauh makin berat (maks ±90px).
-    const offset = Math.round(90 * (1 - Math.exp(-amount / 160)));
+    const offset = Math.round(90 * (1 - Math.exp(-amount / 210)));
     const html = document.documentElement;
     html.style.transition = 'none';
     html.style.transform = `translateY(${offset}px)`;
@@ -305,7 +308,7 @@ function setupPullRefresh() {
     if (pull === 0) {
       if (canScrollUp(e.target)) { movingAt = e.timeStamp; return; }
       // Baru sampai di atas karena usapan/momentum: tunggu gerakan berhenti dulu.
-      if (e.timeStamp - movingAt < 350) { movingAt = e.timeStamp; return; }
+      if (e.timeStamp - movingAt < 450) { movingAt = e.timeStamp; return; }
     }
     pull += -e.deltaY;
     draw(pull);

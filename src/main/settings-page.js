@@ -17,6 +17,10 @@ const i18n = require('./i18n');
 const importer = require('./importer');
 const poles = require('./poles');
 const newtabBg = require('./newtab-bg');
+const searchKeywords = require('./search-keywords');
+const siteLimits = require('./site-limits');
+const highlights = require('./highlights');
+const readAloud = require('./read-aloud');
 const path = require('path');
 const fs = require('fs');
 
@@ -79,6 +83,11 @@ function snapshot() {
     splitView: settings.get('splitView') === true,
     focusMode: settings.get('focusMode') === true,
     siteNotes: require('./site-notes').list().map(({ site, text }) => ({ site, text: text.slice(0, 120) })),
+    searchKeywords: { enabled: searchKeywords.enabled(), list: searchKeywords.list() },
+    addressCalc: settings.get('addressCalc') === true,
+    readAloud: { enabled: readAloud.enabled(), rate: readAloud.rate(), rates: readAloud.RATES },
+    highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
+    siteLimits: siteLimits.snapshot(),
     extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly', 'siteNotes'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
@@ -156,6 +165,9 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
     if (['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly', 'siteNotes'].includes(key)) settings.set(key, !!value);
     if (key === 'siteNoteRemove' && typeof value === 'string') require('./site-notes').set(value, '');
+    if (['searchKeywords', 'addressCalc', 'readAloud', 'siteLimits', 'highlights'].includes(key)) settings.set(key, !!value);
+    if (key === 'readAloudRate' && readAloud.RATES.includes(Number(value))) settings.set('readAloudRate', Number(value));
+    if (key === 'highlightRemove') highlights.remove(String(value));
     if (key === 'focusMode') settings.set('focusMode', !!value);
     if (key === 'toolbarLayout' && value && typeof value === 'object') {
       settings.set('toolbarLayout', { left: value.left, right: value.right, hidden: value.hidden });
@@ -177,6 +189,18 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (key === 'toolbarColor') settings.set('toolbarColor', settings.TOOLBAR_COLORS[value] || /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value).toLowerCase() : null);
     if (key === 'language') i18n.setLanguage(String(value));
   });
+  // Kata kunci pencarian & rem situs: pesan kesalahan diterjemahkan untuk ditampilkan di halaman.
+  const friendly = (fn) => (...args) => { try { fn(...args); } catch (e) { throw new Error(i18n.t(e.message)); } };
+  handle('cs:keyword', friendly((action, key, entry) => {
+    if (action === 'put') searchKeywords.put(entry, key ? String(key) : null);
+    if (action === 'remove') searchKeywords.remove(String(key));
+    if (action === 'reset') settings.set('searchKeywordList', null);
+  }));
+  handle('cs:limit', friendly((action, site, patch) => {
+    if (action === 'add') siteLimits.add(String(site));
+    if (action === 'update') siteLimits.update(String(site), patch || {});
+    if (action === 'remove') siteLimits.remove(String(site));
+  }));
   handle('cs:openDownloads', () => shell.openPath(downloads.downloadDir()));
   // ---- Impor & Backup: hasilnya (jumlah item) dikembalikan langsung ke halaman ----
   const raw = (channel, fn) => ipcMain.handle(channel, async (e, ...args) => {

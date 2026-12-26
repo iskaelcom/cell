@@ -20,6 +20,8 @@ const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
 const { NotesPanel } = require('./notes-panel');
 const siteNotes = require('./site-notes');
+const highlights = require('./highlights');
+const siteLimits = require('./site-limits');
 const { Peek } = require('./peek');
 const pagePrompts = require('./page-prompts');
 const { isAsk } = require('./ask');
@@ -64,7 +66,7 @@ app.on('before-quit', (e) => {
   if (unsaved.guardQuit(app, allTabs(), e)) return; // ada perubahan belum disimpan? tanya dulu
   quitting = true;
   // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
-  for (const store of [siteNotes, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
+  for (const store of [siteNotes, highlights, siteLimits, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
 });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
@@ -184,6 +186,8 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
 
   tabs.downloadsPanel = new DownloadsPanel(win);
   tabs.suggest = new SuggestPanel(win, {
+    // Hasil hitungan disalin: kolom alamat dilepas dulu supaya pesannya terlihat.
+    copied: (text) => { tabs.focusPage(); setTimeout(() => tabs.flash(text), 80); },
     navigate: (url) => tabs.navigate(url),
     context: () => ({ private: !!tabs.active?.private, sandbox: tabs.active?.sandbox || null }),
   });
@@ -259,7 +263,9 @@ app.whenReady().then(async () => {
   // Buka alamat di jendela tempat halaman Cell itu berada.
   const openFrom = (wc, url, background) => (ownerOf(wc) || currentTabs())?.create(url, { activate: !background });
   // Pengaturan berubah (dari halaman Pengaturan atau dari tab baru): perbarui semua yang terkait.
+  siteLimits.sync(allTabs);
   const settingsChanged = () => {
+    siteLimits.sync();
     for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.emit(); }
     rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
     // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
@@ -278,6 +284,7 @@ app.whenReady().then(async () => {
   macros.events.on('changed', settingsChanged);
   // Catatan situs berubah → titik di ikon catatan & daftar di Pengaturan diperbarui.
   siteNotes.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
+  highlights.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
   macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
   // Lupa password kunci privat: tutup semua jendela & tab privat (isinya memang hilang saat ditutup).

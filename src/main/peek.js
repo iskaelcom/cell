@@ -5,6 +5,7 @@ const { WebContentsView } = require('electron');
 const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const sandboxes = require('./sandboxes');
+const { t } = require('./i18n');
 
 const SAFE_PREFS = { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true };
 const BAR = 44; // bilah atas jendela intip (judul + tombol)
@@ -29,6 +30,8 @@ class Peek {
 
   show(url, source) {
     this.close();
+    const limit = require('./site-limits').state(url);
+    if (limit) { this.tabs.flash(t('Waktu untuk {site} habis', { site: limit.rule.site }), true); return; }
     this.source = source;
     const prefs = source?.private ? { ...SAFE_PREFS, partition: sandboxes.partition(source.sandbox) } : SAFE_PREFS;
     const page = new WebContentsView({ webPreferences: prefs });

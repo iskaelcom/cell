@@ -20,7 +20,8 @@ function render({ items, selected }) {
     title.className = 'title';
     title.textContent = item.kind === 'url' ? short(item.title) : item.title;
     li.append(ic, title);
-    const sub = item.kind === 'search' ? item.sub : item.kind === 'history' || item.kind === 'bookmark' ? short(item.url) : '';
+    const sub = item.kind === 'search' || item.kind === 'calc' ? item.sub : item.kind === 'history' || item.kind === 'bookmark' ? short(item.url) : '';
+    if (item.kind === 'calc') li.classList.add('calc');
     if (item.kind === 'bookmark') li.classList.add('bookmark');
     if (sub) {
       const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = '—';

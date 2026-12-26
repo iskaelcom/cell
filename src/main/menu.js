@@ -3,6 +3,7 @@ const { app, Menu, shell, clipboard } = require('electron');
 const settings = require('./settings');
 const { askWhereToSave } = require('./downloads');
 const urlCleaner = require('./url-cleaner');
+const highlights = require('./highlights');
 const { t } = require('./i18n');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -193,7 +194,8 @@ function hamburgerMenu(tabs) {
   ]);
 }
 
-function pageContextMenu(tabs, tab, p) {
+// highlightId: stabilo yang diklik kanan (kalau ada).
+function pageContextMenu(tabs, tab, p, highlightId = null) {
   const wc = tab.view.webContents;
   const items = [];
   // Sedang merekam macro di tab ini: ambil teks elemen yang diklik kanan ke kolom CSV.
@@ -240,10 +242,13 @@ function pageContextMenu(tabs, tab, p) {
     const short = q.length > 24 ? q.slice(0, 24) + '…' : q;
     items.push(
       { role: 'copy', label: t('Salin') },
-      { label: t('Cari "{q}"', { q: short }), click: () => tabs.create(settings.searchUrl(q), { private: tab.private, opener: tab }) },
+      { label: t('Cari "{q}" di {engine}', { q: short, engine: settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web' }), click: () => tabs.create(settings.searchUrl(q), { private: tab.private, opener: tab }) },
+      ...(settings.get('readAloud') === true ? [{ label: t('Bacakan Teks Ini'), click: () => tabs.readAloud(tab) }] : []),
+      ...(tabs.canHighlight(tab) ? [{ label: t('Stabilo'), submenu: Object.entries(highlights.COLORS).map(([color, name]) => ({ label: t(name), click: () => tabs.highlightSelection(tab, color) })) }] : []),
       { type: 'separator' },
     );
   }
+  if (highlightId) items.push({ label: t('Hapus Stabilo Ini'), click: () => highlights.remove(highlightId) }, { type: 'separator' });
   items.push(
     // accelerator di sini hanya petunjuk (registerAccelerator: false); shortcut aslinya ada di menu aplikasi.
     { label: t('Kembali'), accelerator: 'CmdOrCtrl+[', registerAccelerator: false, enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
@@ -254,6 +259,7 @@ function pageContextMenu(tabs, tab, p) {
     ...(/^https?:/.test(tab.url || '') && !tab.internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => tabs.clearSiteData() }] : []),
     ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
     ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr(tab.url, tab.title) }] : []),
+    ...(settings.get('readAloud') === true && !tab.internal && !p.selectionText.trim() ? [{ label: t('Bacakan Halaman / Berhenti'), click: () => tabs.readAloud(tab) }] : []),
     ...(settings.get('siteNotes') === true && !tab.private ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),
     ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: 'Alt+CmdOrCtrl+L', registerAccelerator: false, click: () => tabs.openPoles() }] : []),
     { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', registerAccelerator: false, click: () => wc.print({}, () => {}) },

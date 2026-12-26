@@ -28,3 +28,4 @@ li.sel .sep { color: rgba(255, 255, 255, 0.6); }
 /* Markah: bintang kecil di depan judul */
 li.bookmark .title::before { content: '★ '; color: #ff9f0a; }
 li.sel.bookmark .title::before { color: #fff; }
+li.calc .title { font-weight: 600; font-variant-numeric: tabular-nums; }

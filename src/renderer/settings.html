@@ -51,6 +51,21 @@
             <div class="text"><div class="label">Search engine</div><div class="hint">Dipakai saat kamu mengetik kata di address bar.</div></div>
             <select id="searchEngine"></select>
           </div>
+          <div class="row">
+            <div class="text"><div class="label">Hitung di kolom alamat</div><div class="hint">Ketik hitungan, misalnya 250000*12 atau 200.000-10%, dan hasilnya langsung muncul. Enter untuk menyalin.</div></div>
+            <button class="switch" id="addressCalc" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Kata kunci pencarian</div><div class="hint">Cari langsung di sebuah situs dari kolom alamat, misalnya “yt kucing” untuk YouTube.</div></div>
+            <button class="switch" id="searchKeywords" role="switch"><span></span></button>
+          </div>
+          <div id="keywordList"></div>
+          <form class="row kw-row" id="keywordForm">
+            <input class="kw-key" name="key" placeholder="Kata" spellcheck="false" autocomplete="off" maxlength="12">
+            <input class="kw-name" name="name" placeholder="Nama situs" spellcheck="false" autocomplete="off" maxlength="40">
+            <input class="kw-url" name="url" placeholder="Alamat pencarian, %s = yang dicari" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Tambah</button>
+          </form>
         </div>
       </div>
       <div class="group">
@@ -283,6 +298,38 @@
             <button class="switch" id="siteNotes" role="switch"><span></span></button>
           </div>
           <div id="siteNoteList"></div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Membaca</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Bacakan halaman</div><div class="hint">Artikel dibacakan dengan suara bawaan komputer, tanpa internet. Lewat klik kanan, ⌘K, atau tombol di Mode Baca. Blok teks untuk membacakan bagian itu saja.</div></div>
+            <button class="switch" id="readAloud" role="switch"><span></span></button>
+          </div>
+          <div class="row" id="readAloudRateRow">
+            <div class="text"><div class="label">Kecepatan membaca</div></div>
+            <select id="readAloudRate"></select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Stabilo</div><div class="hint">Blok teks → klik kanan → Stabilo. Tandanya muncul lagi saat halaman dibuka kembali. Disimpan di perangkat ini, tidak di tab privat.</div></div>
+            <button class="switch" id="highlights" role="switch"><span></span></button>
+          </div>
+          <div id="highlightList"></div>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Rem Situs</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Batasi situs pengganggu</div><div class="hint">Batas menit per hari dan/atau jam blokir per situs, termasuk di tab privat. Waktu hanya dihitung saat halamannya sedang kamu buka.</div></div>
+            <button class="switch" id="siteLimits" role="switch"><span></span></button>
+          </div>
+          <div id="limitList"></div>
+          <form class="row add" id="limitForm">
+            <input id="limitInput" placeholder="Tambah situs, misalnya instagram.com" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Tambah</button>
+          </form>
         </div>
       </div>
       <div class="group">
@@ -648,5 +695,6 @@ example.com##.banner-iklan
   <script src="theme.js"></script>
   <script src="nt-bg.js"></script>
   <script src="settings.js"></script>
+  <script src="settings-extras.js"></script>
 </body>
 </html>

@@ -88,6 +88,13 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **58. Login HTTP, berbagi layar & "Tinggalkan halaman?"** — kotak login untuk router/NAS/situs kantor, getDisplayMedia (pemilih macOS 15+ atau pemilih Cell), konfirmasi saat halaman punya perubahan belum disimpan.
 - [x] **59. Konfirmasi saat menutup tab/jendela** — ⌘W, ×, Tutup Tab Lain, tutup jendela, dan ⌘Q bertanya dulu kalau situsnya melaporkan perubahan belum disimpan (beforeunload); satu pertanyaan untuk banyak tab.
 - [x] **60. Latar tab baru** — opsional (bawaan polos): warna, gradasi, atau gambar dari komputer (JPG/PNG/WebP/HEIC, dikecilkan ke 2560 px); diatur dari ⚙︎ di tab baru atau Pengaturan → Tab Baru; ikut backup.
+- [x] **61. Cari teks yang dipilih** — klik kanan teks yang diblok → "Cari di <search engine>".
+- [x] **62. Kata kunci pencarian** — `yt kucing` di kolom alamat langsung mencari di YouTube; daftar kata kunci bisa ditambah sendiri. Opsional.
+- [x] **63. Rem situs pengganggu** — batas menit per hari dan/atau jam blokir per situs, juga di tab privat; peringatan 1 menit sebelumnya, +5 menit sekali sehari. Opsional.
+- [x] **64. Bacakan halaman** — artikel dibacakan dengan suara bawaan sistem. Opsional.
+- [x] **65. Stabilo** — tandai kalimat di halaman, muncul lagi saat halaman dibuka kembali. Opsional.
+- [x] **66. Hitung di kolom alamat** — `250000*12` langsung menampilkan hasilnya di saran. Opsional.
+- [ ] **67. Simpan & isi kata sandi** — terenkripsi di perangkat (kunci di Keychain), diisi hanya saat diklik. Belum dijadwalkan.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.
 - [x] **54. Mode Fokus di Windows** — tombol minimize/maximize/close bawaan tidak bisa disembunyikan, jadi di Windows/Linux Mode Fokus sekaligus membuat jendela layar penuh (seperti Zen Mode VS Code). Keluar layar penuh (F11/Esc) ikut mematikan Mode Fokus.

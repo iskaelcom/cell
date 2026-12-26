@@ -43,6 +43,14 @@ const DEFAULTS = {
   newtabSites: true,       // situs favorit di tab baru
   newtabNotes: false,      // sticky note di tab baru
   newtabTodo: false,       // daftar tugas di tab baru
+  searchKeywords: false,   // kata kunci pencarian ("yt kucing")
+  searchKeywordList: null, // [{ key, name, url berisi %s }]; null = daftar bawaan (search-keywords.js)
+  addressCalc: false,      // hitung di kolom alamat
+  readAloud: false,        // bacakan halaman
+  readAloudRate: 1,
+  highlights: false,       // stabilo
+  siteLimits: false,       // rem situs
+  siteLimitList: [],       // [{ site, minutes, days, from, to }] (site-limits.js)
   newtabBg: null,          // latar tab baru: { type, color, gradient, image, base } (newtab-bg.js); null = polos
   prayerTimes: false,      // jadwal sholat di halaman tab baru
   prayerCity: null,        // null = tebak dari zona waktu

@@ -987,6 +987,7 @@ function render() {
     row.append(box, rm);
     return row;
   }));
+  renderExtras();
   renderMacros();
   renderToolbarLayout();
   $('tabSleep').value = String(data.tabSleep || 0);
@@ -1029,11 +1030,12 @@ function render() {
   updateApplybar();
 }
 
-api.get().then((d) => {
+// Setelah semua skrip halaman siap (settings-extras.js dimuat sesudah file ini).
+addEventListener('DOMContentLoaded', () => api.get().then((d) => {
   data = d;
   draft = null;
   render();
   showSection(location.hash.slice(1));
-});
+}));
 // Diubah dari tempat lain (misalnya panel ⚙︎ di tab baru): ambil ulang dan tampilkan.
 api.onRefresh(() => api.get().then((d) => { data = d; render(); }));

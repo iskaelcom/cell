@@ -6,7 +6,10 @@ const path = require('path');
 const settings = require('./settings');
 const history = require('./history');
 const bookmarks = require('./bookmarks');
-const { t } = require('./i18n');
+const searchKeywords = require('./search-keywords');
+const calc = require('./calc');
+const { t, lang } = require('./i18n');
+const { clipboard } = require('electron');
 
 const TOOLBAR_HEIGHT = 40;
 const MIN_WIDTH = 420;
@@ -20,7 +23,8 @@ class SuggestPanel {
   get view() { return this.lv.view; }
 
   // context(): { private, sandbox } tab aktif — tab privat hanya melihat riwayat privatnya sendiri.
-  constructor(win, { navigate, context }) {
+  constructor(win, { navigate, context, copied }) {
+    this.copied = copied;
     this.win = win;
     this.scope = windowScope(win);
     this.navigate = navigate;
@@ -64,14 +68,20 @@ class SuggestPanel {
     const ctx = this.context();
     // Ada spasi (juga di akhir: "google ") berarti sedang mengetik kata pencarian, bukan alamat.
     const words = /\s/.test(text.trimStart());
-    const completion = deleting || words ? null : history.complete(typed, ctx);
+    const keyword = searchKeywords.match(typed);
+    const sum = settings.get('addressCalc') === true ? calc.evaluate(typed, lang()) : null;
+    const completion = deleting || words || sum ? null : history.complete(typed, ctx);
     if (completion) this.win.webContents.send('suggest:inline', { typed: text, completion });
 
     const engine = settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'search engine';
     const items = [];
     const target = completion || typed;
     const matches = history.suggest(typed, 6, ctx);
-    if (looksLikeUrl(target)) {
+    const sumItem = sum && { kind: 'calc', title: `= ${sum.text}`, sub: t('Enter untuk menyalin'), copy: sum.copy, fill: typed, top: true };
+    if (sumItem && !sum.unsure) items.push(sumItem);
+    if (keyword) {
+      items.push({ kind: 'search', title: keyword.query, sub: t('Cari di {engine}', { engine: keyword.name }), url: keyword.url, fill: typed });
+    } else if (looksLikeUrl(target) && !sum) {
       items.push({ kind: 'url', title: target, url: settings.toUrl(target), fill: target });
     } else if (matches[0]?.prefix && !words) {
       // Ketikan cocok dengan nama situs di riwayat: situs itu jadi pilihan utama (Enter membukanya).
@@ -81,6 +91,8 @@ class SuggestPanel {
       items.push({ kind: 'search', title: typed, sub: t('Cari di {engine}', { engine }), url: settings.searchUrl(typed), fill: typed });
     }
 
+    if (sum?.unsure) items.push(sumItem);
+
     for (const b of bookmarks.search(typed).slice(0, 3)) {
       if (items.some((i) => i.url === b.url)) continue;
       items.push({ kind: 'bookmark', title: b.title || b.url, url: b.url, favicon: b.favicon, fill: b.url });
@@ -89,7 +101,7 @@ class SuggestPanel {
       if (items.some((i) => i.url === h.url)) continue;
       items.push({ kind: 'history', title: h.title || h.url, url: h.url, favicon: h.favicon, fill: h.url });
     }
-    if (items[0].kind !== 'search' && /[a-z]/i.test(typed)) {
+    if ((items[0].kind !== 'search' || keyword) && /[a-z]/i.test(typed)) {
       items.push({ kind: 'search', title: typed, sub: t('Cari di {engine}', { engine }), url: settings.searchUrl(typed), fill: typed });
     }
 
@@ -107,12 +119,13 @@ class SuggestPanel {
 
   // Dipanggil saat Enter di address bar. Mengembalikan URL saran terpilih kalau teks di
   // address bar memang berasal dari saran itu; kalau tidak, null (pakai teks apa adanya).
+  // Hasil hitungan: disalin, dan mengembalikan false (tidak membuka apa pun).
   resolve(text) {
     const item = this.visible ? this.items[this.selected] : null;
     this.hide();
     if (!item) return null;
     const t = String(text).trim();
-    if (t === String(item.fill).trim()) return item.url;
+    if (t === String(item.fill).trim()) return item.copy ? this.copy(item) : item.url;
     // Pilihan utama dari riwayat dipakai juga saat teks masih berupa ketikan (belum diisi saran).
     if (item.top && t === this.lastTyped) return item.url;
     return null;
@@ -121,7 +134,14 @@ class SuggestPanel {
   pick(i) {
     const item = this.items[i];
     this.hide();
-    if (item) this.navigate(item.url);
+    if (item?.copy) this.copy(item);
+    else if (item) this.navigate(item.url);
+  }
+
+  copy(item) {
+    clipboard.writeText(item.copy);
+    this.copied?.(t('{n} disalin', { n: item.copy }));
+    return false;
   }
 
   show() {

@@ -11,6 +11,10 @@ const httpsOnly = require('./https-only');
 const siteNotes = require('./site-notes');
 const siteData = require('./site-data');
 const unsaved = require('./unsaved');
+const searchKeywords = require('./search-keywords');
+const siteLimits = require('./site-limits');
+const highlights = require('./highlights');
+const { pageToolMethods } = require('./page-tools');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -87,6 +91,10 @@ class TabManager {
     this.scope.listen(poles.events, 'changed', (key) => {
       this.emit(); // tombol Poles di toolbar (aktif/tidak)
       for (const p of this.panes) if (!p.internal && !p.slept && (key === '*' || poles.siteOf(p.url) === key)) poles.apply(p.view.webContents, p.url);
+    });
+    // Stabilo berubah (ditambah, dihapus di Pengaturan): warnai ulang tab yang membuka halaman itu.
+    this.scope.listen(highlights.events, 'changed', (key) => {
+      for (const p of this.panes) if (!p.internal && !p.slept && !p.sleeping && highlights.keyOf(p.url) === key) this.showHighlights(p, true);
     });
     this.registerIpc();
     // Tidurkan tab otomatis (kalau diaktifkan): cek tiap 30 detik.
@@ -727,7 +735,7 @@ class TabManager {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
     // Poles: tampilan per situs diterapkan setiap halaman siap.
-    wc.on('dom-ready', () => { if (!tab.internal) poles.apply(wc, wc.getURL()); });
+    wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); } });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
     wc.on('focus', () => {
       // Tab kosong / tab baru yang baru dibuat merebut fokus sendiri (bukan diklik): kembalikan ke kolom alamat,
@@ -753,8 +761,11 @@ class TabManager {
       if (tab.internal) return;
       // Halaman mode baca (data:): bilah alamat tetap menunjukkan alamat artikel aslinya.
       if (tab.reader && url.startsWith('data:')) { changed(); return; }
+      // Halaman "Waktu habis" (rem situs): alamat situsnya tetap tampil.
+      if (tab.limitPending && url.startsWith('data:')) { tab.limitBlocked = tab.limitPending; tab.limitPending = null; tab.reader = null; tab.readerable = false; changed(); return; }
       tab.reader = null;
       tab.readerable = false;
+      tab.limitBlocked = null;
       tab.url = url;
       zoom.apply(wc, url); // zoom yang diingat untuk situs ini
       tab.favicon = null;
@@ -762,8 +773,15 @@ class TabManager {
       if (/^https?:/.test(url)) httpsOnly.done(wc.id);
       history.visit(url, wc.getTitle(), { private: tab.private, sandbox: tab.sandbox });
       changed();
+      siteLimits.check(this); // halaman dari cache ("Kembali") tidak lewat pemeriksaan jaringan
     });
-    wc.on('did-navigate-in-page', (_e, url, isMainFrame) => { if (isMainFrame && !tab.internal) { tab.url = url; changed(); } });
+    wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
+      if (!isMainFrame || tab.internal) return;
+      const moved = highlights.enabled() && highlights.keyOf(url) !== highlights.keyOf(tab.url);
+      tab.url = url;
+      changed();
+      if (moved) this.showHighlights(tab, true);
+    });
     // Tab Settings tidak boleh berpindah ke halaman lain; link dibuka di tab biasa.
     wc.on('will-navigate', (e, url) => {
       // "Tetap buka (tidak aman)" di halaman peringatan HTTPS: situs ini boleh http sampai Cell ditutup.
@@ -812,6 +830,9 @@ class TabManager {
     });
     wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return; // -3 = ERR_ABORTED (biasa saat redirect)
+      // Rem situs: waktunya habis, halamannya tidak dimuat.
+      const limit = siteLimits.state(url);
+      if (limit) { tab.url = url; tab.limitTriedAt = 0; siteLimits.block(this, tab, limit); return; }
       // Mode HTTPS saja: versi https gagal (tidak didukung / sertifikat salah) → peringatan + "Tetap buka".
       const httpUrl = httpsOnly.failed(wc.id, url);
       if (httpUrl) { this.showHttpsWarning(tab, httpUrl, code); return; }
@@ -849,7 +870,10 @@ class TabManager {
       }
     });
     wc.on('found-in-page', (_e, result) => this.find?.result(wc, result));
-    wc.on('context-menu', (_e, params) => pageContextMenu(this, tab, params));
+    wc.on('context-menu', async (_e, params) => {
+      const mark = await this.highlightAt(tab, params.x, params.y);
+      if (!wc.isDestroyed() && !this.win.isDestroyed()) pageContextMenu(this, tab, params, mark);
+    });
   }
 
   // ---- Workspace ----
@@ -965,6 +989,7 @@ class TabManager {
     this.layout();
     this.backdropSoon();
     this.setWindowTitle(this.active.title);
+    siteLimits.check(this);
     this.emit(); // kirim state dulu, supaya kolom URL sudah pindah ke tab ini sebelum diberi fokus
     if (isBlank(this.active.url)) {
       this.focusAddress();
@@ -1048,7 +1073,9 @@ class TabManager {
 
   navigate(input) {
     // Enter saat sebuah saran dipilih: buka alamat saran itu.
-    const url = this.suggest?.resolve(input) || settings.toUrl(input);
+    const picked = this.suggest?.resolve(input);
+    if (picked === false) { this.focusPage(); return; } // hasil hitungan: sudah disalin
+    const url = picked || searchKeywords.match(input)?.url || settings.toUrl(input);
     const tab = this.active;
     if (!url || !tab) return;
     if (isInternal(url)) { this.openPage(pageOf(url) || 'settings', url.split('#')[1]); return; }
@@ -1371,10 +1398,14 @@ class TabManager {
     // Kontrol di halaman mode baca (lewat preload tab): simpan pengaturan / keluar.
     this.scope.ipc('page:reader', (e, detail) => {
       const tab = this.panes.find((x) => x.view.webContents === e.sender);
-      if (!tab?.reader || !detail || typeof detail !== 'object') return;
+      if (!tab || !detail || typeof detail !== 'object') return;
+      if (detail.limit) { siteLimits.action(this, tab, detail.limit); return; }
+      if (!tab.reader) return;
+      if (detail.speak) { this.readAloud(tab); return; }
       if (detail.exit) this.toggleReader(tab);
       else if (detail.prefs) reader.setPrefs({ size: detail.prefs.size, font: detail.prefs.font, theme: detail.prefs.theme });
     });
+    this.scope.ipc('page:tool', (e, what, value) => { if (this.panes.some((x) => x.view.webContents === e.sender)) this.pageTool(what, value); });
     // Warna atas halaman dari preload tab web (saat dimuat & saat di-scroll).
     this.scope.ipc('page:topColor', (e, color) => {
       const tab = this.panes.find((x) => x.view.webContents === e.sender);
@@ -1444,7 +1475,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, {
+Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, {
   webPrefs: () => WEB_PREFS,
   pageBackground: () => pageBackground(),
 });

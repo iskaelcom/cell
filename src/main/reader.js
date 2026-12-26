@@ -33,9 +33,16 @@ async function isReaderable(wc) {
 // Ekstrak artikel dan bersihkan dari skrip, iframe, form, atribut on*, dan link javascript:.
 const EXTRACT = `${READABILITY}
 ;(() => {
-  const article = new Readability(document.cloneNode(true)).parse();
+  // Hasilnya diminta sebagai elemen, bukan teks HTML: situs dengan Trusted Types melarang mengurai HTML.
+  const read = (doc) => new Readability(doc, { serializer: (el) => el }).parse();
+  let article;
+  try { article = read(document.cloneNode(true)); } catch {
+    const copy = document.cloneNode(true);
+    copy.querySelectorAll('noscript').forEach((e) => e.remove()); // satu-satunya bagian yang diurai Readability
+    article = read(copy);
+  }
   if (!article || !article.content) return null;
-  const doc = new DOMParser().parseFromString(article.content, 'text/html');
+  const doc = article.content;
   doc.querySelectorAll('script, style, iframe, object, embed, form, input, button, textarea, select, link, meta, base').forEach((e) => e.remove());
   for (const el of doc.querySelectorAll('*')) {
     for (const a of [...el.attributes]) {
@@ -48,7 +55,7 @@ const EXTRACT = `${READABILITY}
     title: article.title || document.title,
     byline: article.byline || '',
     siteName: article.siteName || location.hostname,
-    content: doc.body.innerHTML,
+    content: doc.innerHTML,
     minutes: Math.max(1, Math.round((article.textContent || '').split(/\\s+/).length / 220)),
     lang: document.documentElement.lang || '',
     dir: article.dir || 'ltr',
@@ -69,6 +76,7 @@ function buildHtml(a, sourceUrl) {
   const L = {
     smaller: t('Perkecil huruf'), bigger: t('Perbesar huruf'), serif: t('Serif'), sans: t('Sans'),
     light: t('Terang'), sepia: t('Sepia'), dark: t('Gelap'), exit: t('Keluar dari mode baca'),
+    speak: t('Bacakan'),
     minutes: t('{n} menit baca', { n: a.minutes }),
   };
   return `<!DOCTYPE html><html lang="${esc(a.lang)}" dir="${esc(a.dir)}" data-theme="${p.theme}" data-font="${p.font}" style="--size:${p.size}px">
@@ -112,6 +120,7 @@ article table img { max-width:220px; }
   <button data-font="serif">${esc(L.serif)}</button><button data-font="sans">${esc(L.sans)}</button>
   <span class="sep"></span>
   <button class="dot" data-theme="light" title="${esc(L.light)}"></button><button class="dot" data-theme="sepia" title="${esc(L.sepia)}"></button><button class="dot" data-theme="dark" title="${esc(L.dark)}"></button>
+  ${settings.get('readAloud') === true ? `<span class="sep"></span><button id="speak">🔊 ${esc(L.speak)}</button>` : ''}
   <button id="exit" title="Esc">${esc(L.exit)}</button>
 </div>
 <main>
@@ -137,6 +146,7 @@ article table img { max-width:220px; }
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'exit') return send({ exit: true });
+    if (b.id === 'speak') return send({ speak: true });
     if (b.dataset.a === 'smaller') state.size = Math.max(14, state.size - 1);
     if (b.dataset.a === 'bigger') state.size = Math.min(30, state.size + 1);
     if (b.dataset.font) state.font = b.dataset.font;

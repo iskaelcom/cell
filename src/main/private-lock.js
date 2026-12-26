@@ -241,6 +241,7 @@ function silencePrivate(tabs) {
     const wc = p.view.webContents;
     if (wc.isDestroyed()) continue;
     if (!wc.isAudioMuted()) { wc.setAudioMuted(true); p.lockMuted = true; }
+    tabs.stopReading(p); // suara "Bacakan" tidak ikut dibisukan oleh Chromium
     // Semua frame (video sering ada di iframe, misalnya embed YouTube).
     for (const f of wc.mainFrame.framesInSubtree) f.executeJavaScript(PAUSE_MEDIA).catch(() => {});
   }

@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('cs', {
     save: (result) => ipcRenderer.invoke('cs:bgSave', result),
     remove: () => ipcRenderer.invoke('cs:bgRemove'),
   },
+  keyword: (action, key, entry) => ipcRenderer.invoke('cs:keyword', action, key, entry),
+  limit: (action, site, patch) => ipcRenderer.invoke('cs:limit', action, site, patch),
   revealPrivate: () => ipcRenderer.invoke('cs:revealPrivate'),
   macro: (action, id, a, b) => ipcRenderer.invoke('cs:macro', action, id, a, b),
   macroCsv: (id) => ipcRenderer.invoke('cs:macroCsv', id),
