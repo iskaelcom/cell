@@ -237,6 +237,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null) {
   }
   if (p.isEditable) {
     items.push({ role: 'cut', label: t('Potong') }, { role: 'copy', label: t('Salin') }, { role: 'paste', label: t('Tempel') }, { type: 'separator' });
+    if (settings.get('passwords') === true && tab.pw?.kind) items.push({ label: t('Isi Kata Sandi…'), click: () => tabs.togglePasswords() }, { type: 'separator' });
   } else if (p.selectionText.trim()) {
     const q = p.selectionText.trim();
     const short = q.length > 24 ? q.slice(0, 24) + '…' : q;

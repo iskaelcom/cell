@@ -490,4 +490,4 @@ function editStep(id, index, change) {
   save();
 }
 
-module.exports = { events, enabled, list: all, recording, startRecording, stopRecording, typedUrl, play, stopPlaying, resume, state, rename, remove, editStep, isPlaying: () => !!playing, isPaused: () => !!playing?.paused, exportData, importData, backup, fromBackup, parseCsv, addExtract, recordingIn, resultsCsv, latestResults, siteOf, columnsOf, lastRun: (id) => lastRuns[id] || null, failedCsv };
+module.exports = { events, enabled, list: all, recording, startRecording, stopRecording, typedUrl, play, stopPlaying, resume, state, rename, remove, editStep, isPlaying: () => !!playing, isPaused: () => !!playing?.paused, exportData, importData, backup, fromBackup, parseCsv, toCsv, addExtract, recordingIn, resultsCsv, latestResults, siteOf, columnsOf, lastRun: (id) => lastRuns[id] || null, failedCsv };

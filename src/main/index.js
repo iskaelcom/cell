@@ -19,6 +19,8 @@ const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
 const { NotesPanel } = require('./notes-panel');
+const { PasswordPanel } = require('./password-panel');
+const passwords = require('./passwords');
 const siteNotes = require('./site-notes');
 const highlights = require('./highlights');
 const siteLimits = require('./site-limits');
@@ -174,6 +176,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   tabs.polesPanel = new PolesPanel(win, tabs);
   tabs.qrPanel = new QrPanel(win, tabs); // kirim ke HP lewat QR (opsional)
   tabs.notesPanel = new NotesPanel(win, tabs); // catatan per situs (opsional)
+  tabs.passwordPanel = new PasswordPanel(win, tabs); // isi & simpan kata sandi (opsional)
   tabs.peek = new Peek(win, tabs); // intip tautan dengan ⇧+klik (opsional)
   tabs.folderPanel = new BookmarkFolderPanel(win, {
     open: (url, newTab) => tabs.openBookmarkUrl(url, newTab),
@@ -266,7 +269,7 @@ app.whenReady().then(async () => {
   siteLimits.sync(allTabs);
   const settingsChanged = () => {
     siteLimits.sync();
-    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.emit(); }
+    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.syncPasswords(); tabs.emit(); }
     rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
     // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
     for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');
@@ -284,6 +287,7 @@ app.whenReady().then(async () => {
   macros.events.on('changed', settingsChanged);
   // Catatan situs berubah → titik di ikon catatan & daftar di Pengaturan diperbarui.
   siteNotes.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
+  passwords.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   highlights.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
   macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });

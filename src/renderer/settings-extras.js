@@ -1,5 +1,5 @@
 // Pengaturan: hitung & kata kunci pencarian, bacakan, stabilo, rem situs. Dimuat setelah settings.js.
-/* global $, api, t, data, call, setSwitch, isOn, xIcon */
+/* global $, api, t, data, call, setSwitch, isOn, xIcon, renderPasswords */
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const removeButton = (title, fn) => { const b = make('button', 'remove'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.append(xIcon()); b.onclick = fn; return b; };
 const errorText = (e) => e.message.replace(/^.*?Error: /, ''); // tanpa awalan "Error invoking remote method…"
@@ -85,4 +85,5 @@ function renderExtras() {
   setSwitch($('siteLimits'), data.siteLimits.enabled);
   showForm('limitForm', data.siteLimits.enabled);
   if (typing !== $('limitList')) $('limitList').replaceChildren(...(data.siteLimits.enabled ? data.siteLimits.list : []).map(limitRow));
+  renderPasswords(); // settings-passwords.js
 }

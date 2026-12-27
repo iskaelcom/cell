@@ -24,7 +24,7 @@ const readAloud = require('./read-aloud');
 const path = require('path');
 const fs = require('fs');
 
-const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'poles', 'macros', 'adblock', 'filters', 'sites', 'privacy', 'data', 'about'];
+const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'poles', 'macros', 'adblock', 'filters', 'sites', 'passwords', 'privacy', 'data', 'about'];
 
 let getBookmarksBarMode = () => 'never';
 
@@ -88,6 +88,7 @@ function snapshot() {
     readAloud: { enabled: readAloud.enabled(), rate: readAloud.rate(), rates: readAloud.RATES },
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
+    passwords: settings.get('passwords') === true,
     extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly', 'siteNotes'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
@@ -214,6 +215,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
   handle('cs:bgRemove', () => newtabBg.remove());
   const winFor = () => BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
   const stamp = () => new Date().toISOString().slice(0, 10);
+  require('./password-settings').registerPasswordIpc({ raw, handle, winFor, stamp });
   // ---- Macro: CSV, impor & ekspor ----
   const pendingCsv = {}; // CSV yang sudah dipilih per macro (dibaca di sini, tidak lewat halaman)
   raw('cs:macroCsv', async (id) => {

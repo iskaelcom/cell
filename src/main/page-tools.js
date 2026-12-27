@@ -81,9 +81,10 @@ const pageToolMethods = {
   },
 
   // Pesan dari halaman lewat preload.
-  pageTool(what, value) {
+  pageTool(what, value, tab, url) {
+    if (String(what).startsWith('pw:')) { this.loginMessage(tab, what, value, url); return; }
     if (what === 'speakRate' && readAloud.RATES.includes(value)) settings.set('readAloudRate', value);
   },
 };
 
-module.exports = { pageToolMethods };
+module.exports = { pageToolMethods, run };

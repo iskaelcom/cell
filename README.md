@@ -1,0 +1,161 @@
+<p align="center"><img src="assets/icon.png" width="112" alt="Cell icon"></p>
+
+<h1 align="center">Cell Browser</h1>
+
+<p align="center">A small, simple Chromium-based browser with no telemetry.</p>
+
+<p align="center"><b>English</b> · <a href="README.id.md">Bahasa Indonesia</a></p>
+
+Cell is a desktop browser built on Electron. Tabs and the address bar share a single toolbar row, and most extra features are optional: you turn on only the ones you want in Settings. The interface is available in English and Indonesian.
+
+> **Status:** early version (0.1.0). It is developed and tested on macOS. Windows support is in the code but has not been tested on a real Windows machine, and Linux is untested. There is no installer yet, so you run it from source.
+
+<p align="center"><img src="assets/screenshots/main-en.webp" width="840" alt="Browsing in Cell, with tabs and the address bar in one row"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/newtab-en.webp" alt="New tab page with a clock, tasks and a sticky note"></td>
+    <td width="50%"><img src="assets/screenshots/settings-en.webp" alt="Ad blocker settings"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>New tab page</b> with optional widgets and background</td>
+    <td align="center"><b>Settings:</b> ad blocker levels</td>
+  </tr>
+</table>
+
+<p align="center"><sub>Page shown: <a href="https://en.wikipedia.org/wiki/Cell_(biology)">Cell (biology)</a> on Wikipedia, CC BY-SA 4.0.</sub></p>
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 22.12 or newer and npm.
+
+```bash
+# in the project folder
+npm install
+npm start
+```
+
+## Features
+
+Features marked *(optional)* are off by default. Turn them on in Settings.
+
+### Ad and tracker blocking
+- **Blocking levels:** Soft, Medium, Hard, or Custom, with a different level per site if you need it
+- **YouTube video ads:** blocked from the Medium level up
+- **Block an element:** pick an ad or annoying box on a page and hide it
+- **Your own filters:** write rules in the usual ad blocker syntax
+- **Hide cookie banners** *(optional)*
+- **Clean links:** tracking parameters such as `utm_source`, `fbclid` and `gclid` are removed before a page opens, and ⇧⌘C copies a clean link
+
+### Privacy and security
+- **Private windows or tabs:** history, cookies and cache are erased on close. Private data can be shared, separate per window, or separate per tab
+- **Private lock** *(optional)*: a password locks private windows when you switch away, after a set time, or instantly with ⌘;
+- **Automatic private lock** *(optional)*: also locks when your computer locks, sleeps or sits idle, and pauses private video and audio
+- **Passwords** *(optional)*: saved encrypted on your device and filled only when you click. Includes a strong password generator, CSV import and export, and Touch ID on Mac to view or copy
+- **HTTPS-only mode:** warns you before opening a site that does not support HTTPS
+- **Insecure site warning:** the address bar marks sites that do not use HTTPS
+- **Third-party cookies** are not sent, so sites embedded in a page cannot follow you with them
+- **Address bar suggestions** come from your own history and bookmarks. What you type is not sent to a search engine until you press Enter
+- **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, or your own server
+- **Per-site controls:** camera, microphone, location and notification permissions, plus a JavaScript switch
+- **Clear data:** for one site, or automatically when Cell closes *(optional)*
+
+### Tabs and windows
+- **Tabs in the toolbar:** tabs and the address bar share one row
+- **Command palette (⌘K):** search open tabs, commands, bookmarks and history in one box
+- **Pinned tabs** that come back when Cell starts
+- **Tab sound icon:** see which tab is playing audio and mute it with a click
+- **Session restore,** including after a crash
+- **Unsaved changes warning** before closing a tab, a window or Cell
+- **Split view** *(optional)*: two pages side by side in one tab
+- **Workspaces** *(optional)*: separate sets of tabs, for example Work and Personal
+- **Tab sleep** *(optional)*: unused tabs are released from memory
+- **Link peek** *(optional)*: ⇧-click a link to preview it in a floating window
+- **Duplicate tab notice** *(optional)*
+
+### Reading and media
+- **Reader mode:** articles without clutter, with adjustable text size, font and theme
+- **Picture-in-Picture:** keep a video floating while you do something else
+- **Highlights** *(optional)*: mark text in four colors and see it again when you return to the page
+- **Read aloud** *(optional)*: uses your system's built-in voices
+- **Reading list** *(optional)*: save pages for later
+- **Zoom** remembered for each site
+- **Find in page (⌘F)** and **print or save as PDF (⌘P)**
+
+### Tools
+- **Screenshots:** the visible area or the full page
+- **Downloads:** progress and history in one panel, with retry and a choice of folder
+- **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
+- **Send to phone:** a QR code created on your device
+- **Screen sharing and HTTP login:** share your screen in video calls, and sign in to routers, NAS devices and office sites
+- **Site notes** *(optional)*: a small note for each site, saved as you type
+- **Address bar calculator** *(optional)*: type `250000*12` and see the result
+- **Search keywords** *(optional)*: `yt cats` searches YouTube directly, and you can add your own
+- **Site limits** *(optional)*: a daily time budget or blocked hours for distracting sites
+- **Macros** *(optional)*: record clicks and typing, replay them, repeat them for each row of a CSV file, and save text from pages to CSV
+
+### Look and feel
+- **Toolbar color** that follows the site or uses a color you choose, with light and dark appearance
+- **Custom toolbar:** choose the buttons and their order
+- **Focus mode (⇧⌘F):** hides the toolbar until you move the pointer to the top
+- **Polish** *(optional)*: change a site's colors and font, hide parts of it, or add your own CSS
+- **New tab page** *(optional)*: clock, favorite sites, sticky notes, to-dos, prayer times for Indonesian cities, and a color, gradient or image background
+- **Trackpad gestures** *(optional)*: swipe to go back or forward, pull down to reload
+
+### Bookmarks and data
+- **Bookmarks:** nested folders, drag and drop, and a bookmarks bar
+- **History:** search and remove past pages (⌘Y)
+- **Import** bookmarks and history from Chrome, Edge, Brave, Arc or Safari, or bookmarks from an HTML file
+- **Export** bookmarks to a standard HTML file
+- **Backup and restore** in a single file. Passwords are not included
+
+## Keyboard shortcuts
+
+On Windows and Linux, use Ctrl instead of ⌘ and Alt instead of ⌥.
+
+| Action | Shortcut |
+|---|---|
+| New tab / new window | ⌘T / ⌘N |
+| Private window | ⇧⌘N |
+| Reopen closed tab | ⇧⌘T |
+| Address bar | ⌘L |
+| Command palette | ⌘K |
+| Find in page | ⌘F |
+| Bookmark this page | ⌘D |
+| Copy clean link | ⇧⌘C |
+| Reader mode | ⌥⌘R |
+| Focus mode | ⇧⌘F |
+| Screenshot: visible area / full page | ⇧⌘S / ⌥⇧⌘S |
+| Settings | ⌘, |
+
+## Your data
+
+Cell has no account, no sync and no analytics. Settings, history, bookmarks and notes stay on your computer (on macOS, in `~/Library/Application Support/Cell`).
+
+Besides the sites you open, Cell makes these connections:
+
+- **Filter lists** for the ad blocker are downloaded from their maintainers, such as EasyList and uBlock Origin.
+- **DNS over HTTPS** is set to Automatic with Cloudflare by default. You can change the provider or turn it off in Settings.
+
+## Known limitations
+
+- No Chrome extensions
+- No passkeys
+- No DRM playback, so services such as Netflix will not work
+- Saved passwords cannot be filled in login forms inside iframes or popup windows
+- No automatic updates
+
+## Project structure
+
+| Folder | Contents |
+|---|---|
+| `src/main` | Main process: windows, tabs, blocker, storage |
+| `src/preload` | Bridges between pages and the main process |
+| `src/renderer` | Toolbar, panels, and Cell's own pages |
+| `src/locales` | Translations |
+
+The source strings and code comments are in Indonesian. The plan ([TODO.md](TODO.md)) and the product document ([PRD.md](PRD.md)) are in Indonesian too.
+
+## Built with
+
+[Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)

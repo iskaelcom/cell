@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <link rel="stylesheet" href="pw.css">
+</head>
+<body>
+  <div id="panel">
+    <header>
+      <div class="titles"><h1 id="title"></h1><div id="site" class="site"></div></div>
+      <button id="close" title="Tutup (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6M11 5l-6 6"/></svg></button>
+    </header>
+    <div id="list"></div>
+    <form id="save" hidden>
+      <label>Nama akun<input id="user" spellcheck="false" autocomplete="off" maxlength="300" placeholder="email atau username"></label>
+      <label>Kata sandi<span id="dots" class="dots"></span></label>
+      <div class="buttons">
+        <button type="button" id="never" class="link">Jangan untuk situs ini</button>
+        <button type="button" id="later">Nanti saja</button>
+        <button type="submit" id="ok" class="primary"></button>
+      </div>
+    </form>
+    <button id="generate" class="item" hidden><span class="name">Buat kata sandi kuat</span><span class="sub">Acak, 20 karakter, langsung diisi</span></button>
+    <button id="manage" class="foot">Kelola kata sandi…</button>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="pw.js"></script>
+</body>
+</html>

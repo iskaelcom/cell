@@ -15,6 +15,7 @@ const searchKeywords = require('./search-keywords');
 const siteLimits = require('./site-limits');
 const highlights = require('./highlights');
 const { pageToolMethods } = require('./page-tools');
+const { passwordMethods } = require('./password-tabs');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
 const poles = require('./poles');
@@ -735,7 +736,7 @@ class TabManager {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
     // Poles: tampilan per situs diterapkan setiap halaman siap.
-    wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); } });
+    wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); } });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
     wc.on('focus', () => {
       // Tab kosong / tab baru yang baru dibuat merebut fokus sendiri (bukan diklik): kembalikan ke kolom alamat,
@@ -759,6 +760,7 @@ class TabManager {
     });
     wc.on('did-navigate', (_e, url) => {
       if (tab.internal) return;
+      this.loginNavigated(tab);
       // Halaman mode baca (data:): bilah alamat tetap menunjukkan alamat artikel aslinya.
       if (tab.reader && url.startsWith('data:')) { changed(); return; }
       // Halaman "Waktu habis" (rem situs): alamat situsnya tetap tampil.
@@ -969,7 +971,7 @@ class TabManager {
     if (!tab) return;
     const prev = this.activeStrip;
     this.panel?.hide();
-    if (prev?.id !== id) { this.peek?.close(); this.notesPanel?.hide(); } // pindah tab: jendela intip & catatan ditutup
+    if (prev?.id !== id) { this.peek?.close(); this.notesPanel?.hide(); this.passwordPanel?.hide(); } // pindah tab: jendela intip, catatan & kata sandi ditutup
     this.downloadsPanel?.hide();
     this.suggest?.hide();
     this.find?.close();
@@ -1000,6 +1002,7 @@ class TabManager {
         if (this.active === pane && isBlank(pane.url) && !this.editingAddress && !this.win.isDestroyed() && this.win.isFocused()) this.focusAddress();
       }, 150);
     } else this.focusPage();
+    this.resumeOffer(); // tawaran menyimpan kata sandi milik tab ini
     this.saveSoon();
   }
 
@@ -1249,6 +1252,7 @@ class TabManager {
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
       siteNote: this.siteNoteState(),
+      password: this.passwordState(),
       toolbarLayout: settings.toolbarLayout(),
       dup: this.dupOffer && this.dupOffer.tabId === this.active?.id ? true : null,
       locked: !!this.locked, // jendela privat terkunci: isi toolbar disamarkan
@@ -1374,6 +1378,7 @@ class TabManager {
     on('ui:tabMute', (id) => this.toggleMute(id));
     on('ui:dupSwitch', () => this.switchToDuplicate());
     on('ui:siteNote', () => this.toggleSiteNote());
+    on('ui:password', (right) => this.togglePasswords(right));
     on('ui:watch', () => privateLock.setWatching(!privateLock.watching()));
     on('ui:macroStop', () => { const m = require('./macros'); if (m.recording(this)) m.stopRecording(); else if (m.isPaused()) m.resume(); else m.stopPlaying(); });
     on('ui:poles', (right) => this.openPoles(Number(right) || undefined));
@@ -1405,7 +1410,10 @@ class TabManager {
       if (detail.exit) this.toggleReader(tab);
       else if (detail.prefs) reader.setPrefs({ size: detail.prefs.size, font: detail.prefs.font, theme: detail.prefs.theme });
     });
-    this.scope.ipc('page:tool', (e, what, value) => { if (this.panes.some((x) => x.view.webContents === e.sender)) this.pageTool(what, value); });
+    this.scope.ipc('page:tool', (e, what, value) => {
+      const tab = this.panes.find((x) => x.view.webContents === e.sender);
+      if (tab) this.pageTool(what, value, tab, e.senderFrame?.url);
+    });
     // Warna atas halaman dari preload tab web (saat dimuat & saat di-scroll).
     this.scope.ipc('page:topColor', (e, color) => {
       const tab = this.panes.find((x) => x.view.webContents === e.sender);
@@ -1475,7 +1483,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, {
+Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, passwordMethods, {
   webPrefs: () => WEB_PREFS,
   pageBackground: () => pageBackground(),
 });
