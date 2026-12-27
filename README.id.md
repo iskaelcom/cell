@@ -132,6 +132,8 @@ Di Windows dan Linux, pakai Ctrl untuk ⌘ dan Alt untuk ⌥.
 
 Cell tidak punya akun, sinkronisasi, atau analitik. Pengaturan, riwayat, markah, dan catatan tetap di komputermu (di macOS: `~/Library/Application Support/Cell`).
 
+**Kata sandi tersimpan** dienkripsi di komputermu. Kunci enkripsinya dipegang sistem operasi (Keychain di macOS), dan kata sandi tidak dikirim ke mana pun selain ke situsnya saat kamu memilih mengisinya. Alamat situsnya disimpan tanpa enkripsi. Kalau kamu mengekspor kata sandi ke CSV, file itu tidak terenkripsi, jadi hapus setelah dipakai.
+
 Selain situs yang kamu buka, Cell membuat koneksi berikut:
 
 - **Daftar filter** pemblokir iklan diunduh dari pengelolanya, misalnya EasyList dan uBlock Origin.
@@ -144,6 +146,16 @@ Selain situs yang kamu buka, Cell membuat koneksi berikut:
 - Tidak bisa memutar video ber-DRM, jadi layanan seperti Netflix tidak jalan
 - Kata sandi tersimpan belum bisa diisi di formulir login dalam iframe atau jendela popup
 - Belum ada pembaruan otomatis
+
+## Melaporkan bug dan memberi saran
+
+Buat issue di halaman GitHub repo ini, dalam bahasa Indonesia atau Inggris. Untuk bug, sertakan:
+
+- sistem operasi dan versinya
+- versi Cell (Pengaturan → Tentang Cell)
+- langkah sampai masalahnya muncul, dan alamat situsnya kalau hanya terjadi di satu situs
+
+Laporan dari Windows dan Linux sangat membantu, karena Cell belum diuji di sana. Jangan sertakan kata sandi atau data pribadi lain.
 
 ## Struktur proyek
 
@@ -159,3 +171,7 @@ Rencana fitur ada di [TODO.md](TODO.md), dan dokumen produknya di [PRD.md](PRD.m
 ## Dibuat dengan
 
 [Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)
+
+## Lisensi
+
+Hak cipta © 2026 Iskandar Dzulkarnain. Cell adalah perangkat lunak bebas dengan lisensi [GNU General Public License v3.0](LICENSE). Kamu boleh memakai, mengubah, dan membagikannya, tapi kalau menyebarkan versi ubahannya, kode sumbernya harus ikut dibuka dengan lisensi yang sama. Cell disediakan tanpa jaminan.

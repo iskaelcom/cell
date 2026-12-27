@@ -132,6 +132,8 @@ On Windows and Linux, use Ctrl instead of ⌘ and Alt instead of ⌥.
 
 Cell has no account, no sync and no analytics. Settings, history, bookmarks and notes stay on your computer (on macOS, in `~/Library/Application Support/Cell`).
 
+**Saved passwords** are encrypted on your computer. The encryption key is kept by your operating system (the macOS Keychain), and passwords are never sent anywhere except to the site when you choose to fill them. Site addresses are stored unencrypted. If you export passwords to CSV, that file is not encrypted, so delete it after use.
+
 Besides the sites you open, Cell makes these connections:
 
 - **Filter lists** for the ad blocker are downloaded from their maintainers, such as EasyList and uBlock Origin.
@@ -144,6 +146,16 @@ Besides the sites you open, Cell makes these connections:
 - No DRM playback, so services such as Netflix will not work
 - Saved passwords cannot be filled in login forms inside iframes or popup windows
 - No automatic updates
+
+## Reporting bugs and suggesting ideas
+
+Open an issue on this repository's GitHub page, in English or Indonesian. For a bug, please include:
+
+- your operating system and its version
+- the Cell version (Settings → About Cell)
+- the steps that cause the problem, and the site address if it only happens on one site
+
+Reports from Windows and Linux are especially useful, since Cell has not been tested there. Please leave out passwords and other private information.
 
 ## Project structure
 
@@ -159,3 +171,7 @@ The source strings and code comments are in Indonesian. The plan ([TODO.md](TODO
 ## Built with
 
 [Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)
+
+## License
+
+Copyright © 2026 Iskandar Dzulkarnain. Cell is free software under the [GNU General Public License v3.0](LICENSE). You may use, change and share it, but if you distribute a modified version, you must make its source code available under the same license. Cell comes with no warranty.

@@ -5,6 +5,8 @@
   "description": "Browser kecil dan sederhana berbasis Chromium, tanpa telemetry.",
   "main": "src/main/index.js",
   "private": true,
+  "license": "GPL-3.0-only",
+  "author": "Iskandar Dzulkarnain",
   "scripts": {
     "start": "electron ."
   },
