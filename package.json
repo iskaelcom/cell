@@ -7,6 +7,12 @@
   "private": true,
   "license": "GPL-3.0-only",
   "author": "Iskandar Dzulkarnain",
+  "homepage": "https://github.com/iskaelcom/cell#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iskaelcom/cell.git"
+  },
+  "bugs": "https://github.com/iskaelcom/cell/issues",
   "scripts": {
     "start": "electron ."
   },

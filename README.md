@@ -27,10 +27,11 @@ Cell is a desktop browser built on Electron. Tabs and the address bar share a si
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) 22.12 or newer and npm.
+You need [Node.js](https://nodejs.org) 22.12 or newer, npm and Git.
 
 ```bash
-# in the project folder
+git clone https://github.com/iskaelcom/cell.git
+cd cell
 npm install
 npm start
 ```
@@ -149,7 +150,7 @@ Besides the sites you open, Cell makes these connections:
 
 ## Reporting bugs and suggesting ideas
 
-Open an issue on this repository's GitHub page, in English or Indonesian. For a bug, please include:
+Open an issue on [GitHub Issues](https://github.com/iskaelcom/cell/issues), in English or Indonesian. For a bug, please include:
 
 - your operating system and its version
 - the Cell version (Settings → About Cell)
