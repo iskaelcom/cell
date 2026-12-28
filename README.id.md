@@ -91,7 +91,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Kirim ke HP:** lewat kode QR yang dibuat di perangkatmu
 - **Berbagi layar dan login HTTP:** bagikan layar saat rapat video, dan masuk ke router, NAS, atau situs kantor
 - **Catatan per situs** *(opsional)*: catatan kecil untuk tiap situs, tersimpan otomatis
-- **Hitung di kolom alamat** *(opsional)*: ketik `250000*12` dan hasilnya langsung muncul
+- **Hitung di kolom alamat:** ketik `250000*12` dan hasilnya langsung muncul
 - **Kata kunci pencarian** *(opsional)*: `yt kucing` langsung mencari di YouTube, dan kamu bisa menambah sendiri
 - **Rem situs** *(opsional)*: batas waktu harian atau jam blokir untuk situs yang mengganggu
 - **Macro** *(opsional)*: rekam klik dan ketikan, putar ulang, ulangi untuk tiap baris file CSV, dan simpan teks dari halaman ke CSV

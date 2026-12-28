@@ -399,7 +399,9 @@ svg {
 #polesBtn .dot[hidden] { display: none; }
 
 /* Pesan singkat di kolom alamat */
-#address.flash #host { color: #1f9d55; font-weight: 500; }
+#address.flash #host { color: var(--fg); font-weight: 500; }
+/* Teks di bawahnya (petunjuk atau ketikan) disembunyikan supaya tidak bertumpuk dengan pesan */
+#address.flash:not(.focused) #url, #address.flash:not(.focused) #url::placeholder { color: transparent; }
 #address.flash #lock, #address.flash #insecure { display: none; }
 
 /* Tab yang disematkan: selalu ikon kecil, tanpa tombol tutup (kecuali saat aktif) */

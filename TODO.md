@@ -93,7 +93,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **63. Rem situs pengganggu** — batas menit per hari dan/atau jam blokir per situs, juga di tab privat; peringatan 1 menit sebelumnya, +5 menit sekali sehari. Opsional.
 - [x] **64. Bacakan halaman** — artikel dibacakan dengan suara bawaan sistem. Opsional.
 - [x] **65. Stabilo** — tandai kalimat di halaman, muncul lagi saat halaman dibuka kembali. Opsional.
-- [x] **66. Hitung di kolom alamat** — `250000*12` langsung menampilkan hasilnya di saran. Opsional.
+- [x] **66. Hitung di kolom alamat** — `250000*12` langsung menampilkan hasilnya di saran. Menyala dari awal, bisa dimatikan di Pengaturan → Umum.
 - [x] **67. Simpan & isi kata sandi** — opsional (Pengaturan → Kata Sandi). Terenkripsi di perangkat (kunci di Keychain), diisi hanya saat diklik lewat ikon kunci di kolom alamat; menawarkan simpan/perbarui setelah login berhasil, login dua langkah, kata sandi acak saat mendaftar; Touch ID untuk melihat, menyalin & mengekspor; impor/ekspor CSV. Hanya https & alamat lokal, tidak disimpan dari tab privat, tidak ikut backup. Belum: formulir login di dalam iframe dan di jendela popup login.
 - [x] **68. Jeda & lanjutkan unduhan** — tombol jeda/lanjut di panel unduhan; koneksi yang putus bisa dilanjutkan, juga setelah Cell ditutup normal lalu dibuka lagi (file sisa `.cellpart`, dihapus kalau unduhannya dihapus dari daftar). Tidak untuk unduhan privat; setelah crash tetap diulang dari awal.
 - [x] **69. Batasi alamat IP lewat WebRTC** — opsional (Pengaturan → Privasi → Link): situs hanya melihat IP jalur internet utama, bukan IP lokal atau IP asli di balik VPN; panggilan video tetap jalan.

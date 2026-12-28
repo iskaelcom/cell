@@ -45,7 +45,8 @@ const DEFAULTS = {
   newtabTodo: false,       // daftar tugas di tab baru
   searchKeywords: false,   // kata kunci pencarian ("yt kucing")
   searchKeywordList: null, // [{ key, name, url berisi %s }]; null = daftar bawaan (search-keywords.js)
-  addressCalc: false,      // hitung di kolom alamat
+  addressCalc: true,       // hitung di kolom alamat
+  defaultsVersion: 1,      // lihat upgrade()
   readAloud: false,        // bacakan halaman
   readAloudRate: 1,
   highlights: false,       // stabilo
@@ -94,8 +95,15 @@ const DEFAULTS = {
 };
 let cache = null;
 
+// Bawaan yang berganti. File setelan memuat semua nilai, termasuk yang tidak pernah diubah pengguna,
+// jadi nilai lamanya dilepas sekali supaya bawaan baru berlaku. Setelah itu pilihan pengguna dihormati.
+function upgrade(saved) {
+  if (saved && !saved.defaultsVersion) delete saved.addressCalc; // versi 1: hitung di kolom alamat menyala dari awal
+  return saved;
+}
+
 function get(key) {
-  cache ??= { ...DEFAULTS, ...read('settings.json') };
+  cache ??= { ...DEFAULTS, ...upgrade(read('settings.json')) };
   return cache[key];
 }
 

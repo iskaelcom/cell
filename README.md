@@ -91,7 +91,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Send to phone:** a QR code created on your device
 - **Screen sharing and HTTP login:** share your screen in video calls, and sign in to routers, NAS devices and office sites
 - **Site notes** *(optional)*: a small note for each site, saved as you type
-- **Address bar calculator** *(optional)*: type `250000*12` and see the result
+- **Address bar calculator:** type `250000*12` and see the result
 - **Search keywords** *(optional)*: `yt cats` searches YouTube directly, and you can add your own
 - **Site limits** *(optional)*: a daily time budget or blocked hours for distracting sites
 - **Macros** *(optional)*: record clicks and typing, replay them, repeat them for each row of a CSV file, and save text from pages to CSV

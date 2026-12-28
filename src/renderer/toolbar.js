@@ -550,6 +550,7 @@ api.onFlash((text) => {
   if (isEditing()) return;
   clearTimeout(flashTimer);
   address.classList.add('flash');
+  url.value = ''; // hitungan yang baru disalin tidak tertinggal di bawah pesan
   hostEl.textContent = text.startsWith('!') ? '⚠ ' + text.slice(1) : '✓ ' + text;
   flashTimer = setTimeout(() => { address.classList.remove('flash'); renderDisplay(activeTab()); }, 1600);
 });
