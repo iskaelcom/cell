@@ -58,6 +58,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Cookie pihak ketiga** tidak dikirim, jadi situs yang ditanam di halaman tidak bisa melacakmu lewat cookie
 - **Saran kolom alamat** berasal dari riwayat dan markahmu sendiri. Ketikanmu tidak dikirim ke mesin pencari sebelum kamu menekan Enter
 - **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, atau server sendiri
+- **Perlindungan IP dari WebRTC** *(opsional)*: situs tidak bisa memakai fitur panggilan video untuk melihat IP lokalmu atau IP asli di balik VPN
 - **Kendali per situs:** izin kamera, mikrofon, lokasi, dan notifikasi, serta sakelar JavaScript
 - **Hapus data:** untuk satu situs, atau otomatis saat Cell ditutup *(opsional)*
 
@@ -85,7 +86,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 
 ### Alat
 - **Screenshot:** bagian yang terlihat atau seluruh halaman
-- **Unduhan:** progres dan riwayatnya dalam satu panel, bisa diulang dan foldernya bisa dipilih
+- **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
 - **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, atau Google. Klik kanan teks yang diblok untuk mencarinya
 - **Kirim ke HP:** lewat kode QR yang dibuat di perangkatmu
 - **Berbagi layar dan login HTTP:** bagikan layar saat rapat video, dan masuk ke router, NAS, atau situs kantor

@@ -58,6 +58,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Third-party cookies** are not sent, so sites embedded in a page cannot follow you with them
 - **Address bar suggestions** come from your own history and bookmarks. What you type is not sent to a search engine until you press Enter
 - **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, or your own server
+- **WebRTC IP protection** *(optional)*: sites cannot use video call features to see your local IP address or the real one behind a VPN
 - **Per-site controls:** camera, microphone, location and notification permissions, plus a JavaScript switch
 - **Clear data:** for one site, or automatically when Cell closes *(optional)*
 
@@ -85,7 +86,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 
 ### Tools
 - **Screenshots:** the visible area or the full page
-- **Downloads:** progress and history in one panel, with retry and a choice of folder
+- **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
 - **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
 - **Send to phone:** a QR code created on your device
 - **Screen sharing and HTTP login:** share your screen in video calls, and sign in to routers, NAS devices and office sites

@@ -1028,5 +1028,9 @@
   "Nanti saja": "Not now",
   "Buat kata sandi kuat": "Create strong password",
   "Acak, 20 karakter, langsung diisi": "Random, 20 characters, filled right away",
-  "Kelola kata sandi…": "Manage passwords…"
+  "Kelola kata sandi…": "Manage passwords…",
+  "Dijeda": "Paused",
+  "Terputus": "Interrupted",
+  "Batasi alamat IP lewat WebRTC": "Limit IP addresses exposed by WebRTC",
+  "Lewat fitur panggilan video, situs bisa melihat alamat IP aslimu walaupun VPN menyala. Kalau dinyalakan, hanya alamat dari jalur internet utama yang terlihat. Muat ulang halaman yang sudah terbuka.": "Through video call features, sites can see your real IP address even when a VPN is on. When this is on, only the address of your main internet route is visible. Reload pages that are already open."
 }

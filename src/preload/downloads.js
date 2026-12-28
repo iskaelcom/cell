@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('cellTheme', {
   onChange: (cb) => ipcRenderer.on('theme', (_e, color) => cb(color)),
 });
 
-const CHANNELS = new Set(['dlp:resize', 'dlp:close', 'dlp:open', 'dlp:reveal', 'dlp:cancel', 'dlp:retry', 'dlp:remove', 'dlp:clear', 'dlp:folder']);
+const CHANNELS = new Set(['dlp:resize', 'dlp:close', 'dlp:open', 'dlp:reveal', 'dlp:cancel', 'dlp:pause', 'dlp:resume', 'dlp:retry', 'dlp:remove', 'dlp:clear', 'dlp:folder']);
 
 contextBridge.exposeInMainWorld('dl', {
   send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },

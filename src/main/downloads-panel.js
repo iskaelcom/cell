@@ -40,6 +40,8 @@ class DownloadsPanel {
     on('dlp:open', action((id) => downloads.open(id)));
     on('dlp:reveal', action((id) => downloads.reveal(id)));
     on('dlp:cancel', action((id) => downloads.cancel(id)));
+    on('dlp:pause', action((id) => downloads.pause(id)));
+    on('dlp:resume', action((id) => downloads.resume(id)));
     on('dlp:retry', action((id) => downloads.retry(id)));
     on('dlp:remove', action((id) => downloads.remove(id)));
     on('dlp:clear', action(() => downloads.clear()));
@@ -65,6 +67,7 @@ class DownloadsPanel {
     if (!this.visible) return;
     this.visible = false;
     this.hiddenAt = Date.now();
+    if (this.win.isDestroyed()) return; // jendelanya baru saja ditutup
     this.win.contentView.removeChildView(this.view);
     this.lv.release(() => !this.visible);
   }

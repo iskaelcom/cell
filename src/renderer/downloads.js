@@ -46,7 +46,8 @@ function row(d) {
   const bar = li.querySelector('.bar');
 
   if (d.state === 'progressing') {
-    li.classList.add('progressing');
+    li.classList.add('progressing', d.resumable ? 'held' : 'running');
+    if (d.resumable) li.classList.add('resumable');
     if (d.total) {
       bar.querySelector('i').style.width = `${Math.round((d.received / d.total) * 100)}%`;
       meta.textContent = t('{done} dari {total}', { done: size(d.received), total: size(d.total) });
@@ -54,13 +55,16 @@ function row(d) {
       bar.classList.add('indeterminate');
       meta.textContent = t('{done} diunduh…', { done: size(d.received) });
     }
+    if (d.resumable) { bar.classList.remove('indeterminate'); meta.textContent = `${t(d.paused ? 'Dijeda' : 'Terputus')} · ${meta.textContent}`; }
   } else if (d.state === 'completed') {
     li.classList.add('done');
     if (!d.exists) li.classList.add('missing');
     meta.textContent = [d.exists ? size(d.total) : t('File sudah dihapus'), source, when(d.endedAt || d.startedAt)].filter(Boolean).join(' · ');
   } else {
     li.classList.add('failed');
-    meta.textContent = [t(d.state === 'cancelled' ? 'Dibatalkan' : 'Gagal'), source].filter(Boolean).join(' · ');
+    if (d.resumable) li.classList.add('resumable');
+    meta.textContent = d.resumable ? `${t('Terputus')} · ${t('{done} dari {total}', { done: size(d.received), total: size(d.total) })}`
+      : [t(d.state === 'cancelled' ? 'Dibatalkan' : 'Gagal'), source].filter(Boolean).join(' · ');
   }
 
   if (d.state === 'completed' && d.exists) {
@@ -68,6 +72,8 @@ function row(d) {
     li.addEventListener('click', (e) => { if (!e.target.closest('.act')) api.send('dlp:open', d.id); });
   }
   const act = (cls, channel) => li.querySelector('.' + cls).addEventListener('click', (e) => { e.stopPropagation(); api.send(channel, d.id); });
+  act('pause', 'dlp:pause');
+  act('resume', 'dlp:resume');
   act('retry', 'dlp:retry');
   act('cancel', 'dlp:cancel');
   act('reveal', 'dlp:reveal');
@@ -78,7 +84,7 @@ function row(d) {
 function render(list) {
   $('list').replaceChildren(...list.map(row));
   $('empty').hidden = list.length > 0;
-  const active = list.filter((d) => d.state === 'progressing').length;
+  const active = list.filter((d) => d.state === 'progressing' && !d.resumable).length;
   $('count').textContent = active ? t('{n} berjalan', { n: active }) : list.length ? t('{n} file', { n: list.length }) : '';
   $('clear').disabled = !list.some((d) => d.state !== 'progressing');
 }

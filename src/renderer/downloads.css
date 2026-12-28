@@ -55,7 +55,7 @@ li.openable { cursor: default; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 li.missing .name { color: var(--muted); text-decoration: line-through; }
 .meta { color: var(--muted); font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-li.failed .meta { color: var(--red); }
+li.failed:not(.resumable) .meta { color: var(--red); }
 .bar { display: none; height: 4px; border-radius: 2px; background: var(--line); margin-top: 5px; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width 0.25s; }
 li.progressing .bar { display: block; }
@@ -66,8 +66,9 @@ li.progressing .bar.indeterminate i { width: 30%; animation: slide 1.1s linear i
 .act { width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: none; place-items: center; }
 .act svg { width: 13px; height: 13px; }
 .act:hover { background: var(--line); color: var(--fg); }
-li.progressing .cancel { display: grid; }
-li.failed .retry { display: grid; }
+li.progressing .cancel, li.running .pause, li.resumable .resume { display: grid; }
+li.held .bar i { background: var(--muted); }
+li.failed:not(.resumable) .retry { display: grid; }
 li.done:not(.missing) .reveal { display: grid; }
 li:not(.progressing):hover .remove { display: grid; }
 

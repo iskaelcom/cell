@@ -1,7 +1,7 @@
 // Pengaturan privasi: flag Chromium, user-agent, cookie pihak ketiga, dan izin situs.
 // Download ada di downloads.js.
 // Pemblokir iklan ada di adblock.js.
-const { app, dialog, Notification, shell } = require('electron');
+const { app, dialog, Notification, shell, webContents } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -20,6 +20,14 @@ function applySwitches() {
     'NetworkPrediction,OptimizationHints,MediaRouter,AutofillServerCommunication,InterestFeedContentSuggestions');
   app.commandLine.appendSwitch('enable-features', 'HttpsUpgrades');
 }
+
+// Alamat IP lewat WebRTC (opsional): situs hanya melihat alamat dari jalur internet utama (VPN kalau menyala),
+// bukan alamat dari semua sambungan jaringan. Panggilan video tetap bisa.
+const webrtcPolicy = () => (settings.get('hideWebrtcIp') === true ? 'default_public_interface_only' : 'default');
+function applyWebrtc() {
+  for (const wc of webContents.getAllWebContents()) if (!wc.isDestroyed() && wc.getWebRTCIPHandlingPolicy() !== webrtcPolicy()) wc.setWebRTCIPHandlingPolicy(webrtcPolicy());
+}
+app.on('web-contents-created', (_e, wc) => { if (settings.get('hideWebrtcIp') === true) wc.setWebRTCIPHandlingPolicy(webrtcPolicy()); });
 
 // Hapus token "Electron/x" dan nama aplikasi supaya UA sama dengan Chrome biasa.
 const cleanUA = (ua) => ua.replace(/\s(Electron|cell-browser|Cell)\/\S+/g, '');
@@ -140,4 +148,4 @@ async function clearPrivatePartition(partition) {
   await Promise.all([ses.clearStorageData(), ses.clearCache(), ses.clearAuthCache()]).catch(() => {});
 }
 
-module.exports = { applySwitches, cleanUA, uaFor, setupSession, applyDoh, preparePrivateSession, clearPrivatePartition };
+module.exports = { applySwitches, cleanUA, uaFor, setupSession, applyDoh, applyWebrtc, preparePrivateSession, clearPrivatePartition };
