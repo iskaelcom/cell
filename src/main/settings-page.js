@@ -21,6 +21,7 @@ const searchKeywords = require('./search-keywords');
 const siteLimits = require('./site-limits');
 const highlights = require('./highlights');
 const readAloud = require('./read-aloud');
+const shotFrame = require('./shot-frame');
 const path = require('path');
 const fs = require('fs');
 
@@ -85,11 +86,12 @@ function snapshot() {
     siteNotes: require('./site-notes').list().map(({ site, text }) => ({ site, text: text.slice(0, 120) })),
     searchKeywords: { enabled: searchKeywords.enabled(), list: searchKeywords.list() },
     addressCalc: settings.get('addressCalc') === true,
+    shotFrame: (({ list, ...f }) => ({ ...f, list: list.map((x) => ({ ...x, name: i18n.t(x.name) })) }))(shotFrame.snapshot()),
     readAloud: { enabled: readAloud.enabled(), rate: readAloud.rate(), rates: readAloud.RATES },
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
     passwords: settings.get('passwords') === true,
-    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -156,6 +158,9 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (key === 'hideCookieBanners') { settings.set('hideCookieBanners', !!value); adblock.build(); }
     if (key === 'poles') { settings.set('poles', !!value); poles.events.emit('changed', '*'); }
     if (key === 'tabSleep' && [0, 5, 15, 30, 60, 120].includes(Number(value))) settings.set('tabSleep', Number(value));
+    if (key === 'shotFrame') settings.set('shotFrame', shotFrame.valid(value) ? value : null);
+    if (key === 'shotFrameSize' && Object.hasOwn(shotFrame.SIZES, value)) settings.set('shotFrameSize', value);
+    if (key === 'shotFrameBar') settings.set('shotFrameBar', !!value);
     if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
     if (key === 'macros') {
@@ -164,7 +169,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
-    if (['tabAudio', 'dupTabs', 'linkPeek', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp'].includes(key)) settings.set(key, !!value);
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp'].includes(key)) settings.set(key, !!value);
     if (key === 'hideWebrtcIp') privacy.applyWebrtc();
     if (key === 'siteNoteRemove' && typeof value === 'string') require('./site-notes').set(value, '');
     if (['searchKeywords', 'addressCalc', 'readAloud', 'siteLimits', 'highlights'].includes(key)) settings.set(key, !!value);

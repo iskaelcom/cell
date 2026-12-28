@@ -193,8 +193,8 @@ const methods = {
       return;
     }
     const g = this.splitGeometry();
-    strip.view.setBounds({ x: 0, y: g.y, width: g.left, height: g.height });
-    strip.pane2.view.setBounds({ x: g.right, y: g.y, width: width - g.right, height: g.height });
+    this.placePage(strip, { x: 0, y: g.y, width: g.left, height: g.height });
+    this.placePage(strip.pane2, { x: g.right, y: g.y, width: width - g.right, height: g.height });
   },
 
   // ---- Geser pembatas: dimulai dari toolbar (celah pembatas), diteruskan lewat event mouse halaman ----

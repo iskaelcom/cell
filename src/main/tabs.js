@@ -14,7 +14,9 @@ const unsaved = require('./unsaved');
 const searchKeywords = require('./search-keywords');
 const siteLimits = require('./site-limits');
 const highlights = require('./highlights');
-const { pageToolMethods } = require('./page-tools');
+const { pageToolMethods, run } = require('./page-tools');
+const areaShot = require('./area-shot');
+const { phoneMethods } = require('./phone-view');
 const { passwordMethods } = require('./password-tabs');
 const { tabSleepMethods } = require('./tab-sleep');
 const readingList = require('./reading-list');
@@ -63,6 +65,7 @@ class TabManager {
     this.privateWindow = privateWindow;
     this.persist = persist;
     this.tabs = [];
+    this.phones = []; // ruang halaman bertampilan HP (phone-view.js)
     this.activeId = null;
     this.nextId = 1;
     this.closedUrls = [];
@@ -867,6 +870,7 @@ class TabManager {
     wc.on('did-start-navigation', (d) => {
       if (d.isMainFrame && !d.isSameDocument) {
         adblock.resetStats(wc.id);
+        if (tab.phone) { this.phoneIdentity(tab, d.url); return; }
         const ua = privacy.uaFor(d.url, wc.session);
         if (wc.getUserAgent() !== ua) wc.setUserAgent(ua);
       }
@@ -1202,7 +1206,14 @@ class TabManager {
   screenshot(full) { this.screenshotTab(this.active, full); }
   screenshotTab(tab, full) {
     if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
-    screenshot.take(tab, { full, win: this.win, top: this.toolbarHeight() });
+    screenshot.take(tab, { full, win: this.win, top: this.toolbarHeight() }).then(() => { if (full && tab.phone) this.applyPhone(tab); });
+  }
+
+  // ⌥⌘S: seret kotak di halaman, hanya bagian itu yang disimpan.
+  async screenshotArea(tab = this.active) {
+    if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
+    const rect = await areaShot.pick(tab, run);
+    if (rect && !this.win.isDestroyed()) screenshot.take(tab, { rect, win: this.win, top: this.toolbarHeight() });
   }
 
   // Huruf yang terlanjur masuk ke halaman tab baru: pindahkan ke kolom alamat.
@@ -1219,10 +1230,12 @@ class TabManager {
   layout() {
     const tab = this.activeStrip;
     if (!tab) return;
-    if (tab.pane2) { this.layoutSplit(tab); if (this.locked || this.privateLocked) privateLock.sync(this); return; }
+    this.phones = [];
+    if (tab.pane2) { this.layoutSplit(tab); this.sendPhones(); if (this.locked || this.privateLocked) privateLock.sync(this); return; }
     const { width, height } = this.win.getContentBounds();
     const y = tab.fullscreen ? 0 : this.toolbarHeight();
-    tab.view.setBounds({ x: 0, y, width, height: height - y });
+    this.placePage(tab, { x: 0, y, width, height: height - y });
+    this.sendPhones();
     if (this.locked || this.privateLocked) privateLock.sync(this); // layar kunci tetap paling atas
   }
 
@@ -1396,6 +1409,7 @@ class TabManager {
       ]), x, y);
     });
     on('ui:splitSwap', () => this.activeStrip && this.swapPanes(this.activeStrip.id));
+    on('ui:phoneOff', (id) => { const tab = this.panes.find((p) => p.id === id); if (tab?.phone) this.togglePhone(tab); });
     on('ui:unsplit', () => this.activeStrip && this.unsplit(this.activeStrip.id));
     on('ui:closePane', () => this.closeActive());
     on('ui:splitDrag', (x) => this.splitDragTo(Number(x)));
@@ -1483,7 +1497,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, passwordMethods, {
+Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, phoneMethods, passwordMethods, {
   webPrefs: () => WEB_PREFS,
   pageBackground: () => pageBackground(),
 });

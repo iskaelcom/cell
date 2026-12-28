@@ -71,7 +71,10 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Peringatan perubahan belum disimpan** sebelum menutup tab, jendela, atau Cell
 - **Belah layar** *(opsional)*: dua halaman berdampingan dalam satu tab
 - **Workspace** *(opsional)*: kumpulan tab terpisah, misalnya Kerja dan Pribadi
+- **Pemakaian memori:** lihat memori tiap tab dan tidurkan yang berat
 - **Tidurkan tab** *(opsional)*: tab yang lama tidak dipakai dilepas dari memori
+- **Tampilan HP** *(opsional)*: buka sebuah tab seukuran ponsel dengan versi HP situsnya
+- **Tautan ke teks:** blok teks, klik kanan, lalu salin tautan yang langsung menuju bagian itu
 - **Intip tautan** *(opsional)*: ⇧+klik tautan untuk melihatnya di jendela mengambang
 - **Peringatan tab ganda** *(opsional)*
 
@@ -85,7 +88,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Cari di halaman (⌘F)** dan **cetak atau simpan sebagai PDF (⌘P)**
 
 ### Alat
-- **Screenshot:** bagian yang terlihat atau seluruh halaman
+- **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman
+- **Bingkai screenshot** *(opsional)*: latar warna, bayangan, dan bilah jendela di sekeliling gambar
 - **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
 - **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, atau Google. Klik kanan teks yang diblok untuk mencarinya
 - **Kirim ke HP:** lewat kode QR yang dibuat di perangkatmu
@@ -127,7 +131,7 @@ Di Windows dan Linux, pakai Ctrl untuk ⌘ dan Alt untuk ⌥.
 | Salin tautan bersih | ⇧⌘C |
 | Mode baca | ⌥⌘R |
 | Mode fokus | ⇧⌘F |
-| Screenshot: bagian terlihat / seluruh halaman | ⇧⌘S / ⌥⇧⌘S |
+| Screenshot: bagian terlihat / area / seluruh halaman | ⇧⌘S / ⌥⌘S / ⌥⇧⌘S |
 | Pengaturan | ⌘, |
 
 ## Datamu

@@ -30,7 +30,7 @@ async function unsavedOf(panes) {
   return panes.filter((_p, i) => flags[i]);
 }
 
-// true = boleh ditutup. what: 'tab' | 'window' | 'quit'. masked: jangan tampilkan judul (jendela privat terkunci).
+// true = boleh ditutup. what: 'tab' | 'window' | 'quit' | 'sleep'. masked: jangan tampilkan judul (jendela privat terkunci).
 async function confirmClose(win, panes, what, masked = () => false, onDirty = null) {
   const dirty = await unsavedOf(panes);
   if (!dirty.length) return true;
@@ -38,8 +38,8 @@ async function confirmClose(win, panes, what, masked = () => false, onDirty = nu
   const titles = dirty.filter((p) => !masked(p)).map((p) => `• ${String(p.title || p.url).slice(0, 70)}`);
   const list = titles.length > 5 ? [...titles.slice(0, 5), '…'] : titles;
   const opts = {
-    type: 'warning', buttons: [t(what === 'quit' ? 'Keluar' : 'Tutup'), t('Batal')], defaultId: 1, cancelId: 1,
-    message: t({ tab: dirty.length > 1 ? 'Tutup {n} tab yang belum disimpan?' : 'Tutup tab ini?', window: 'Tutup jendela ini?', quit: 'Keluar dari Cell?' }[what], { n: dirty.length }),
+    type: 'warning', buttons: [t({ quit: 'Keluar', sleep: 'Tidurkan' }[what] || 'Tutup'), t('Batal')], defaultId: 1, cancelId: 1,
+    message: t({ tab: dirty.length > 1 ? 'Tutup {n} tab yang belum disimpan?' : 'Tutup tab ini?', window: 'Tutup jendela ini?', quit: 'Keluar dari Cell?', sleep: 'Tidurkan tab ini?' }[what], { n: dirty.length }),
     detail: [t('Perubahan yang belum disimpan mungkin hilang.'), ...list].join('\n'),
   };
   const { response } = await (win && !win.isDestroyed() ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
@@ -56,13 +56,13 @@ const masked = (tabs) => (p) => tabs.locked || (tabs.privateLocked && p.private)
 
 // Tab ditutup oleh pengguna. close() dijalankan setelah disetujui; permintaan ganda untuk tab yang sama diabaikan.
 const asking = new WeakSet();
-async function closeTabs(tabs, panes, close, reveal) {
+async function closeTabs(tabs, panes, close, reveal, what = 'tab') {
   const fresh = panes.filter((p) => !asking.has(p));
   if (!fresh.length) return;
   fresh.forEach((p) => asking.add(p));
   try {
     // reveal: tab di belakang ditampilkan dulu supaya jelas tab mana yang ditanyakan
-    if (await confirmClose(tabs.win, fresh, 'tab', masked(tabs), reveal) && !tabs.win.isDestroyed()) close();
+    if (await confirmClose(tabs.win, fresh, what, masked(tabs), reveal) && !tabs.win.isDestroyed()) close();
   } finally { fresh.forEach((p) => asking.delete(p)); }
 }
 

@@ -1,8 +1,10 @@
 // Alat di atas isi halaman: bacakan, stabilo, dan pesan kecil. Dipasang ke TabManager (tabs.js).
+const { clipboard } = require('electron');
 const settings = require('./settings');
 const reader = require('./reader');
 const highlights = require('./highlights');
 const readAloud = require('./read-aloud');
+const textLink = require('./text-link');
 const { t } = require('./i18n');
 
 const PRELOAD_WORLD = 999; // dunia preload/page.js: situs tidak bisa melihat atau mengganggu
@@ -70,6 +72,17 @@ const pageToolMethods = {
     const mark = await run(wc, 'window.__cellMark.capture()');
     if (!mark) { this.flash(t('Teks ini tidak bisa distabilo'), true); return; }
     highlights.add(url, tab.title, mark, color);
+  },
+
+  // Salin tautan yang langsung menuju teks yang diblok.
+  async copyTextLink(tab = this.active) {
+    if (!tab || tab.internal) return;
+    const url = tab.reader?.url || tab.url;
+    if (!/^https?:/.test(url || '')) return;
+    const parts = await run(tab.view.webContents, textLink.SCRIPT);
+    if (!parts) { this.flash(t('Blok teksnya dulu'), true); return; }
+    clipboard.writeText(textLink.build(url, parts));
+    this.flash(t('Tautan ke teks ini tersalin'));
   },
 
   // Id stabilo di titik (x, y) halaman, untuk menu klik kanan.

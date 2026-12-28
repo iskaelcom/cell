@@ -5,6 +5,7 @@ const { askWhereToSave } = require('./downloads');
 const urlCleaner = require('./url-cleaner');
 const highlights = require('./highlights');
 const { t } = require('./i18n');
+const shotFrame = require('./shot-frame');
 const readingList = require('./reading-list');
 const poles = require('./poles');
 
@@ -131,7 +132,9 @@ function buildAppMenu(tabs) {
         { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', click: () => tabs.togglePictureInPicture() },
         { type: 'separator' },
         { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', click: () => tabs.screenshot(false) },
+        { label: t('Screenshot Area…'), accelerator: 'Alt+CmdOrCtrl+S', click: () => tabs.screenshotArea() },
         { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', click: () => tabs.screenshot(true) },
+        ...(tabs.phoneOn() ? [{ label: t('Tampilan HP / Biasa'), click: () => tabs.togglePhone() }] : []),
         ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr() }] : []),
         ...(settings.get('siteNotes') === true ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),
         ...macroMenu(tabs),
@@ -172,6 +175,19 @@ function buildAppMenu(tabs) {
   ]));
 }
 
+// Pilihan bingkai screenshot; ukuran, bilah, dan warna sendiri diatur di Pengaturan.
+function frameMenu(tabs) {
+  const now = shotFrame.current();
+  const item = (id, label) => ({ label, type: 'radio', checked: now === id, click: () => settings.set('shotFrame', id) });
+  return [
+    item(null, t('Tanpa Bingkai')),
+    ...Object.entries(shotFrame.FRAMES).map(([id, f]) => item(id, t(f.name))),
+    ...(now && !shotFrame.FRAMES[now] ? [item(now, t('Warna Sendiri'))] : []),
+    { type: 'separator' },
+    { label: t('Atur Bingkai…'), click: () => tabs.openSettings('appearance') },
+  ];
+}
+
 function hamburgerMenu(tabs) {
   const page = tabs.active;
   const canPick = !!page && !page.internal && /^https?:/.test(page.url);
@@ -184,11 +200,14 @@ function hamburgerMenu(tabs) {
     { label: t('Blokir Elemen di Halaman…'), enabled: canPick, click: () => tabs.pickElement() },
     { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', enabled: !!page && !page.internal, click: () => tabs.printPage() },
     { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshot(false) },
+    { label: t('Screenshot Area…'), accelerator: 'Alt+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshotArea() },
     { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshot(true) },
+    { label: t('Bingkai Screenshot'), submenu: frameMenu(tabs) },
     { label: t('Markah'), accelerator: 'Alt+CmdOrCtrl+B', click: () => tabs.openBookmarks() },
     { label: t('Riwayat'), accelerator: 'CmdOrCtrl+Y', click: () => tabs.openHistory() },
     { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
     { type: 'separator' },
+    { label: t('Pemakaian Memori'), click: () => tabs.memoryPanel?.show() },
     { label: t('Pengaturan'), accelerator: 'CmdOrCtrl+,', click: () => tabs.openSettings('general') },
     { label: t('Tentang Cell'), click: () => tabs.openSettings('about') },
   ]);
@@ -243,6 +262,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null) {
     const short = q.length > 24 ? q.slice(0, 24) + '…' : q;
     items.push(
       { role: 'copy', label: t('Salin') },
+      ...(!tab.internal && /^https?:/.test(tab.reader?.url || tab.url || '') ? [{ label: t('Salin Tautan ke Teks Ini'), click: () => tabs.copyTextLink(tab) }] : []),
       { label: t('Cari "{q}" di {engine}', { q: short, engine: settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web' }), click: () => tabs.create(settings.searchUrl(q), { private: tab.private, opener: tab }) },
       ...(settings.get('readAloud') === true ? [{ label: t('Bacakan Teks Ini'), click: () => tabs.readAloud(tab) }] : []),
       ...(tabs.canHighlight(tab) ? [{ label: t('Stabilo'), submenu: Object.entries(highlights.COLORS).map(([color, name]) => ({ label: t(name), click: () => tabs.highlightSelection(tab, color) })) }] : []),
@@ -259,12 +279,14 @@ function pageContextMenu(tabs, tab, p, highlightId = null) {
     { label: t('Salin Tautan Bersih'), accelerator: 'Shift+CmdOrCtrl+C', registerAccelerator: false, click: () => tabs.copyCleanLink() },
     ...(/^https?:/.test(tab.url || '') && !tab.internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => tabs.clearSiteData() }] : []),
     ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
+    ...(tab.phone || tabs.canPhone(tab) ? [{ label: t(tab.phone ? 'Kembali ke Tampilan Biasa' : 'Tampilan HP'), click: () => tabs.togglePhone(tab) }] : []),
     ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr(tab.url, tab.title) }] : []),
     ...(settings.get('readAloud') === true && !tab.internal && !p.selectionText.trim() ? [{ label: t('Bacakan Halaman / Berhenti'), click: () => tabs.readAloud(tab) }] : []),
     ...(settings.get('siteNotes') === true && !tab.private ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),
     ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: 'Alt+CmdOrCtrl+L', registerAccelerator: false, click: () => tabs.openPoles() }] : []),
     { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', registerAccelerator: false, click: () => wc.print({}, () => {}) },
     { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, false) },
+    { label: t('Screenshot Area…'), accelerator: 'Alt+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotArea(tab) },
     { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, true) },
     { type: 'separator' },
     { label: t('Blokir Elemen…'), click: () => tabs.pickElement() },

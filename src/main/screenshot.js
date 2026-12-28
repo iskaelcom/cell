@@ -1,10 +1,12 @@
-// Screenshot halaman: bagian yang terlihat (⇧⌘S) atau seluruh halaman sampai bawah (⌥⇧⌘S).
+// Screenshot halaman: bagian yang terlihat (⇧⌘S), area pilihan (⌥⌘S, area-shot.js),
+// atau seluruh halaman sampai bawah (⌥⇧⌘S).
 // Disimpan sebagai PNG di folder download, disalin ke clipboard, lalu notifikasi (klik → tampilkan di Finder).
-const { clipboard, ClipboardItem, Notification, shell, nativeImage } = require('electron');
+const { clipboard, ClipboardItem, Notification, shell, nativeImage, screen } = require('electron');
 const thumb = require('./screenshot-thumb');
 const fs = require('fs');
 const path = require('path');
 const downloads = require('./downloads');
+const shotFrame = require('./shot-frame');
 const { t } = require('./i18n');
 
 const MAX_HEIGHT = 16000; // px CSS; halaman yang lebih panjang dipotong (batas tekstur Chromium)
@@ -56,7 +58,8 @@ const FLASH = `(() => {
 const flash = (wc) => wc.executeJavaScriptInIsolatedWorld(999, [{ code: FLASH }]).catch(() => {});
 
 // win/top: jendela & tinggi toolbar, untuk thumbnail melayang di kanan atas.
-async function take(tab, { full = false, win = null, top = 40 } = {}) {
+// rect: hanya bagian ini (koordinat view).
+async function take(tab, { full = false, rect = null, win = null, top = 40 } = {}) {
   const wc = tab?.view.webContents;
   if (!wc || wc.isDestroyed()) return;
   let buffer;
@@ -68,21 +71,25 @@ async function take(tab, { full = false, win = null, top = 40 } = {}) {
       if (showThumb) thumb.show(win, { file: null, image: await wc.capturePage(), top, full: true, pending: true });
       ({ buffer, cut } = await captureFull(wc));
     }
-    else buffer = (await wc.capturePage()).toPNG();
+    else buffer = (await wc.capturePage(rect || undefined)).toPNG();
   } catch (e) {
     if (showThumb) thumb.close(win);
     new Notification({ title: t('Screenshot gagal'), body: e.message }).show();
     return;
   }
   flash(wc); // setelah gambar diambil, jadi kilatannya tidak ikut terfoto
+  if (shotFrame.current()) {
+    const display = showThumb ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+    buffer = await shotFrame.apply(buffer, display.scaleFactor);
+  }
   const dir = downloads.downloadDir();
   fs.mkdirSync(dir, { recursive: true });
-  const name = `Cell ${hostOf(tab.url)} ${stamp()}${full ? ' (penuh)' : ''}.png`.replace(/[/\\:]/g, '-');
+  const name = `Cell ${hostOf(tab.url)} ${stamp()}${full ? ' (penuh)' : rect ? ' (area)' : ''}.png`.replace(/[/\\:]/g, '-');
   const file = path.join(dir, name);
   fs.writeFileSync(file, buffer);
   if (showThumb) {
     // Thumbnail melayang (seperti iPhone): klik buka, seret kirim, × tutup.
-    if (full) thumb.ready(win, file);
+    if (win.isDestroyed()) { /* jendela ditutup selagi menyimpan */ } else if (full) thumb.ready(win, file);
     else thumb.show(win, { file, image: nativeImage.createFromBuffer(buffer), top, full });
   } else {
     const n = new Notification({

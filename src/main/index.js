@@ -18,6 +18,7 @@ const { BookmarkBubble } = require('./bookmark-bubble');
 const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
+const { MemoryPanel } = require('./memory-panel');
 const { NotesPanel } = require('./notes-panel');
 const { PasswordPanel } = require('./password-panel');
 const passwords = require('./passwords');
@@ -174,6 +175,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   tabs.bubble = new BookmarkBubble(win);
   tabs.palette = new CommandPalette(win, tabs);
   tabs.polesPanel = new PolesPanel(win, tabs);
+  tabs.memoryPanel = new MemoryPanel(win, tabs, allTabs);
   tabs.qrPanel = new QrPanel(win, tabs); // kirim ke HP lewat QR (opsional)
   tabs.notesPanel = new NotesPanel(win, tabs); // catatan per situs (opsional)
   tabs.passwordPanel = new PasswordPanel(win, tabs); // isi & simpan kata sandi (opsional)
@@ -269,7 +271,7 @@ app.whenReady().then(async () => {
   siteLimits.sync(allTabs);
   const settingsChanged = () => {
     siteLimits.sync();
-    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.syncPasswords(); tabs.emit(); }
+    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncPhones(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.syncPasswords(); tabs.emit(); }
     rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
     // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
     for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');

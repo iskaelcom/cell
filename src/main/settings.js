@@ -59,6 +59,10 @@ const DEFAULTS = {
   privateLockHash: null,   // { salt, hash } scrypt dari password Cell
   poles: false,            // Poles: gaya tampilan per situs (opsional)
   tabSleep: 0,             // tidurkan tab setelah N menit tidak dibuka (0 = mati)
+  shotFrame: null,         // bingkai screenshot: id dari FRAMES (shot-frame.js) atau '#rrggbb'; null = tanpa bingkai
+  shotFrameSize: 'medium', // 'small' | 'medium' | 'large'
+  shotFrameBar: true,      // bilah jendela dengan tiga titik
+  phoneView: false,        // tampilan HP per tab
   splitView: false,        // belah layar (dua halaman dalam satu tab)
   workspaces: false,       // workspace (opsional)
   workspaceList: null,     // [{ id, name, color }]

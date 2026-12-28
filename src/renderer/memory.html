@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self'">
+  <link rel="stylesheet" href="memory.css">
+</head>
+<body>
+  <div id="panel">
+    <header><h1>Pemakaian Memori</h1><span id="total"></span></header>
+    <div id="wait">Menghitung…</div>
+    <ul id="list"></ul>
+    <footer id="foot" hidden>
+      <div id="own"><span>Cell &amp; lainnya</span><span id="ownSize"></span></div>
+      <p>Tab yang ditidurkan dilepas dari memori, lalu dimuat lagi saat dibuka.</p>
+    </footer>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="memory.js"></script>
+</body>
+</html>

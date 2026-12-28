@@ -481,3 +481,14 @@ html.not-mac #bar { padding: 0 146px 0 10px; }
 #dupBtn svg { width: 13px; height: 13px; }
 @media (prefers-color-scheme: dark) { #dupBtn { color: #ffb340; } }
 :root[data-tint="dark"] #dupBtn { color: #ffc56b; }
+
+/* Tampilan HP: latar di belakang halaman yang mengecil (digambar toolbar, seperti pembatas belah layar). */
+.phoneArea { position: fixed; z-index: 4; display: flex; justify-content: center; align-items: center; gap: 12px; height: 40px; padding-bottom: 0; box-sizing: border-box; background: #e4e4e8; color: #55555c; font-size: 12px; align-content: start; flex-wrap: wrap; -webkit-app-region: no-drag; }
+.phoneArea > * { height: 24px; line-height: 24px; margin-top: 8px; white-space: nowrap; }
+.phoneArea button { width: auto; padding: 0 10px; border: 0; border-radius: 7px; background: rgba(0, 0, 0, .08); color: inherit; font: inherit; line-height: 24px; }
+.phoneArea button:hover { background: rgba(0, 0, 0, .15); }
+@media (prefers-color-scheme: dark) {
+  .phoneArea { background: #17171a; color: #a9a9b0; }
+  .phoneArea button { background: rgba(255, 255, 255, .12); }
+  .phoneArea button:hover { background: rgba(255, 255, 255, .2); }
+}

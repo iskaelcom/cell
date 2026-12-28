@@ -161,6 +161,24 @@
         </div>
       </div>
       <div class="group">
+        <h2>Screenshot</h2>
+        <div class="card">
+          <div class="row colors-row">
+            <div class="text"><div class="label">Bingkai screenshot</div><div class="hint">Latar warna, sudut membulat, dan bayangan di sekeliling gambar. Berlaku untuk semua jenis screenshot; juga bisa dipilih dari menu ☰.</div></div>
+            <div class="swatches" id="shotFrames"></div>
+          </div>
+          <div class="row" id="shotFramePreviewRow"><div id="shotFramePreview"><div id="shotFrameWindow"><div id="shotFrameDots"><i></i><i></i><i></i></div><p></p><p></p><p></p></div></div></div>
+          <div class="row" id="shotFrameSizeRow">
+            <div class="text"><div class="label">Lebar bingkai</div></div>
+            <select id="shotFrameSize"><option value="small">Tipis</option><option value="medium">Sedang</option><option value="large">Lebar</option></select>
+          </div>
+          <div class="row" id="shotFrameBarRow">
+            <div class="text"><div class="label">Bilah jendela</div><div class="hint">Tiga titik merah, kuning, dan hijau di atas gambar.</div></div>
+            <button class="switch" id="shotFrameBar" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
         <h2>Video</h2>
         <div class="card">
           <div class="row">
@@ -289,6 +307,10 @@
           <div class="row">
             <div class="text"><div class="label">Intip tautan (⇧+klik)</div><div class="hint">Tahan ⇧ lalu klik tautan untuk melihatnya di jendela mengambang tanpa meninggalkan halaman. Esc untuk menutup.</div></div>
             <button class="switch" id="linkPeek" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Tampilan HP</div><div class="hint">Buka sebuah tab seukuran layar ponsel, dan situs mengirim versi HP-nya. Lewat klik kanan halaman atau ⌘K. Cocok untuk memeriksa website buatanmu.</div></div>
+            <button class="switch" id="phoneView" role="switch"><span></span></button>
           </div>
           <div class="row">
             <div class="text"><div class="label">Kirim ke HP lewat QR</div><div class="hint">Tampilkan kode QR alamat halaman untuk dipindai kamera HP (klik kanan halaman atau ⌘K). Dibuat di perangkat ini.</div></div>

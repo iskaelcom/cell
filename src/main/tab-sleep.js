@@ -26,7 +26,7 @@ const methods = {
     if (tab.private || tab.internal || tab.sleeping || tab.slept) return false;
     if (!/^https?:/.test(tab.url || '')) return false;
     const wc = tab.view.webContents;
-    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen) return false;
+    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone) return false;
     return true;
   },
 

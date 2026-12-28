@@ -77,6 +77,7 @@ function renderExtras() {
   setSwitch($('searchKeywords'), data.searchKeywords.enabled);
   showForm('keywordForm', data.searchKeywords.enabled);
   if (typing !== $('keywordList')) $('keywordList').replaceChildren(...(data.searchKeywords.enabled ? data.searchKeywords.list : []).map(keywordRow));
+  renderShotFrame(data.shotFrame);
   setSwitch($('readAloud'), data.readAloud.enabled);
   $('readAloudRateRow').hidden = !data.readAloud.enabled;
   $('readAloudRate').replaceChildren(...data.readAloud.rates.map((r) => new Option(`${r.toLocaleString(LOCALE)}×`, r, false, r === data.readAloud.rate)));
@@ -86,4 +87,28 @@ function renderExtras() {
   showForm('limitForm', data.siteLimits.enabled);
   if (typing !== $('limitList')) $('limitList').replaceChildren(...(data.siteLimits.enabled ? data.siteLimits.list : []).map(limitRow));
   renderPasswords(); // settings-passwords.js
+}
+
+// ---- Bingkai screenshot: pilihan warna & contoh hasilnya ----
+$('shotFrameSize').onchange = () => call(api.setGeneral('shotFrameSize', $('shotFrameSize').value));
+$('shotFrameBar').onclick = () => call(api.setGeneral('shotFrameBar', !isOn($('shotFrameBar'))));
+function renderShotFrame(f) {
+  const fill = (c) => (c ? `linear-gradient(135deg, ${c[0]}, ${c[1]})` : 'repeating-conic-gradient(#c8c8cc 0 25%, #fff 0 50%) 0 0 / 10px 10px');
+  $('shotFrames').replaceChildren(...[{ id: null, name: t('Tanpa bingkai') }, ...f.list].map((x) => {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (x.id ? '' : ' none') + (x.id === f.id ? ' active' : '');
+    if (x.id) b.style.background = fill(x.colors);
+    b.title = x.name;
+    b.setAttribute('aria-label', x.name);
+    b.onclick = () => call(api.setGeneral('shotFrame', x.id));
+    return b;
+  }), customSwatch(f.id, 'shotFrame'));
+  for (const id of ['shotFramePreviewRow', 'shotFrameSizeRow', 'shotFrameBarRow']) $(id).hidden = !f.id;
+  if (!f.id) return;
+  const known = f.list.find((x) => x.id === f.id);
+  $('shotFramePreview').style.background = fill(known ? known.colors : [f.id, f.id]);
+  $('shotFramePreview').style.padding = `${f.pad * 0.6}px`;
+  $('shotFrameDots').hidden = !f.bar;
+  $('shotFrameSize').value = f.size;
+  setSwitch($('shotFrameBar'), f.bar);
 }

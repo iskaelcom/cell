@@ -71,7 +71,10 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Unsaved changes warning** before closing a tab, a window or Cell
 - **Split view** *(optional)*: two pages side by side in one tab
 - **Workspaces** *(optional)*: separate sets of tabs, for example Work and Personal
+- **Memory usage:** see how much memory each tab uses and put heavy ones to sleep
 - **Tab sleep** *(optional)*: unused tabs are released from memory
+- **Phone view** *(optional)*: open a tab at phone size with the mobile version of the site
+- **Link to text:** select text, right-click, and copy a link that leads straight to it
 - **Link peek** *(optional)*: ⇧-click a link to preview it in a floating window
 - **Duplicate tab notice** *(optional)*
 
@@ -85,7 +88,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Find in page (⌘F)** and **print or save as PDF (⌘P)**
 
 ### Tools
-- **Screenshots:** the visible area or the full page
+- **Screenshots:** the visible area, a selected area, or the full page
+- **Screenshot frames** *(optional)*: a colored background, shadow and window bar around the image
 - **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
 - **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
 - **Send to phone:** a QR code created on your device
@@ -127,7 +131,7 @@ On Windows and Linux, use Ctrl instead of ⌘ and Alt instead of ⌥.
 | Copy clean link | ⇧⌘C |
 | Reader mode | ⌥⌘R |
 | Focus mode | ⇧⌘F |
-| Screenshot: visible area / full page | ⇧⌘S / ⌥⇧⌘S |
+| Screenshot: visible area / selected area / full page | ⇧⌘S / ⌥⌘S / ⌥⇧⌘S |
 | Settings | ⌘, |
 
 ## Your data

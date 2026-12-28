@@ -286,7 +286,7 @@ $('macroImport').onclick = async () => {
   try { const n = await api.macroImport(); if (n != null) { data = await api.get(); render(); toast(t('{n} macro diimpor', { n })); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
 };
 $('macroExportAll').onclick = async () => { const f = await api.macroExport(null); if (f) toast(t('Macro diekspor')); };
-for (const k of ["tabAudio", "dupTabs", "linkPeek", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
+for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
 $('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))));
 
 // ---- Umum ----
@@ -432,7 +432,7 @@ $('clearHistory').onclick = () => {
 };
 
 // Lingkaran warna bebas: membuka pemilih warna macOS, toolbar berubah langsung saat digeser.
-function customSwatch(current) {
+function customSwatch(current, key = 'toolbarColor') {
   const isCustom = /^#[0-9a-f]{6}$/i.test(current || '');
   const wrap = document.createElement('label');
   wrap.className = 'swatch custom' + (isCustom ? ' active' : '');
@@ -447,9 +447,9 @@ function customSwatch(current) {
     wrap.style.background = input.value;
     wrap.classList.add('active');
     clearTimeout(timer);
-    timer = setTimeout(() => api.setGeneral('toolbarColor', input.value).then((d) => { data = d; }), 120);
+    timer = setTimeout(() => api.setGeneral(key, input.value).then((d) => { data = d; }), 120);
   });
-  input.addEventListener('change', () => call(api.setGeneral('toolbarColor', input.value)));
+  input.addEventListener('change', () => call(api.setGeneral(key, input.value)));
   wrap.append(input);
   return wrap;
 }
@@ -964,7 +964,7 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
-  for (const k of ["tabAudio", "dupTabs", "linkPeek", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp"]) setSwitch($(k), data.extras[k]);
+  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp"]) setSwitch($(k), data.extras[k]);
   setSwitch($('focusMode'), data.focusMode);
   // Daftar catatan per situs (hanya kalau fiturnya menyala).
   $('siteNoteList').replaceChildren(...(data.extras.siteNotes ? data.siteNotes : []).map(({ site, text }) => {

@@ -543,6 +543,23 @@ divider.addEventListener('pointerdown', (e) => {
   divider.addEventListener('pointermove', move);
   divider.addEventListener('pointerup', up);
 });
+// Tampilan HP: latar di sekeliling halaman, ukurannya, dan tombol kembali.
+const phones = document.createElement('div');
+document.body.append(phones);
+let phonesKey = '[]';
+api.onPhones((list) => {
+  const key = JSON.stringify(list);
+  if (key === phonesKey) return;
+  phonesKey = key;
+  phones.replaceChildren(...list.map((p) => {
+    const el = Object.assign(document.createElement('div'), { className: 'phoneArea' });
+    Object.assign(el.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.width}px`, height: `${p.height}px` });
+    const back = Object.assign(document.createElement('button'), { textContent: t('Kembali ke Tampilan Biasa') });
+    back.onclick = () => api.send('ui:phoneOff', p.id);
+    el.append(Object.assign(document.createElement('span'), { textContent: p.label }), back);
+    return el;
+  }));
+});
 api.onFocusAddress(() => url.focus());
 // Pesan singkat di kolom alamat (misalnya "Tautan bersih tersalin"), lalu kembali menampilkan domain.
 let flashTimer;
