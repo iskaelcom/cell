@@ -4,6 +4,7 @@ const api = window.ch;
 const t = window.i18n.t;
 const LOCALE = window.i18n.lang === 'en' ? 'en-US' : 'id-ID';
 let query = '';
+let view = null; // 'list' | 'trails'
 
 function dayLabel(ms) {
   const d = new Date(ms);
@@ -32,19 +33,23 @@ function highlight(el, text) {
   el.append(text.slice(i));
 }
 
+function favicon(fav, e) {
+  const letter = () => { fav.replaceChildren(); fav.textContent = (e.title || short(e.url) || '?').charAt(0).toUpperCase(); };
+  if (!e.favicon) { letter(); return; }
+  const img = document.createElement('img');
+  img.src = e.favicon;
+  img.onerror = letter;
+  fav.append(img);
+}
+
+const clock = (ms) => new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+
 function row(e) {
   const el = $('row').content.firstElementChild.cloneNode(true);
-  const fav = el.querySelector('.fav');
-  const letter = () => { fav.replaceChildren(); fav.textContent = (e.title || short(e.url) || '?').charAt(0).toUpperCase(); };
-  if (e.favicon) {
-    const img = document.createElement('img');
-    img.src = e.favicon;
-    img.onerror = letter;
-    fav.append(img);
-  } else letter();
+  favicon(el.querySelector('.fav'), e);
   highlight(el.querySelector('.title'), e.title || short(e.url));
   highlight(el.querySelector('.url'), short(e.url));
-  el.querySelector('.time').textContent = new Date(e.visitedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  el.querySelector('.time').textContent = clock(e.visitedAt);
   el.title = e.url;
   // Klik: buka di tab baru. ⌘-klik / klik tengah: buka di latar belakang.
   el.addEventListener('click', (ev) => { if (!ev.target.closest('.remove')) api.open(e.url, ev.metaKey || ev.ctrlKey); });
@@ -53,15 +58,21 @@ function row(e) {
   return el;
 }
 
-function render(data) {
+// Bagian yang sama di kedua tampilan: catatan di atas, judul, tombol hapus semua.
+function renderFrame(data) {
   $('off').hidden = data.enabled;
   $('privateNote').hidden = !data.private;
   document.querySelector('h1').textContent = t(data.private ? 'Riwayat Privat' : 'Riwayat');
   document.title = t(data.private ? 'Riwayat Privat' : 'Riwayat');
   $('clear').disabled = data.total === 0;
+  for (const b of $('views').children) b.setAttribute('aria-selected', String(b.dataset.view === view));
+}
+
+// Kelompokkan per hari; content(list) = isi satu hari.
+function renderDays(items, timeOf, content) {
   const groups = new Map();
-  for (const e of data.entries) {
-    const label = dayLabel(e.visitedAt);
+  for (const e of items) {
+    const label = dayLabel(timeOf(e));
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(e);
   }
@@ -70,23 +81,51 @@ function render(data) {
     day.className = 'day';
     const h = document.createElement('h2');
     h.textContent = label;
+    day.append(h, ...content(list));
+    return day;
+  }));
+}
+
+function render(data) {
+  if (view !== 'list') return;
+  renderFrame(data);
+  $('intro').hidden = $('more').hidden = $('foldAll').hidden = true;
+  renderDays(data.entries, (e) => e.visitedAt, (list) => {
     const card = document.createElement('div');
     card.className = 'card';
     card.append(...list.map(row));
-    day.append(h, card);
-    return day;
-  }));
+    return [card];
+  });
   $('empty').hidden = data.entries.length > 0;
   $('emptyText').textContent = query ? t('Tidak ada yang cocok dengan "{q}"', { q: query }) : t('Belum ada riwayat');
 }
 
-const refresh = () => api.list(query).then(render);
+// Jawaban yang datang terlambat (ketikan atau tampilan sudah berganti) diabaikan.
+let turn = 0;
+async function refresh() {
+  const mine = ++turn;
+  const data = await (view === 'trails' ? api.trails(query, window.trailView.limit) : api.list(query));
+  if (mine !== turn) return;
+  if (view === null) { view = data.view === 'trails' ? 'trails' : 'list'; if (view === 'trails') { refresh(); return; } }
+  if (view === 'trails') window.trailView.render(data); else render(data);
+}
+$('views').onclick = (e) => {
+  const next = e.target.dataset?.view;
+  if (!next || next === view) return;
+  view = next;
+  api.setView(view);
+  scrollTo(0, 0);
+  refresh();
+};
+// Jejak dinyalakan dari Pengaturan selagi halaman ini tidak dilihat.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'trails') refresh(); });
 let timer;
 $('q').addEventListener('input', () => {
   clearTimeout(timer);
   timer = setTimeout(() => { query = $('q').value.trim(); refresh(); }, 150);
 });
-$('clear').onclick = () => { if (confirm(t('Hapus semua riwayat penjelajahan?'))) api.clear().then(render); };
+$('clear').onclick = () => { if (confirm(t('Hapus semua riwayat penjelajahan?'))) api.clear().then(refresh); };
 api.onChanged(refresh);
+api.onOpenChanged(() => { if (view === 'trails') refresh(); });
 refresh();
 $('q').focus();

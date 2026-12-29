@@ -1,10 +1,13 @@
 // Halaman Riwayat (cell://history). Hanya tab Riwayat yang boleh memanggil IPC ini.
 const { ipcMain } = require('electron');
 const history = require('./history');
+const settings = require('./settings');
+const trails = require('./trails');
 
 // isPrivate(webContents): apakah halaman Riwayat ini ada di jendela privat (tampilkan riwayat privat).
 // sandboxesOf(webContents): sandbox privat di jendela halaman Riwayat ini.
-function registerHistoryIpc({ isHistory, historyContents, openUrl, isPrivate = () => false, sandboxesOf = () => null }) {
+// openNodes(): id halaman yang sedang terbuka di tab. openNode: lanjutkan jejak dari halaman itu.
+function registerHistoryIpc({ isHistory, historyContents, openUrl, openNodes, openNode, onSetting, isPrivate = () => false, sandboxesOf = () => null }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (e, ...args) => {
     if (!isHistory(e.sender)) throw new Error('ditolak');
     return fn(...args, e.sender); // pengirim terakhir: untuk tahu jendela asal
@@ -12,7 +15,7 @@ function registerHistoryIpc({ isHistory, historyContents, openUrl, isPrivate = (
   const snapshot = (query, sender) => {
     const priv = isPrivate(sender);
     const sandboxes = priv ? sandboxesOf(sender) : null;
-    return { entries: history.search(query, { private: priv, sandboxes }), enabled: priv || history.enabled(), total: history.count({ private: priv, sandboxes }), private: priv };
+    return { entries: history.search(query, { private: priv, sandboxes }), enabled: priv || history.enabled(), total: history.count({ private: priv, sandboxes }), private: priv, view: settings.get('historyView') };
   };
 
   handle('ch:list', (query, sender) => snapshot(String(query || ''), sender));
@@ -24,9 +27,31 @@ function registerHistoryIpc({ isHistory, historyContents, openUrl, isPrivate = (
   });
   handle('ch:open', (url, background, sender) => { if (/^https?:\/\//i.test(String(url))) openUrl(String(url), !!background, sender); });
 
-  history.events.on('changed', () => {
-    for (const wc of historyContents()) if (!wc.isDestroyed()) wc.send('ch:changed');
+  // Jejak: pohonnya baru disusun saat diminta halaman ini.
+  handle('ch:trails', (query, limit, sender) => {
+    const priv = isPrivate(sender);
+    const sandboxes = priv ? sandboxesOf(sender) : null;
+    const info = { on: trails.enabled(), enabled: priv || history.enabled(), total: history.count({ private: priv, sandboxes }), private: priv, trees: [], more: 0 };
+    if (!info.on) return info;
+    const n = Math.min(Math.max(Number(limit) || 60, 1), 10000);
+    return { ...info, ...trails.build({ query, limit: n, private: priv, sandboxes, open: openNodes() }) };
   });
+  handle('ch:setTrails', () => { settings.set('trails', true); onSetting(); });
+  handle('ch:setView', (view) => { settings.set('historyView', view === 'trails' ? 'trails' : 'list'); });
+  handle('ch:openNode', (id, background, sender) => {
+    const entry = history.byId(String(id), { private: isPrivate(sender) });
+    if (entry) openNode(entry, !!background, sender);
+  });
+  // Halaman di Jejak bisa mewakili beberapa kunjungan: semuanya dihapus.
+  handle('ch:removeNodes', (ids, sender) => {
+    const priv = isPrivate(sender);
+    const set = new Set(Array.isArray(ids) ? ids : []);
+    history.remove(history.search('', { limit: Infinity, private: priv }).filter((e) => set.has(e.id) || set.has(e.back)).map((e) => e.id), { private: priv });
+  });
+
+  const tell = (channel) => { for (const wc of historyContents()) if (!wc.isDestroyed()) wc.send(channel); };
+  history.events.on('changed', () => tell('ch:changed'));
+  history.events.on('open', () => tell('ch:open-changed'));
 }
 
 module.exports = { registerHistoryIpc };

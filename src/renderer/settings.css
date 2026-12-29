@@ -217,9 +217,7 @@ form.add input:focus { border-color: var(--accent); }
 
 /* Tentang */
 .about { text-align: center; padding-top: 30px; }
-.about .logo { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 20px; background: linear-gradient(135deg, #0a84ff, #5e5ce6); display: grid; place-items: center; color: #fff; box-shadow: 0 8px 24px rgba(10, 132, 255, 0.3); }
-.about .logo svg { width: 52px; height: 52px; stroke-width: 2; }
-.about .logo circle:nth-child(3), .about .logo circle:nth-child(4) { fill: currentColor; }
+.about .logo { display: block; width: 128px; height: 128px; margin: 0 auto 4px; }
 .versions { max-width: 360px; margin: 10px auto 0; text-align: left; }
 .versions .row { min-height: 40px; }
 .versions .row span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }

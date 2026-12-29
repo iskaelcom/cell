@@ -20,5 +20,11 @@ contextBridge.exposeInMainWorld('ch', {
   remove: (ids, query) => ipcRenderer.invoke('ch:remove', ids, query),
   clear: () => ipcRenderer.invoke('ch:clear'),
   open: (url, background) => ipcRenderer.invoke('ch:open', url, background),
+  trails: (query, limit) => ipcRenderer.invoke('ch:trails', query, limit),
+  setTrails: () => ipcRenderer.invoke('ch:setTrails'),
+  setView: (view) => ipcRenderer.invoke('ch:setView', view),
+  openNode: (id, background) => ipcRenderer.invoke('ch:openNode', id, background),
+  removeNodes: (ids) => ipcRenderer.invoke('ch:removeNodes', ids),
+  onOpenChanged: (cb) => ipcRenderer.on('ch:open-changed', () => cb()),
   onChanged: (cb) => ipcRenderer.on('ch:changed', () => cb()),
 });

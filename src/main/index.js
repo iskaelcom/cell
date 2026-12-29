@@ -41,6 +41,7 @@ const permissions = require('./permissions');
 const exitCleaner = require('./exit-cleaner');
 const { registerSettingsIpc } = require('./settings-page');
 const { registerHistoryIpc } = require('./history-page');
+const { nodeOf } = require('./trails');
 const { registerBookmarksIpc } = require('./bookmarks-page');
 const { registerNewTabIpc } = require('./newtab-page');
 const privateLock = require('./private-lock');
@@ -222,6 +223,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   win.on('closed', () => {
     const used = [...new Set(tabs.panes.filter((x) => x.private).map((x) => x.sandbox))];
     windows.delete(tabs);
+    if (tabs.trailsOpen) history.events.emit('open'); // tanda "Terbuka" di halaman Jejak jendela lain
     // Jendela penyimpan sesi ditutup sementara jendela biasa lain masih terbuka (bukan saat keluar dari Cell):
     // tugas menyimpan sesi pindah ke jendela itu, supaya sesi yang dipulihkan nanti berisi tab yang memang masih terbuka.
     if (tabs.persist && !quitting) {
@@ -303,6 +305,7 @@ app.whenReady().then(async () => {
   // Catatan situs berubah → titik di ikon catatan & daftar di Pengaturan diperbarui.
   siteNotes.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   passwords.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
+  permissions.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   highlights.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
   macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
@@ -337,6 +340,16 @@ app.whenReady().then(async () => {
     },
     historyContents: () => pageContents('history'),
     openUrl: (url, background, wc) => openFrom(wc, url, background),
+    onSetting: () => settingsChanged(),
+    openNodes: () => new Set(allTabs().flatMap((w) => w.panes.map(nodeOf)).filter(Boolean)),
+    // Masih terbuka di jendela ini: pindah ke tabnya. Kalau tidak: buka lagi, dan jejaknya dilanjutkan dari situ.
+    openNode: (entry, background, wc) => {
+      const owner = ownerOf(wc);
+      const shown = owner?.panes.find((p) => nodeOf(p) === entry.id);
+      if (shown && !background) { owner.activate(owner.stripOf(shown).id); owner.paneFocused(shown); return; }
+      const tab = openFrom(wc, entry.url, background);
+      if (tab) tab.trailResume = entry.id;
+    },
   });
   dockProgress.start(() => BrowserWindow.getAllWindows());
   registerSettingsIpc({

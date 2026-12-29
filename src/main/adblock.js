@@ -76,6 +76,7 @@ const mode = () => configFor(globalLevel());
 const events = new EventEmitter(); // 'stats' (webContentsId), 'status'
 
 let ElectronBlocker = null;
+let Request = null;
 let session = null;
 let status = { building: false, message: '', filters: 0 };
 
@@ -232,7 +233,7 @@ function buildNow({ forceDownload = false } = {}) {
       engine.on('request-redirected', (r) => record(r, true));
       engine.on('request-allowed', (r) => record(r, false));
       engine.on('request-whitelisted', (r) => record(r, false));
-      engines.set(level, { engine, key, filters: parts.reduce((n, t) => n + countFilters(t), countFilters(custom)) });
+      engines.set(level, { engine, key, popups: null, popupText: popupRules([...parts, custom].join('\n')), filters: parts.reduce((n, t) => n + countFilters(t), countFilters(custom)) });
     }
     // Buang engine yang tidak dipakai lagi (hemat memori).
     for (const level of [...engines.keys()]) if (!wanted.includes(level)) engines.delete(level);
@@ -249,6 +250,33 @@ function buildNow({ forceDownload = false } = {}) {
 function topUrlOf(details) {
   if (details.resourceType === 'mainFrame') return details.url;
   try { return details.webContents?.getURL() || details.frame?.top?.url || null; } catch { return null; }
+}
+
+// Aturan khusus popup di daftar filter ("||iklan.com^$popup") dibuang oleh pustaka pemblokir, jadi disusun
+// sendiri di sini tanpa opsi jenisnya. Baru dibuat saat ada popup yang perlu diperiksa.
+const POPUP_RULE = /^(?!!)(.*)\$([^$]*\bpopup\b[^$]*)$/;
+const POPUP_KEEP = /^(?:~?third-party|~?3p|~?first-party|~?1p|domain=.*|from=.*|important|match-case|badfilter)$/;
+function popupRules(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    const m = line.includes('popup') && POPUP_RULE.exec(line.trim());
+    if (!m) continue;
+    const options = m[2].split(',');
+    if (!options.includes('popup')) continue;
+    const keep = options.filter((o) => POPUP_KEEP.test(o));
+    if (!m[1].replace('@@', '') && !keep.some((o) => /^(domain|from)=/.test(o))) continue; // terlalu umum
+    out.push((m[1] === '' || m[1] === '@@' ? `${m[1]}*` : m[1]) + (keep.length ? `$${keep.join(',')}` : ''));
+  }
+  return out.join('\n');
+}
+
+function isPopupAd(url, pageUrl, ses) {
+  const level = levelFor(pageUrl, ses);
+  const found = level === 'off' ? null : engines.get(level) || engines.get(globalLevel());
+  if (!found || !/^https?:/.test(url)) return false;
+  found.popups ||= ElectronBlocker.parse(found.popupText, { loadCosmeticFilters: false });
+  const request = Request.fromRawDetails({ url, sourceUrl: pageUrl, type: 'sub_frame' });
+  return found.popups.match(request).match || found.engine.match(request).match;
 }
 
 function engineFor(pageUrl, ses) {
@@ -518,13 +546,13 @@ async function init(ses) {
     settings.set('adblockOff', []);
   }
   if (process.env.CELL_ADBLOCK === '0') { attachBasic(ses); return; } // saklar pengembangan untuk debugging
-  ({ ElectronBlocker } = await import('@ghostery/adblocker-electron'));
+  ({ ElectronBlocker, Request } = await import('@ghostery/adblocker-electron'));
   attach(ses);
   await build();
 }
 
 module.exports = {
-  usable, hiddenCss,
+  usable, hiddenCss, isPopupAd,
   init, attachSession, build, events, statusOf: () => status,
   catalog, levels, setLevel, setCustomFilters, addElementFilter,
   customFilters: () => settings.get('customFilters') || '',

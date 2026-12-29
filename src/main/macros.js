@@ -3,6 +3,7 @@
 // tab yang sedang direkam/diputar, lalu dilepas lagi. Semua tersimpan di macros.json, tidak dikirim ke mana pun.
 const { EventEmitter } = require('events');
 const settings = require('./settings');
+const popups = require('./popups');
 const { t } = require('./i18n');
 
 const FILE = 'macros.json';
@@ -263,6 +264,7 @@ async function runOnce(wc, macro, vars) {
     // Tunggu elemennya muncul (maksimal 10 detik), lalu jalankan.
     let result = null;
     for (let tries = 0; tries < 40 && !playing.stop; tries++) {
+      if (s.type === 'click') popups.grant(wc);
       result = await run(wc, ACT(s));
       if (result === 'ok') break;
       if (result && typeof result === 'object') { got[s.col] = String(result.v ?? ''); result = 'ok'; break; }

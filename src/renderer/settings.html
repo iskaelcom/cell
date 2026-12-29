@@ -702,6 +702,15 @@ example.com##.banner-iklan
         </div>
       </div>
       <div class="group">
+        <h2>Popup</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Blokir popup</div><div class="hint">Situs tidak bisa membuka jendela atau tab sendiri, kecuali situs terkenal seperti Google, Microsoft, dan GitHub. Tautan yang kamu klik tetap terbuka. Untuk mengizinkan situs lain, klik "Popup diblokir" di kolom alamat.</div></div>
+            <button class="switch" id="blockPopups" role="switch"><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
         <h2>Izin situs</h2>
         <div class="card" id="permDefaults"></div>
         <p class="note">Bawaan untuk situs yang belum pernah kamu beri jawaban. "Blokir semua" menolak tanpa bertanya.</p>
@@ -732,6 +741,10 @@ example.com##.banner-iklan
           <div class="row">
             <div class="text"><div class="label">Simpan riwayat</div><div class="hint" data-win="Catat situs yang kamu buka di halaman Riwayat (⌘Y). Hanya disimpan di komputer ini.">Catat situs yang kamu buka di halaman Riwayat (⌘Y). Hanya disimpan di Mac ini.</div></div>
             <button class="switch" id="saveHistory" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Jejak</div><div class="hint">Di halaman Riwayat, lihat dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon.</div></div>
+            <button class="switch" id="trails" role="switch"><span></span></button>
           </div>
           <div class="row">
             <div class="text"><div class="label">Riwayat</div><div class="hint" id="historyCount"></div></div>
@@ -798,7 +811,7 @@ example.com##.banner-iklan
 
     <section id="about">
       <div class="about">
-        <div class="logo"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="6"/><circle cx="31" cy="15" r="2.2"/><circle cx="15" cy="30" r="1.6"/></svg></div>
+        <img class="logo" src="../../assets/icon.svg" alt="" width="128" height="128">
         <h1>Cell</h1>
         <p class="sub">Browser kecil dan sederhana. Tanpa telemetry.</p>
         <div class="card versions" id="versions"></div>

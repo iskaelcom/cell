@@ -274,6 +274,9 @@ function updateNode(tab, compact) {
     el._capture.title = t({ camera: 'Kamera sedang dipakai', microphone: 'Mikrofon sedang dipakai', both: 'Kamera & mikrofon sedang dipakai' }[tab.capture]);
     if (!active) el.title += `\n${el._capture.title}`;
   }
+  // Popup yang diblokir di halaman ini: tombol di kolom alamat, hanya di tab aktif.
+  el._popups.hidden = !tab.popups || !active;
+  if (tab.popups) el._popups.title = t('{n} popup diblokir. Klik untuk mengizinkan.', { n: tab.popups });
   el.classList.toggle('picked', !!state.picked?.includes(tab.id));
   // Tab terbelah: favicon kecil halaman satunya, di samping ikon utama.
   if (tab.split) {
@@ -340,12 +343,20 @@ function createNode(id) {
   el._capture = document.createElement('span');
   el._capture.className = 'capture';
   el._capture.hidden = true;
+  el._popups = document.createElement('span');
+  el._popups.className = 'popups';
+  el._popups.hidden = true;
+  const popupText = document.createElement('span');
+  popupText.textContent = t('Popup diblokir');
+  el._popups.append($('popup-icon').content.cloneNode(true), popupText);
+  el._popups.addEventListener('click', (e) => { e.stopPropagation(); const r = el._popups.getBoundingClientRect(); api.send('ui:popups', id, r.left, r.bottom + 6); });
+  el._popups.addEventListener('mousedown', (e) => e.stopPropagation());
   el._audio = document.createElement('span');
   el._audio.className = 'audio';
   el._audio.hidden = true;
   el._audio.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:tabMute', id); });
   el._audio.addEventListener('mousedown', (e) => e.stopPropagation()); // jangan mulai menyeret tab
-  el.append(el._icon, el._capture, el._audio, el._book, el._title, el._zoom, el._key, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
+  el.append(el._icon, el._capture, el._audio, el._book, el._title, el._popups, el._zoom, el._key, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._capture.addEventListener('click', (e) => { e.stopPropagation(); const r = el._capture.getBoundingClientRect(); api.send('ui:tabCapture', id, r.left, r.bottom + 6); });
   el._capture.addEventListener('mousedown', (e) => e.stopPropagation());
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });

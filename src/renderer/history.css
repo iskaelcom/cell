@@ -27,11 +27,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round
 main { max-width: 760px; margin: 0 auto; padding: 34px 32px 80px; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 h1 { font-size: 24px; font-weight: 700; }
-.tools { display: flex; gap: 8px; align-items: center; }
-.search { display: flex; align-items: center; gap: 6px; width: 280px; padding: 0 10px; height: 30px; border-radius: 8px; background: var(--card); border: 0.5px solid var(--line); color: var(--muted); }
+.tools { display: flex; gap: 8px; align-items: center; min-width: 0; margin-left: auto; }
+.search { display: flex; align-items: center; gap: 6px; width: 280px; min-width: 0; flex-shrink: 1; padding: 0 10px; height: 30px; border-radius: 8px; background: var(--card); border: 0.5px solid var(--line); color: var(--muted); }
 .search:focus-within { border-color: var(--accent); }
 .search svg { width: 14px; height: 14px; flex: none; }
 .search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; outline: none; }
+h1, .btn { white-space: nowrap; }
 .btn { padding: 6px 13px; border: 0.5px solid var(--line); border-radius: 7px; background: var(--card); color: var(--fg); font: inherit; font-weight: 500; }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn.danger { color: var(--red); }
@@ -61,3 +62,53 @@ h1 { font-size: 24px; font-weight: 700; }
 .empty svg { width: 36px; height: 36px; }
 .empty[hidden] { display: none; }
 mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; border-radius: 2px; }
+
+/* Daftar | Jejak */
+.views { display: flex; flex: none; padding: 2px; border-radius: 8px; background: var(--line); }
+.views button { padding: 4px 12px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-weight: 500; }
+.views button[aria-selected="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+
+@media (prefers-color-scheme: dark) { .views button[aria-selected="true"] { background: #636366; } }
+
+.btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn.more { display: block; margin: 0 auto; }
+.btn[hidden] { display: none; }
+.intro { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 60px 0; text-align: center; }
+.intro[hidden] { display: none; }
+.intro svg { width: 72px; height: 51px; color: var(--accent); }
+.intro h2 { font-size: 16px; font-weight: 600; }
+.intro p { max-width: 420px; margin-bottom: 6px; color: var(--muted); }
+
+.fold-all { float: right; margin-right: 12px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; }
+.fold-all:hover { text-decoration: underline; }
+.fold-all[hidden] { display: none; }
+.toggle { width: 18px; height: 18px; flex: none; margin: 0 -4px 0 -1px; padding: 0; border: 1px solid color-mix(in srgb, var(--fg) 28%, transparent); border-radius: 6px; background: var(--card); color: var(--fg); display: grid; place-items: center; }
+.toggle[hidden] { display: none; }
+.toggle svg { width: 12px; height: 12px; stroke-width: 2; transition: transform 0.15s; transform: rotate(90deg); }
+.tree.closed .toggle svg, .fold.closed svg { transform: none; }
+.tree.closed .head { border-bottom-color: transparent; }
+.tree .head:hover { background: var(--hover); }
+
+/* Jejak: satu kartu per pohon. Tinggi baris & lebar kolom harus sama dengan trails.js. */
+.tree + .tree { margin-top: 12px; }
+.tree .head { display: flex; align-items: center; gap: 10px; padding: 9px 10px 7px 14px; border-bottom: 0.5px solid var(--line); }
+.tree .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.tree .count { flex: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tree .head:hover .remove, .node:hover .remove, .remove:focus-visible { visibility: visible; }
+.nodes { position: relative; padding: 4px 0; }
+.nodes > svg { position: absolute; left: 0; top: 4px; pointer-events: none; color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.node { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; padding-right: 10px; }
+.node:hover { background: var(--hover); }
+.node .fav { position: relative; }
+.node.dim .text { opacity: 0.5; }
+.node .open { flex: none; padding: 1px 7px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size: 11px; font-weight: 500; }
+.node .open[hidden], .node .inside[hidden] { display: none; }
+.node .text { flex: 0 1 auto; }
+.node .gap { flex: 1; }
+.node .fold { position: absolute; margin: 0; }
+.toggle:hover, .tree.closed .toggle, .fold.closed { background: var(--accent); border-color: var(--accent); color: #fff; }
+.node .inside { flex: none; padding: 1px 8px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font: inherit; font-size: 11px; font-weight: 500; }
+.node .inside:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.tree .rest { display: block; width: 100%; padding: 8px; border: 0; border-top: 0.5px solid var(--line); background: none; color: var(--accent); font: inherit; }
+.tree .rest:hover { background: var(--hover); }

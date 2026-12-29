@@ -50,8 +50,11 @@ const DEFAULTS = {
   readAloud: false,        // bacakan halaman
   readAloudRate: 1,
   highlights: false,       // stabilo
+  blockPopups: true,       // popup diblokir kecuali di situs terkenal (popups.js)
   linkStatus: true,        // alamat tautan yang disorot di kiri bawah (link-status.js)
   tabMru: false,           // ⌃Tab ke tab yang terakhir dipakai (tab-order.js)
+  trails: false,           // Jejak: pohon asal halaman di Riwayat (trails.js)
+  historyView: 'list',     // tampilan halaman Riwayat: 'list' | 'trails'
   resumeReading: false,    // lanjut dari posisi terakhir (reading-spots.js)
   proxyMode: 'off',        // 'off' (ikuti sistem) | 'http' | 'socks5' (proxy.js)
   proxyServer: '',         // 'host:port'

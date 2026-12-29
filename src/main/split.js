@@ -5,6 +5,7 @@
 const settings = require('./settings');
 const { t } = require('./i18n');
 const unsaved = require('./unsaved');
+const { nodeOf } = require('./trails');
 
 const GAP = 6;          // celah pembatas (px), digambar oleh toolbar di belakang halaman
 const MIN_RATIO = 0.15;
@@ -51,6 +52,7 @@ const methods = {
     if (strip.pane2) {
       const target = fromTab === strip ? strip.pane2 : strip;
       target.url = url;
+      target.trailFrom = nodeOf(fromTab);
       target.view.webContents.loadURL(url).catch(() => {});
       strip.focus = target === strip ? 1 : 2;
       if (strip.id !== this.activeId) this.activate(strip.id);

@@ -56,6 +56,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **HTTPS-only mode:** warns you before opening a site that does not support HTTPS
 - **Insecure site warning:** the address bar marks sites that do not use HTTPS
 - **Lookalike address warning:** marks addresses that imitate a well-known site, for example with letters from another alphabet
+- **Pop-up blocker:** sites cannot open windows on their own, except well-known ones like Google. Allow any other site with one button in the address bar
 - **Camera and microphone indicator:** a red icon on any tab using them, with a click to stop it
 - **Link address:** point at a link to see where it leads
 - **Certificate warning:** explains what is wrong, and lets you continue to your own router or local server
@@ -129,6 +130,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ### Bookmarks and data
 - **Bookmarks:** nested folders, drag and drop, and a bookmarks bar
 - **History:** search and remove past pages (⌘Y)
+- **Trails** *(optional)*: see which page led you to each page, shown as a tree, and continue from any point
 - **Import** bookmarks and history from Chrome, Edge, Brave, Arc or Safari, or bookmarks from an HTML file
 - **Export** bookmarks to a standard HTML file
 - **Backup and restore** in a single file. Passwords are not included

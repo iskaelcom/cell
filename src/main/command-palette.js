@@ -175,7 +175,7 @@ class CommandPalette {
     } else if (item.url) {
       // Tab kosong/halaman Cell: buka di tab itu; selain itu tab baru (seperti mengetik di tab baru).
       if (!x.active || x.active.internal || /^about:blank$|^$/.test(x.active.url || '')) x.navigate(item.url);
-      else x.create(item.url, { private: !!x.active?.private, opener: x.active });
+      else x.create(item.url, { private: !!x.active?.private, opener: x.active }).trailRoot = true; // dipilih sendiri, bukan dari tautan
     }
   }
 }

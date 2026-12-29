@@ -3,6 +3,7 @@
 // Halaman intip memakai session tab asalnya (tab privat tetap privat).
 const { WebContentsView } = require('electron');
 const autoplay = require('./autoplay');
+const popups = require('./popups');
 const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const sandboxes = require('./sandboxes');
@@ -48,7 +49,8 @@ class Peek {
     wc.on('did-start-loading', () => this.send());
     wc.on('did-stop-loading', () => this.send());
     // Tautan tab baru dari dalam halaman intip: jadi tab biasa.
-    wc.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) this.tabs.create(u, { private: !!source?.private, opener: source }); return { action: 'deny' }; });
+    popups.watch(wc);
+    wc.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u) && popups.check(wc, u).ok) this.tabs.create(u, { private: !!source?.private, opener: source }); return { action: 'deny' }; });
     this.win.contentView.addChildView(this.lv.view);
     this.win.contentView.addChildView(page);
     this.layout();

@@ -56,6 +56,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Mode HTTPS saja:** memberi peringatan sebelum membuka situs yang tidak mendukung HTTPS
 - **Peringatan situs tidak aman:** kolom alamat menandai situs yang tidak memakai HTTPS
 - **Peringatan alamat tiruan:** menandai alamat yang dimiripkan dengan situs terkenal, misalnya memakai huruf dari aksara lain
+- **Pemblokir popup:** situs tidak bisa membuka jendela sendiri, kecuali situs terkenal seperti Google. Situs lain bisa diizinkan dengan satu tombol di kolom alamat
 - **Tanda kamera dan mikrofon:** ikon merah di tab yang sedang memakainya, klik untuk menghentikannya
 - **Alamat tautan:** arahkan kursor ke tautan untuk melihat ke mana tujuannya
 - **Peringatan sertifikat:** menjelaskan masalahnya, dan kamu tetap bisa membuka router atau server lokal milikmu
@@ -129,6 +130,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ### Markah dan data
 - **Markah:** folder bertingkat, seret dan lepas, serta bilah markah
 - **Riwayat:** cari dan hapus halaman yang pernah dibuka (⌘Y)
+- **Jejak** *(opsional)*: lihat dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon, lalu lanjutkan dari titik mana pun
 - **Impor** markah dan riwayat dari Chrome, Edge, Brave, Arc, atau Safari, atau markah dari file HTML
 - **Ekspor** markah ke file HTML standar
 - **Backup dan pulihkan** dalam satu file. Kata sandi tidak ikut

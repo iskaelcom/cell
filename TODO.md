@@ -132,6 +132,8 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [ ] **103. Ukuran huruf minimum (opsional)** — tulisan yang terlalu kecil dibesarkan otomatis.
 - [ ] **104. Ambil gambar dari video** — simpan satu frame video dalam ukuran aslinya.
 - [ ] **105. Backup otomatis (opsional)** — backup berkala ke folder pilihan.
+- [x] **106. Jejak** — opsional: tampilan pohon di halaman Riwayat (Daftar | Jejak), dari halaman mana sebuah halaman dibuka. Alamat yang diketik atau dari markah memulai jejak baru. Selama menyala, perpindahan halaman tanpa muat ulang (YouTube, GitHub) ikut dicatat di riwayat.
+- [x] **107. Blokir popup** — menyala dari awal (Pengaturan → Privasi). Situs tidak bisa membuka jendela atau tab sendiri, kecuali situs terkenal (daftarnya di `popups.js`), tautan yang diklik, dan login lewat situs terkenal. Tombol "Popup diblokir" di kolom alamat untuk mengizinkan situs atau membuka sekali. Aturan popup dari EasyList & ABPindo ikut dipakai.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

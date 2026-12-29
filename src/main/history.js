@@ -37,20 +37,38 @@ const recordable = (url) => /^https?:\/\//i.test(url || '');
 
 // Halaman baru dibuka di sebuah tab. private: dari tab privat (dicatat di memori saja).
 // sandbox: id sandbox privat (riwayat privat ditampilkan & dihapus per sandbox).
-function visit(url, title, { private: priv = false, sandbox = null } = {}) {
+// from / back: untuk Jejak (trails.js). Mengembalikan id halaman ini (kunjungan ulang: id kunjungan pertamanya).
+function visit(url, title, { private: priv = false, sandbox = null, from = null, back = null, favicon = null } = {}) {
   if ((!priv && !enabled()) || !recordable(url)) return;
   const l = list(priv);
+  const known = (id) => (id && l.some((e) => e.id === id && (!priv || e.sandbox === sandbox)) ? id : null);
+  from = known(from);
+  back = known(back);
+  const nodeId = (e) => e.back || e.id;
+  // Alamat yang sama dibuka dari halaman lain adalah cabang baru di Jejak, jadi tidak digabung.
+  const other = l[0] && ((from && from !== nodeId(l[0]) && from !== l[0].from) || (back && back !== nodeId(l[0])));
   // Reload atau navigasi ulang ke alamat yang sama dalam 30 menit: perbarui saja, jangan dobel.
-  if (l[0] && l[0].url === url && l[0].sandbox === (priv ? sandbox : undefined) && Date.now() - l[0].visitedAt < 30 * 60 * 1000) {
+  if (l[0] && !other && l[0].url === url && l[0].sandbox === (priv ? sandbox : undefined) && Date.now() - l[0].visitedAt < 30 * 60 * 1000) {
     l[0].visitedAt = Date.now();
     if (title) l[0].title = title;
   } else {
-    const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url, title: title || '', favicon: null, visitedAt: Date.now() };
+    const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url, title: title || '', favicon, visitedAt: Date.now() };
     if (priv) entry.sandbox = sandbox;
+    if (back) entry.back = back;
+    else if (from) entry.from = from;
     l.unshift(entry);
   }
   changed(priv);
+  return nodeId(l[0]);
 }
+
+// Id halaman terakhir dengan alamat ini (untuk melanjutkan jejak tab yang dibuka lagi).
+function nodeFor(url, { private: priv = false, sandbox = null } = {}) {
+  const e = list(priv).find((x) => x.url === url && (!priv || x.sandbox === sandbox));
+  return e ? e.back || e.id : null;
+}
+
+const byId = (id, { private: priv = false } = {}) => list(priv).find((e) => e.id === id) || null;
 
 // Impor riwayat dari browser lain: [{ url, title, visitedAt }]. Kunjungan yang sama persis dilewati,
 // lalu semuanya diurutkan dari yang terbaru (maksimal MAX_ENTRIES). Mengembalikan jumlah yang ditambahkan.
@@ -96,8 +114,27 @@ function search(query = '', { limit = 300, before = Infinity, private: priv = fa
   return out;
 }
 
+// Halaman yang dihapus ada di tengah jejak: lanjutannya disambung ke kunjungan ulangnya, atau ke halaman sebelumnya.
+function relink(l, gone) {
+  const heir = new Map(); // id yang dihapus → kunjungan ulang tertua yang tersisa
+  for (const e of l) if (e.back && gone.has(e.back) && !gone.has(e.id)) heir.set(e.back, e);
+  const from = new Map(l.filter((e) => gone.has(e.id)).map((e) => [e.id, e.from]));
+  const next = (id) => { while (id && gone.has(id) && !heir.has(id)) id = from.get(id); return heir.get(id)?.id || id; };
+  for (const e of l) {
+    if (gone.has(e.id)) continue;
+    if (e.back && gone.has(e.back)) {
+      const first = heir.get(e.back);
+      if (first === e) { const up = next(from.get(e.back)); delete e.back; if (up) e.from = up; } else e.back = first.id;
+    } else if (e.from && gone.has(e.from)) {
+      const up = next(e.from);
+      if (up) e.from = up; else delete e.from;
+    }
+  }
+}
+
 function remove(ids, { private: priv = false } = {}) {
   const set = new Set(ids);
+  relink(list(priv), set);
   if (priv) privateEntries = privateEntries.filter((e) => !set.has(e.id));
   else entries = load().filter((e) => !set.has(e.id));
   changed(priv);
@@ -178,4 +215,4 @@ function topSites(limit = 8, hidden = []) {
   return [...byHost.values()].sort((a, b) => b.visits - a.visits || b.last - a.last).slice(0, limit);
 }
 
-module.exports = { flush, importEntries, events, visit, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };
+module.exports = { flush, importEntries, events, visit, nodeFor, byId, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };

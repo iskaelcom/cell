@@ -520,6 +520,12 @@ html.not-mac #bar { padding: 0 146px 0 10px; }
 .tab .capture svg { width: 14px; height: 14px; }
 :root[data-tint="dark"] .tab:not(.active) .capture { color: #ff8a80; }
 @media (prefers-color-scheme: dark) { .tab .capture { color: #ff6961; } }
+.tab .popups { flex: none; display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px 0 5px; border-radius: 9px; background: color-mix(in srgb, #e5342b 14%, transparent); color: #c9281f; font-size: 11px; font-weight: 500; white-space: nowrap; cursor: pointer; -webkit-app-region: no-drag; }
+.tab .popups[hidden] { display: none; }
+.tab .popups:hover { background: color-mix(in srgb, #e5342b 24%, transparent); }
+.tab .popups svg { width: 13px; height: 13px; }
+@media (prefers-color-scheme: dark) { .tab .popups { color: #ff8a80; } }
+@media (max-width: 760px) { .tab .popups > span { display: none; } .tab .popups { padding: 0 4px; } }
 .tab.compact:not(.active) .capture, .tab.pinned:not(.active) .capture { position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: #e5342b; box-shadow: 0 0 0 1.5px var(--bg, #ececec); pointer-events: none; }
 .tab.compact:not(.active) .capture svg, .tab.pinned:not(.active) .capture svg { display: none; }
 .tab.compact { position: relative; }

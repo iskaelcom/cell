@@ -10,6 +10,10 @@
   <main>
     <header>
       <h1>Riwayat</h1>
+      <div class="views" id="views" role="tablist">
+        <button role="tab" data-view="list">Daftar</button>
+        <button role="tab" data-view="trails">Jejak</button>
+      </div>
       <div class="tools">
         <label class="search">
           <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
@@ -20,7 +24,15 @@
     </header>
     <div id="privateNote" class="notice" hidden>Riwayat privat hanya ada selama jendela privat terbuka, dan dihapus saat ditutup.</div>
     <div id="off" class="notice" hidden>Penyimpanan riwayat sedang dimatikan. Nyalakan lagi di Pengaturan → Privasi.</div>
+    <div id="intro" class="intro" hidden>
+      <svg viewBox="0 0 48 34"><path d="M8 10.5V22a5 5 0 0 0 5 5h8.5M8 10.5a5 5 0 0 0 5 5h8.5M28.5 27h8"/><circle cx="8" cy="7" r="3.5"/><circle cx="25" cy="15.5" r="3.5"/><circle cx="25" cy="27" r="3.5"/><circle cx="40" cy="27" r="3.5"/></svg>
+      <h2>Lihat jalan yang kamu lewati</h2>
+      <p>Jejak menghubungkan setiap halaman dengan halaman asalnya, dalam bentuk pohon. Pencatatannya mulai setelah dinyalakan, dan hanya disimpan di perangkat ini.</p>
+      <button class="btn primary" id="turnOn">Nyalakan Jejak</button>
+    </div>
+    <button class="fold-all" id="foldAll" hidden></button>
     <div id="days"></div>
+    <button class="btn more" id="more" hidden></button>
     <div id="empty" class="empty" hidden>
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
       <div id="emptyText">Belum ada riwayat</div>
@@ -35,8 +47,27 @@
       <button class="remove" title="Hapus dari riwayat"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
     </div>
   </template>
+  <template id="tree">
+    <div class="card tree">
+      <div class="head"><button class="toggle"><svg viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg></button><span class="name"></span><span class="count"></span><button class="remove" title="Hapus jejak ini"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button></div>
+      <div class="nodes"></div>
+    </div>
+  </template>
+  <template id="node">
+    <div class="node">
+      <button class="toggle fold" hidden><svg viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg></button>
+      <span class="fav"></span>
+      <div class="text"><div class="title"></div><div class="url"></div></div>
+      <button class="inside" hidden></button>
+      <span class="gap"></span>
+      <span class="open" hidden>Terbuka</span>
+      <span class="time"></span>
+      <button class="remove" title="Hapus dari riwayat"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+    </div>
+  </template>
   <script src="i18n.js"></script>
   <script src="theme.js"></script>
+  <script src="trails.js"></script>
   <script src="history.js"></script>
 </body>
 </html>
