@@ -7,5 +7,5 @@ contextBridge.exposeInMainWorld('thumb', {
   onShow: (cb) => ipcRenderer.on('thumb:show', (_e, d) => cb(d)),
   onLeave: (cb) => ipcRenderer.on('thumb:leave', () => cb()),
   onReady: (cb) => ipcRenderer.on('thumb:ready', (_e, name) => cb(name)),
-  send: (ch) => { if (['thumb:open', 'thumb:reveal', 'thumb:close', 'thumb:hover', 'thumb:unhover', 'thumb:drag'].includes(ch)) ipcRenderer.send(ch); },
+  send: (ch) => { if (['thumb:open', 'thumb:reveal', 'thumb:edit', 'thumb:close', 'thumb:hover', 'thumb:unhover', 'thumb:drag'].includes(ch)) ipcRenderer.send(ch); },
 });

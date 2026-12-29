@@ -81,6 +81,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ### Membaca dan media
 - **Mode baca:** artikel tanpa gangguan, dengan ukuran huruf, font, dan tema yang bisa diatur
 - **Picture-in-Picture:** video tetap mengambang saat kamu mengerjakan hal lain
+- **Blokir putar otomatis** *(opsional)*: video dan audio bersuara menunggu sampai kamu mengklik halamannya, dengan pengecualian per situs
 - **Stabilo** *(opsional)*: tandai teks dengan empat warna, dan tandanya muncul lagi saat halaman dibuka kembali
 - **Bacakan halaman** *(opsional)*: memakai suara bawaan sistem
 - **Daftar baca** *(opsional)*: simpan halaman untuk dibaca nanti
@@ -90,8 +91,13 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ### Alat
 - **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman
 - **Bingkai screenshot** *(opsional)*: latar warna, bayangan, dan bilah jendela di sekeliling gambar
+- **Coret screenshot:** tambahkan panah, kotak, dan teks, ganti bingkainya, atau samarkan bagian rahasia sebelum dibagikan
+- **Salin teks dari area:** seret area untuk menyalin tulisannya, termasuk yang ada di dalam gambar. Dibaca di perangkatmu (hanya macOS)
+- **Ambil warna:** klik satu titik di halaman untuk menyalin kode warnanya
+- **Simpan tabel ke CSV:** klik kanan tabel di halaman, lalu buka di Excel atau Numbers
 - **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
 - **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, atau Google. Klik kanan teks yang diblok untuk mencarinya
+- **Tempel & buka:** klik kanan kolom alamat untuk langsung membuka alamat di clipboard
 - **Kirim ke HP:** lewat kode QR yang dibuat di perangkatmu
 - **Berbagi layar dan login HTTP:** bagikan layar saat rapat video, dan masuk ke router, NAS, atau situs kantor
 - **Catatan per situs** *(opsional)*: catatan kecil untuk tiap situs, tersimpan otomatis
@@ -103,6 +109,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ### Tampilan
 - **Warna toolbar** mengikuti situs atau memakai warna pilihanmu, dengan tampilan terang dan gelap
 - **Toolbar bisa diatur:** pilih tombol dan urutannya
+- **Shortcut bisa diubah:** pilih kombinasi tombolmu sendiri di Pengaturan
 - **Mode fokus (⇧⌘F):** toolbar tersembunyi sampai kursor digerakkan ke atas
 - **Poles** *(opsional)*: ubah warna dan font situs, sembunyikan bagian tertentu, atau tambahkan CSS sendiri
 - **Halaman tab baru** *(opsional)*: jam, situs favorit, sticky note, daftar tugas, jadwal sholat kota-kota Indonesia, serta latar warna, gradasi, atau gambar
@@ -118,6 +125,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ## Shortcut keyboard
 
 Di Windows dan Linux, pakai Ctrl untuk ⌘ dan Alt untuk ⌥.
+
+Sebagian besar bisa diubah di Pengaturan → Shortcut.
 
 | Tindakan | Shortcut |
 |---|---|

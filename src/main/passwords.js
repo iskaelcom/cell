@@ -171,10 +171,12 @@ async function authorize(reason) {
 // Disalin, lalu dihapus dari papan klip setelah 1 menit (atau saat Cell ditutup) kalau isinya belum berganti.
 let copied = null;
 let copyTimer = null;
-function forgetClipboard() {
+async function forgetClipboard() {
   clearTimeout(copyTimer);
-  if (copied !== null && clipboard.readText() === copied) clipboard.clear();
+  const mine = copied;
   copied = null;
+  if (mine === null) return;
+  try { if (await clipboard.readText() === mine) await clipboard.clear(); } catch { /* papan klip sedang dipakai aplikasi lain */ }
 }
 function copy(text) {
   clipboard.writeText(text);
@@ -182,7 +184,12 @@ function copy(text) {
   clearTimeout(copyTimer);
   copyTimer = setTimeout(forgetClipboard, 60_000);
 }
-app.on('will-quit', forgetClipboard);
+// Papan klip dibaca secara asinkron: Cell menunggu sebentar sebelum benar-benar keluar.
+app.on('will-quit', (e) => {
+  if (copied === null) return;
+  e.preventDefault();
+  Promise.race([forgetClipboard(), new Promise((r) => setTimeout(r, 1000))]).then(() => app.quit());
+});
 
 // ---- CSV (Chrome, Safari, Firefox, Edge) ----
 async function importCsv(text) {

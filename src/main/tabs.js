@@ -16,6 +16,8 @@ const siteLimits = require('./site-limits');
 const highlights = require('./highlights');
 const { pageToolMethods, run } = require('./page-tools');
 const areaShot = require('./area-shot');
+const { grabMethods } = require('./grab-tools');
+const autoplay = require('./autoplay');
 const { phoneMethods } = require('./phone-view');
 const { passwordMethods } = require('./password-tabs');
 const { tabSleepMethods } = require('./tab-sleep');
@@ -42,7 +44,7 @@ const isBlank = (url) => !url || url === 'about:blank' || String(url).startsWith
 
 const SAFE_PREFS = { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true };
 // Tab web memakai preload kecil yang hanya melaporkan warna atas halaman (untuk warna toolbar).
-const WEB_PREFS = { ...SAFE_PREFS, preload: path.join(__dirname, '../preload/page.js') };
+const webPrefs = () => ({ ...SAFE_PREFS, preload: path.join(__dirname, '../preload/page.js'), ...autoplay.prefs() });
 
 // Halaman internal (cell://...). Tab ini punya akses ke data Cell, jadi tidak boleh membuka situs web.
 const PAGES = {
@@ -101,6 +103,8 @@ class TabManager {
       for (const p of this.panes) if (!p.internal && !p.slept && !p.sleeping && highlights.keyOf(p.url) === key) this.showHighlights(p, true);
     });
     this.registerIpc();
+    // Klik kanan di kolom alamat (toolbar.js membiarkan menu bawaannya hanya di sana).
+    win.webContents.on('context-menu', (_e, p) => { if (p.isEditable) this.addressMenu(p); });
     // Tidurkan tab otomatis (kalau diaktifkan): cek tiap 30 detik.
     const sleepTimer = setInterval(() => { if (!this.win.isDestroyed()) this.sleepIdleTabs(); }, 30_000);
     win.on('closed', () => clearInterval(sleepTimer));
@@ -647,9 +651,10 @@ class TabManager {
   }
 
   // Setelah bahasa diganti: muat ulang halaman internal dan perbarui judulnya.
-  relabel() {
+  // except: halaman Cell yang tidak dimuat ulang.
+  relabel(except = null) {
     for (const tab of this.panes) {
-      if (!tab.internal) continue;
+      if (!tab.internal || tab.internal === except) continue;
       tab.title = t(PAGES[tab.internal].title);
       tab.view.webContents.reload();
     }
@@ -693,7 +698,7 @@ class TabManager {
       : null;
     const prefs = internal
       ? { ...SAFE_PREFS, spellcheck: false, preload: path.join(__dirname, '../preload', page.preload) }
-      : isPrivate ? { ...WEB_PREFS, partition: sandboxes.partition(sandbox) } : WEB_PREFS;
+      : { ...webPrefs(), ...(isPrivate ? { partition: sandboxes.partition(sandbox) } : {}) };
     const view = new WebContentsView({ webPreferences: prefs });
     view.setBackgroundColor(pageBackground());
     const tab = { id: this.nextId++, view, title: '', url: url || '', favicon: null, loading: false, fullscreen: false, internal, private: isPrivate, createdAt: Date.now() };
@@ -738,6 +743,7 @@ class TabManager {
   wire(tab) {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
+    if (!tab.internal) autoplay.watch(wc);
     // Poles: tampilan per situs diterapkan setiap halaman siap.
     wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); } });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
@@ -858,7 +864,7 @@ class TabManager {
       }
       if (disposition === 'new-window' && !tab.internal) {
         // Popup dari tab privat ikut memakai session privat (cookie login tidak bocor ke session biasa).
-        const webPreferences = tab.private ? { ...SAFE_PREFS, partition: sandboxes.partition(tab.sandbox) } : SAFE_PREFS;
+        const webPreferences = { ...SAFE_PREFS, ...autoplay.prefs(), ...(tab.private ? { partition: sandboxes.partition(tab.sandbox) } : {}) };
         return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 680, webPreferences } };
       }
       this.create(url, { activate: disposition !== 'background-tab', private: tab.private, opener: tab });
@@ -875,10 +881,11 @@ class TabManager {
         if (wc.getUserAgent() !== ua) wc.setUserAgent(ua);
       }
     });
+    wc.on('did-create-window', (popup) => autoplay.watch(popup.webContents));
     wc.on('found-in-page', (_e, result) => this.find?.result(wc, result));
     wc.on('context-menu', async (_e, params) => {
-      const mark = await this.highlightAt(tab, params.x, params.y);
-      if (!wc.isDestroyed() && !this.win.isDestroyed()) pageContextMenu(this, tab, params, mark);
+      const [mark, table] = await Promise.all([this.highlightAt(tab, params.x, params.y), this.tableAt(tab, params.x, params.y)]);
+      if (!wc.isDestroyed() && !this.win.isDestroyed()) pageContextMenu(this, tab, params, mark, table);
     });
   }
 
@@ -1497,8 +1504,8 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, phoneMethods, passwordMethods, {
-  webPrefs: () => WEB_PREFS,
+Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+  webPrefs,
   pageBackground: () => pageBackground(),
 });
 

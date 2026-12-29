@@ -39,7 +39,7 @@ const methods = {
     try { entries = wc.navigationHistory.getAllEntries(); index = wc.navigationHistory.getActiveIndex(); } catch { /* tanpa riwayat */ }
     tab.slept = { entries, index, zoom: wc.getZoomFactor() };
     tab.loading = false;
-    // Hanya tab biasa (bukan privat/halaman Cell) yang ditidurkan, jadi preferensinya selalu WEB_PREFS.
+    // Hanya tab biasa (bukan privat/halaman Cell) yang ditidurkan, jadi preferensinya selalu webPrefs().
     const view = new WebContentsView({ webPreferences: this.webPrefs() });
     view.setBackgroundColor(this.pageBackground());
     tab.view = view;

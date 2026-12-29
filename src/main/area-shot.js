@@ -2,7 +2,7 @@
 // Kotaknya digambar di dunia terpisah (page-tools.js) dan sudah dilepas sebelum gambar diambil.
 const { t } = require('./i18n');
 
-const script = () => `new Promise((done) => {
+const script = (hint) => `new Promise((done) => {
   window.__cellArea?.();
   const host = document.createElement('div'); const root = host.attachShadow({ mode: 'closed' });
   const s = new CSSStyleSheet(); s.replaceSync(\`
@@ -16,7 +16,7 @@ const script = () => `new Promise((done) => {
   root.adoptedStyleSheets = [s];
   const el = (id, cls, parent) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; parent.append(d); return d; };
   const all = el('all', '', root), box = el('box', '', all), size = el('size', 'tag', all), hint = el('hint', 'tag', all);
-  hint.textContent = ${JSON.stringify(t('Seret untuk memilih area · Esc untuk batal'))};
+  hint.textContent = ${JSON.stringify(hint)};
   document.documentElement.append(host);
   let from = null, r = null;
   const key = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); finish(null); };
@@ -52,10 +52,10 @@ const script = () => `new Promise((done) => {
 })`;
 
 // Kotak dalam koordinat view (untuk capturePage), atau null kalau dibatalkan.
-async function pick(tab, run) {
+async function pick(tab, run, hint = t('Seret untuk memilih area · Esc untuk batal')) {
   const wc = tab.view.webContents;
   wc.focus(); // supaya Esc sampai ke halaman
-  const r = await run(wc, script());
+  const r = await run(wc, script(hint));
   if (!r || wc.isDestroyed()) return null;
   const z = wc.getZoomFactor() || 1;
   const view = tab.view.getBounds();

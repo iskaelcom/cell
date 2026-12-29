@@ -8,7 +8,8 @@ const textLink = require('./text-link');
 const { t } = require('./i18n');
 
 const PRELOAD_WORLD = 999; // dunia preload/page.js: situs tidak bisa melihat atau mengganggu
-const run = (wc, code) => wc.executeJavaScriptInIsolatedWorld(PRELOAD_WORLD, [{ code }], true).catch(() => null);
+// gesture: dianggap klik pengguna. Hanya kalau perlu, karena itu juga membuka blokir putar otomatis (autoplay.js).
+const run = (wc, code, gesture = false) => wc.executeJavaScriptInIsolatedWorld(PRELOAD_WORLD, [{ code }], gesture).catch(() => null);
 
 let speaking = null; // webContents yang terakhir membacakan
 
@@ -40,7 +41,7 @@ const pageToolMethods = {
       code = readAloud.script('page', { list: [a.title, ...readAloud.paragraphs(a.content)], lang: a.lang });
     }
     speaking = wc;
-    if (await run(wc, code) !== 'ok') this.flash(t('Tidak ada teks untuk dibacakan'), true);
+    if (await run(wc, code, true) !== 'ok') this.flash(t('Tidak ada teks untuk dibacakan'), true);
   },
 
   stopReading(tab) {

@@ -22,10 +22,12 @@ const siteLimits = require('./site-limits');
 const highlights = require('./highlights');
 const readAloud = require('./read-aloud');
 const shotFrame = require('./shot-frame');
+const shortcuts = require('./shortcuts');
+const autoplay = require('./autoplay');
 const path = require('path');
 const fs = require('fs');
 
-const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'poles', 'macros', 'adblock', 'filters', 'sites', 'passwords', 'privacy', 'data', 'about'];
+const SECTIONS = ['general', 'appearance', 'newtab', 'tabs', 'shortcuts', 'poles', 'macros', 'adblock', 'filters', 'sites', 'passwords', 'privacy', 'data', 'about'];
 
 let getBookmarksBarMode = () => 'never';
 
@@ -97,6 +99,8 @@ function snapshot() {
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
     })(),
     toolbarLayout: settings.toolbarLayout(),
+    shortcuts: shortcuts.snapshot(i18n.t),
+    autoplay: { block: autoplay.enabled(), sites: autoplay.sites() },
     tabSleep: Number(settings.get('tabSleep')) || 0,
     poles: { enabled: poles.enabled(), sites: poles.sites() },
     hideCookieBanners: settings.get('hideCookieBanners') === true,
@@ -161,6 +165,8 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (key === 'shotFrame') settings.set('shotFrame', shotFrame.valid(value) ? value : null);
     if (key === 'shotFrameSize' && Object.hasOwn(shotFrame.SIZES, value)) settings.set('shotFrameSize', value);
     if (key === 'shotFrameBar') settings.set('shotFrameBar', !!value);
+    if (key === 'blockAutoplay') settings.set('blockAutoplay', !!value);
+    if (key === 'autoplayRemove') autoplay.setAllowed(`https://${String(value)}/`, false);
     if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
     if (key === 'macros') {
@@ -208,6 +214,16 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (action === 'update') siteLimits.update(String(site), patch || {});
     if (action === 'remove') siteLimits.remove(String(site));
   }));
+  // keys: kombinasi, null = tanpa shortcut, 'default' = kembali ke bawaan; id null = semua kembali ke bawaan.
+  handle('cs:shortcut', (id, keys) => {
+    if (id === null) { shortcuts.reset(); return; }
+    const { error, name } = shortcuts.set(String(id), keys === 'default' ? undefined : keys === null ? null : String(keys));
+    if (error === 'taken') throw new Error(i18n.t('Sudah dipakai untuk "{name}". Ganti yang itu dulu.', { name: i18n.t(name).replace(/…$/, '') }));
+    if (error === 'system') throw new Error(i18n.t('Kombinasi ini dipakai sistem atau tidak bisa diubah.'));
+    if (error) throw new Error(i18n.t('Pakai ⌘ ditambah satu tombol, atau F1–F12.'));
+  });
+  // Selama kombinasi baru direkam, shortcut menu dimatikan di halaman ini supaya tidak ikut jalan.
+  ipcMain.on('cs:shortcutRecord', (e, on) => { if (isSettings(e.sender)) e.sender.setIgnoreMenuShortcuts(!!on); });
   handle('cs:openDownloads', () => shell.openPath(downloads.downloadDir()));
   // ---- Impor & Backup: hasilnya (jumlah item) dikembalikan langsung ke halaman ----
   const raw = (channel, fn) => ipcMain.handle(channel, async (e, ...args) => {

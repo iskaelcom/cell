@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src blob: data:; style-src 'self'">
+  <title>Coret screenshot</title>
+  <link rel="stylesheet" href="shot-edit.css">
+</head>
+<body>
+  <header>
+    <div class="seg" id="tools" role="radiogroup" aria-label="Alat">
+      <button data-tool="arrow" title="Panah"><svg viewBox="0 0 16 16"><path d="M3 13 13 3M6.5 3H13v6.5"/></svg><span>Panah</span></button>
+      <button data-tool="box" title="Kotak"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/></svg><span>Kotak</span></button>
+      <button data-tool="text" title="Teks"><svg viewBox="0 0 16 16"><path d="M3 4.5V3h10v1.5M8 3v10M6 13h4"/></svg><span>Teks</span></button>
+      <button data-tool="blur" title="Samarkan"><svg viewBox="0 0 16 16"><path d="M3 3h3v3H3zM10 3h3v3h-3zM6.5 6.5h3v3h-3zM3 10h3v3H3zM10 10h3v3h-3z" fill="currentColor" stroke="none"/></svg><span>Samarkan</span></button>
+    </div>
+    <div class="colors" id="colors" role="radiogroup" aria-label="Warna"></div>
+    <button id="undo" class="icon" title="Urungkan" disabled><svg viewBox="0 0 16 16"><path d="M5.5 3 2.5 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg></button>
+    <span class="gap"></span>
+    <button id="cancel" class="btn">Batal</button>
+    <button id="save" class="btn primary" disabled>Simpan &amp; Salin</button>
+  </header>
+  <main id="stage"><div id="frame"><div id="window"><div id="dots"><i></i><i></i><i></i></div><div id="sheet"><img id="img" alt="" draggable="false"><svg id="marks" xmlns="http://www.w3.org/2000/svg"></svg><svg id="grips" xmlns="http://www.w3.org/2000/svg"></svg><button id="remove" title="Hapus" aria-label="Hapus" hidden><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button><input id="typing" hidden spellcheck="false" autocomplete="off" aria-label="Teks"></div></div></div></main>
+  <footer id="frameBar">
+    <span class="label">Bingkai</span>
+    <div class="colors" id="frames" role="radiogroup" aria-label="Bingkai"></div>
+    <div class="seg" id="frameSize" role="radiogroup" aria-label="Lebar bingkai"><button role="radio" data-size="small">Tipis</button><button role="radio" data-size="medium">Sedang</button><button role="radio" data-size="large">Lebar</button></div>
+    <label id="barLabel">Bilah jendela <button id="frameDots" class="switch" role="switch"><span></span></button></label>
+  </footer>
+  <p id="message" hidden></p>
+  <script src="theme.js"></script>
+  <script src="i18n.js"></script>
+  <script src="shot-edit.js"></script>
+</body>
+</html>

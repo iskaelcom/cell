@@ -6,41 +6,46 @@ const settings = require('./settings');
 const bookmarks = require('./bookmarks');
 const history = require('./history');
 const searchKeywords = require('./search-keywords');
+const shortcuts = require('./shortcuts');
+const ocr = require('./ocr');
 const { t } = require('./i18n');
 
 const WIDTH = 600;
 
-// Perintah: label (dicari), shortcut (petunjuk), run(tabs). `when` = hanya tampil kalau tersedia.
+// Perintah: label (dicari), run(tabs). Petunjuk shortcut diambil dari shortcuts.js lewat id (keys: yang tidak bisa diubah). `when` = hanya tampil kalau tersedia.
 const COMMANDS = [
-  { id: 'newTab', label: 'Tab Baru', keys: '⌘T', run: (x) => x.create() },
-  { id: 'newWindow', label: 'Jendela Baru', keys: '⌘N', run: (x) => x.newWindow() },
-  { id: 'private', label: 'Jendela Privat Baru', keys: '⇧⌘N', run: (x) => x.newPrivateTab() },
-  { id: 'reopen', label: 'Buka Kembali Tab Tertutup', keys: '⇧⌘T', run: (x) => x.reopen() },
-  { id: 'close', label: 'Tutup Tab', keys: '⌘W', run: (x) => x.closeActive() },
+  { id: 'newTab', label: 'Tab Baru', run: (x) => x.create() },
+  { id: 'newWindow', label: 'Jendela Baru', run: (x) => x.newWindow() },
+  { id: 'private', label: 'Jendela Privat Baru', run: (x) => x.newPrivateTab() },
+  { id: 'reopen', label: 'Buka Kembali Tab Tertutup', run: (x) => x.reopen() },
+  { id: 'close', label: 'Tutup Tab', run: (x) => x.closeActive() },
   { id: 'clearSite', label: 'Hapus Data Situs Ini', page: true, run: (x) => x.clearSiteData() },
-  { id: 'copyLink', label: 'Salin Tautan Bersih', keys: '⇧⌘C', page: true, run: (x) => x.copyCleanLink() },
-  { id: 'reload', label: 'Muat Ulang', keys: '⌘R', page: true, run: (x) => x.active?.view.webContents.reload() },
-  { id: 'find', label: 'Cari di Halaman', keys: '⌘F', page: true, run: (x) => x.find?.open() },
-  { id: 'bookmark', label: 'Simpan ke Markah', keys: '⌘D', page: true, run: (x) => x.toggleBookmark() },
-  { id: 'readLater', label: 'Simpan ke Daftar Baca', keys: '⇧⌘D', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },
-  { id: 'poles', label: 'Poles Situs Ini', keys: '⌥⌘L', page: true, when: () => require('./poles').enabled(), run: (x) => x.openPoles() },
-  { id: 'reader', label: 'Mode Baca', keys: '⌥⌘R', page: true, run: (x) => x.toggleReader() },
+  { id: 'copyLink', label: 'Salin Tautan Bersih', page: true, run: (x) => x.copyCleanLink() },
+  { id: 'reload', label: 'Muat Ulang', page: true, run: (x) => x.active?.view.webContents.reload() },
+  { id: 'find', label: 'Cari di Halaman', page: true, run: (x) => x.find?.open() },
+  { id: 'bookmark', label: 'Simpan ke Markah', page: true, run: (x) => x.toggleBookmark() },
+  { id: 'readLater', label: 'Simpan ke Daftar Baca', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },
+  { id: 'poles', label: 'Poles Situs Ini', page: true, when: () => require('./poles').enabled(), run: (x) => x.openPoles() },
+  { id: 'reader', label: 'Mode Baca', page: true, run: (x) => x.toggleReader() },
   { id: 'speak', label: 'Bacakan Halaman / Berhenti', page: true, when: () => settings.get('readAloud') === true, run: (x) => x.readAloud() },
-  { id: 'pip', label: 'Picture-in-Picture', keys: '⌥⌘P', page: true, run: (x) => x.togglePictureInPicture() },
-  { id: 'shot', label: 'Screenshot Bagian Terlihat', keys: '⇧⌘S', page: true, run: (x) => x.screenshot(false) },
-  { id: 'shotArea', label: 'Screenshot Area', keys: '⌥⌘S', page: true, run: (x) => x.screenshotArea() },
-  { id: 'shotFull', label: 'Screenshot Seluruh Halaman', keys: '⌥⇧⌘S', page: true, run: (x) => x.screenshot(true) },
-  { id: 'print', label: 'Cetak', keys: '⌘P', page: true, run: (x) => x.printPage() },
+  { id: 'pip', label: 'Picture-in-Picture', page: true, run: (x) => x.togglePictureInPicture() },
+  { id: 'shot', label: 'Screenshot Bagian Terlihat', page: true, run: (x) => x.screenshot(false) },
+  { id: 'shotArea', label: 'Screenshot Area', page: true, run: (x) => x.screenshotArea() },
+  { id: 'shotFull', label: 'Screenshot Seluruh Halaman', page: true, run: (x) => x.screenshot(true) },
+  { id: 'ocr', label: 'Salin Teks dari Area', page: true, when: () => ocr.available(), run: (x) => x.copyAreaText() },
+  { id: 'color', label: 'Ambil Warna', page: true, run: (x) => x.pickColor() },
+  { id: 'pasteGo', label: 'Tempel & Buka', run: (x) => x.pasteAndGo() },
+  { id: 'print', label: 'Cetak', page: true, run: (x) => x.printPage() },
   { id: 'split', label: 'Belah Layar dengan Tab Baru', when: (x) => x.splitOn() && !x.activeStrip?.pane2, run: (x) => x.splitNew() },
   { id: 'unsplit', label: 'Pisahkan Belahan', when: (x) => !!x.activeStrip?.pane2, run: (x) => x.unsplit(x.activeStrip.id) },
   { id: 'zoomIn', label: 'Perbesar', keys: '⌘+', page: true, run: (x) => x.zoomActive(1) },
   { id: 'zoomOut', label: 'Perkecil', keys: '⌘−', page: true, run: (x) => x.zoomActive(-1) },
   { id: 'zoomReset', label: 'Ukuran Asli', keys: '⌘0', page: true, run: (x) => x.zoomActive(0) },
   { id: 'block', label: 'Blokir Elemen di Halaman', page: true, run: (x) => x.pickElement() },
-  { id: 'bar', label: 'Tampilkan/Sembunyikan Bilah Markah', keys: '⇧⌘B', run: (x) => x.toggleBookmarksBar() },
-  { id: 'bookmarks', label: 'Kelola Markah', keys: '⌥⌘B', run: (x) => x.openBookmarks() },
-  { id: 'history', label: 'Riwayat', keys: '⌘Y', run: (x) => x.openHistory() },
-  { id: 'downloads', label: 'Download', keys: '⇧⌘J', run: (x) => x.showDownloads() },
+  { id: 'bar', label: 'Tampilkan/Sembunyikan Bilah Markah', run: (x) => x.toggleBookmarksBar() },
+  { id: 'bookmarks', label: 'Kelola Markah', run: (x) => x.openBookmarks() },
+  { id: 'history', label: 'Riwayat', run: (x) => x.openHistory() },
+  { id: 'downloads', label: 'Download', run: (x) => x.showDownloads() },
   { id: 'macroRec', label: 'Rekam Macro', page: true, when: () => settings.get('macros') === true && !require('./macros').recording(), run: (x) => require('./macros').startRecording(x) },
   { id: 'macroStop', label: 'Berhenti Merekam Macro', when: () => settings.get('macros') === true && require('./macros').recording(), run: () => require('./macros').stopRecording() },
   { id: 'macroResume', label: 'Lanjutkan Macro', when: () => settings.get('macros') === true && require('./macros').isPaused(), run: () => require('./macros').resume() },
@@ -50,11 +55,11 @@ const COMMANDS = [
   { id: 'qr', label: 'Kirim ke HP (QR)', page: true, when: () => settings.get('qrShare') !== false, run: (x) => x.showQr() },
   { id: 'siteNote', label: 'Catatan Situs Ini', page: true, when: () => settings.get('siteNotes') === true, run: (x) => x.toggleSiteNote() },
   { id: 'password', label: 'Isi Kata Sandi', page: true, when: () => settings.get('passwords') === true, run: (x) => x.togglePasswords() },
-  { id: 'lockNow', label: 'Kunci Jendela Privat Sekarang', keys: '⌘;', run: (x) => x.lockPrivateNow() },
+  { id: 'lockNow', label: 'Kunci Jendela Privat Sekarang', run: (x) => x.lockPrivateNow() },
   { id: 'watch', label: 'Sedang Menonton (tahan kunci saat diam)', when: (x) => !!require('./private-lock').watchState(x), run: () => { const l = require('./private-lock'); l.setWatching(!l.watching()); } },
-  { id: 'focus', label: 'Mode Fokus', keys: '⇧⌘F', run: (x) => x.toggleFocusMode() },
+  { id: 'focus', label: 'Mode Fokus', run: (x) => x.toggleFocusMode() },
   { id: 'memory', label: 'Pemakaian Memori', run: (x) => x.memoryPanel?.show() },
-  { id: 'settings', label: 'Pengaturan', keys: '⌘,', run: (x) => x.openSettings('general') },
+  { id: 'settings', label: 'Pengaturan', run: (x) => x.openSettings('general') },
   { id: 'import', label: 'Impor dari Browser Lain', run: (x) => x.openSettings('data') },
   { id: 'backup', label: 'Backup & Pulihkan', run: (x) => x.openSettings('data') },
 ];
@@ -128,7 +133,7 @@ class CommandPalette {
     const tabs = x.panes.filter((p) => !ws.length || matches(`${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);
     for (const p of tabs) items.push({ kind: 'tab', title: p.title || p.url || t('Tab Baru'), sub: p.url, favicon: p.favicon, pane: p, active: p === x.active });
     const cmds = COMMANDS.filter((c) => (!c.page || page) && (!c.when || c.when(x)) && (!ws.length || matches(t(c.label) + ' ' + c.label, ws)));
-    for (const c of cmds.slice(0, q ? 8 : 6)) items.push({ kind: 'command', title: t(c.label), keys: c.keys, cmd: c });
+    for (const c of cmds.slice(0, q ? 8 : 6)) items.push({ kind: 'command', title: t(c.label), keys: shortcuts.has(c.id) ? shortcuts.symbols(shortcuts.get(c.id)) : c.keys, cmd: c });
     // Macro tersimpan: "Jalankan macro: <nama>" (hanya kalau fiturnya aktif & sedang mencari).
     const macros = settings.get('macros') === true ? require('./macros') : null;
     if (macros && q && !macros.recording()) {

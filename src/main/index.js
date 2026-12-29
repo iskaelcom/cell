@@ -28,6 +28,8 @@ const siteLimits = require('./site-limits');
 const { Peek } = require('./peek');
 const pagePrompts = require('./page-prompts');
 const { isAsk } = require('./ask');
+const { isEditor } = require('./shot-editor');
+const shortcuts = require('./shortcuts');
 const unsaved = require('./unsaved');
 const { BookmarksBar } = require('./bookmarks-bar');
 const { FindBar } = require('./find-bar');
@@ -85,7 +87,10 @@ const tabsProxy = new Proxy({}, {
     // Jendela privat terkunci: shortcut menu (⌘T, ⌘W, ⌘L, …) tidak berbuat apa-apa.
     // ⌘; tetap boleh (tekan kedua menyembunyikan yang sudah terkunci).
     // Begitu juga selama jendela tanya (login, pilih layar) sedang terbuka.
-    if (isAsk(BrowserWindow.getFocusedWindow()) && typeof v === 'function' && key !== 'lockPrivateNow') return () => {};
+    const focused = BrowserWindow.getFocusedWindow();
+    // Jendela coret screenshot: Tutup Tab menutup jendela itu, shortcut lain tidak menyentuh tab di belakangnya.
+    if (isEditor(focused) && typeof v === 'function') return key === 'closeActive' ? () => focused.close() : () => {};
+    if (isAsk(focused) && typeof v === 'function' && key !== 'lockPrivateNow') return () => {};
     if (privateLock.blocksInput(tabs) && typeof v === 'function' && key !== 'lockPrivateNow') return () => {};
     return typeof v === 'function' ? v.bind(tabs) : v;
   },
@@ -230,18 +235,24 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   return tabs;
 }
 
-// Bahasa diganti: bangun ulang menu dan muat ulang semua tampilan Cell (bukan halaman web).
-i18n.events.on('changed', () => {
+// Menu dibangun ulang dan semua tampilan Cell (bukan halaman web) dimuat ulang supaya teksnya yang terbaru.
+function refreshTexts(except = null) {
   rebuildMenu();
-  app.setAboutPanelOptions({ applicationName: 'Cell', applicationVersion: app.getVersion(), credits: t('Browser kecil dan sederhana. Tanpa telemetry.'), iconPath: APP_ICON });
   for (const tabs of allTabs()) {
     if (tabs.win.isDestroyed()) continue;
     tabs.win.webContents.reload();
     for (const p of [tabs.panel, tabs.downloadsPanel, tabs.suggest]) { p?.hide(); p?.lv.reload(); }
     tabs.find?.close(); tabs.find?.lv.reload();
     tabs.bar?.lv.reload();
-    tabs.relabel();
+    tabs.relabel(except);
   }
+}
+// Shortcut diubah dari halaman Pengaturan: halaman itu sendiri tidak dimuat ulang (settings-shortcuts.js).
+shortcuts.events.on('changed', () => refreshTexts('settings'));
+// Bahasa diganti.
+i18n.events.on('changed', () => {
+  refreshTexts();
+  app.setAboutPanelOptions({ applicationName: 'Cell', applicationVersion: app.getVersion(), credits: t('Browser kecil dan sederhana. Tanpa telemetry.'), iconPath: APP_ICON });
 });
 
 app.whenReady().then(async () => {

@@ -58,6 +58,9 @@ const DEFAULTS = {
   privateLock: 'off',      // kunci jendela privat: 'off' | 'blur' | menit ('1','5','10','15','30')
   privateLockHash: null,   // { salt, hash } scrypt dari password Cell
   poles: false,            // Poles: gaya tampilan per situs (opsional)
+  shortcuts: null,         // shortcut yang diubah { id: kombinasi | null } (shortcuts.js)
+  blockAutoplay: false,    // blokir video & audio bersuara sebelum halaman diklik
+  autoplaySites: [],       // situs yang tetap boleh memutar otomatis
   tabSleep: 0,             // tidurkan tab setelah N menit tidak dibuka (0 = mati)
   shotFrame: null,         // bingkai screenshot: id dari FRAMES (shot-frame.js) atau '#rrggbb'; null = tanpa bingkai
   shotFrameSize: 'medium', // 'small' | 'medium' | 'large'

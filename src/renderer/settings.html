@@ -16,6 +16,7 @@
       <a href="#appearance" data-section="appearance"><span class="ico purple"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></svg></span>Tampilan</a>
       <a href="#newtab" data-section="newtab"><span class="ico orange"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M8 6v4M6 8h4"/></svg></span>Tab Baru</a>
       <a href="#tabs" data-section="tabs"><span class="ico teal"><svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="9" rx="1.8"/><path d="M2 6.5h12M5 4V2.8h6V4"/></svg></span>Tab &amp; Jendela</a>
+      <a href="#shortcuts" data-section="shortcuts"><span class="ico gray"><svg viewBox="0 0 16 16"><rect x="1.8" y="4" width="12.4" height="8" rx="1.6"/><path d="M4.4 6.6h.1M7 6.6h.1M9.5 6.6h.1M12 6.6h.1M5 9.6h6"/></svg></span>Shortcut</a>
       <a href="#poles" data-section="poles"><span class="ico pink"><svg viewBox="0 0 16 16"><path d="M8 2.2A5.8 5.8 0 0 0 8 13.8c.9 0 1.2-.7.9-1.4-.4-.9.2-1.9 1.2-1.9H12a1.9 1.9 0 0 0 1.8-2A6 6 0 0 0 8 2.2z"/><circle cx="5.4" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="5.1" r="1" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></span>Poles</a>
       <a href="#macros" data-section="macros"><span class="ico red"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="2.4" fill="currentColor" stroke="none"/></svg></span>Macro</a>
       <div class="nav-label">Pemblokir Iklan</div>
@@ -179,12 +180,17 @@
         </div>
       </div>
       <div class="group">
-        <h2>Video</h2>
+        <h2>Video &amp; audio</h2>
         <div class="card">
           <div class="row">
             <div class="text"><div class="label">Tombol Picture-in-Picture di video</div><div class="hint">Muncul di pojok video saat kursor di atasnya (juga ⌥⌘P).</div></div>
             <button class="switch" id="pipButton" role="switch"><span></span></button>
           </div>
+          <div class="row">
+            <div class="text"><div class="label">Blokir putar otomatis</div><div class="hint">Video dan audio bersuara baru berjalan setelah kamu mengklik halamannya. Video tanpa suara tetap jalan. Izinkan per situs dari popup perisai. Berlaku untuk tab yang dibuka setelah ini.</div></div>
+            <button class="switch" id="blockAutoplay" role="switch"><span></span></button>
+          </div>
+          <div id="autoplaySites"></div>
         </div>
       </div>
     </section>
@@ -369,6 +375,15 @@
         </div>
         <p class="group-hint">Semua gestur opsional dan bawaannya mati.</p>
       </div>
+    </section>
+
+    <!-- Shortcut -->
+    <section id="shortcuts">
+      <h1>Shortcut</h1>
+      <p class="sub">Klik kombinasinya, lalu tekan yang baru. Esc untuk batal.</p>
+      <div id="shortcutGroups"></div>
+      <button class="btn" id="shortcutReset">Kembalikan semua</button>
+      <p class="group-hint">Shortcut untuk menyalin, menempel, zoom, dan pindah tab dengan angka tidak bisa diubah.</p>
     </section>
 
     <!-- Poles -->
@@ -774,6 +789,7 @@ example.com##.banner-iklan
   <script src="nt-bg.js"></script>
   <script src="settings.js"></script>
   <script src="settings-extras.js"></script>
+  <script src="settings-shortcuts.js"></script>
   <script src="settings-passwords.js"></script>
 </body>
 </html>

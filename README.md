@@ -81,6 +81,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ### Reading and media
 - **Reader mode:** articles without clutter, with adjustable text size, font and theme
 - **Picture-in-Picture:** keep a video floating while you do something else
+- **Autoplay blocking** *(optional)*: video and audio with sound wait until you click the page, with exceptions per site
 - **Highlights** *(optional)*: mark text in four colors and see it again when you return to the page
 - **Read aloud** *(optional)*: uses your system's built-in voices
 - **Reading list** *(optional)*: save pages for later
@@ -90,8 +91,13 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ### Tools
 - **Screenshots:** the visible area, a selected area, or the full page
 - **Screenshot frames** *(optional)*: a colored background, shadow and window bar around the image
+- **Screenshot markup:** add arrows, boxes and text, change the frame, or hide private parts before sharing
+- **Copy text from an area:** drag over part of a page to copy the text in it, even inside images. Read on your device (macOS only)
+- **Color picker:** click any point on a page to copy its color code
+- **Save tables as CSV:** right-click a table on a page, then open it in Excel or Numbers
 - **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
 - **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
+- **Paste and go:** right-click the address bar to open the address on your clipboard
 - **Send to phone:** a QR code created on your device
 - **Screen sharing and HTTP login:** share your screen in video calls, and sign in to routers, NAS devices and office sites
 - **Site notes** *(optional)*: a small note for each site, saved as you type
@@ -103,6 +109,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ### Look and feel
 - **Toolbar color** that follows the site or uses a color you choose, with light and dark appearance
 - **Custom toolbar:** choose the buttons and their order
+- **Custom shortcuts:** choose your own key combinations in Settings
 - **Focus mode (⇧⌘F):** hides the toolbar until you move the pointer to the top
 - **Polish** *(optional)*: change a site's colors and font, hide parts of it, or add your own CSS
 - **New tab page** *(optional)*: clock, favorite sites, sticky notes, to-dos, prayer times for Indonesian cities, and a color, gradient or image background
@@ -118,6 +125,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ## Keyboard shortcuts
 
 On Windows and Linux, use Ctrl instead of ⌘ and Alt instead of ⌥.
+
+Most of them can be changed in Settings → Shortcuts.
 
 | Action | Shortcut |
 |---|---|

@@ -8,6 +8,10 @@ const { t } = require('./i18n');
 const shotFrame = require('./shot-frame');
 const readingList = require('./reading-list');
 const poles = require('./poles');
+const shortcuts = require('./shortcuts');
+const ocr = require('./ocr');
+
+const key = (id) => shortcuts.get(id) || undefined; // kombinasi yang berlaku sekarang
 
 // Menu Macro: hanya kalau fiturnya dinyalakan (Pengaturan → Macro).
 function macroMenu(tabs) {
@@ -49,7 +53,7 @@ function buildAppMenu(tabs) {
       submenu: [
         { role: 'about', label: t('Tentang Cell') },
         { type: 'separator' },
-        { label: t('Pengaturan…'), accelerator: 'CmdOrCtrl+,', click: () => tabs.openSettings() },
+        { label: t('Pengaturan…'), accelerator: key('settings'), click: () => tabs.openSettings() },
         // Layanan & Sembunyikan hanya ada di macOS.
         ...(process.platform === 'darwin' ? [
           { type: 'separator' },
@@ -66,15 +70,15 @@ function buildAppMenu(tabs) {
     {
       label: t('File'),
       submenu: [
-        { label: t('Tab Baru'), accelerator: 'CmdOrCtrl+T', click: () => tabs.create() },
-        { label: t('Jendela Baru'), accelerator: 'CmdOrCtrl+N', click: () => tabs.newWindow() },
-        { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
-        { label: t('Kunci Jendela Privat Sekarang'), accelerator: 'CmdOrCtrl+;', click: () => tabs.lockPrivateNow() },
-        { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', click: () => tabs.reopen() },
+        { label: t('Tab Baru'), accelerator: key('newTab'), click: () => tabs.create() },
+        { label: t('Jendela Baru'), accelerator: key('newWindow'), click: () => tabs.newWindow() },
+        { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: key('private'), click: () => tabs.newPrivateTab() },
+        { label: t('Kunci Jendela Privat Sekarang'), accelerator: key('lockNow'), click: () => tabs.lockPrivateNow() },
+        { label: t('Buka Kembali Tab'), accelerator: key('reopen'), click: () => tabs.reopen() },
         { type: 'separator' },
-        { label: t('Tutup Tab'), accelerator: 'CmdOrCtrl+W', click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
+        { label: t('Tutup Tab'), accelerator: key('close'), click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
         { type: 'separator' },
-        { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', click: () => tabs.printPage() },
+        { label: t('Cetak…'), accelerator: key('print'), click: () => tabs.printPage() },
       ],
     },
     {
@@ -90,29 +94,30 @@ function buildAppMenu(tabs) {
         { role: 'delete', label: t('Hapus') },
         { role: 'selectAll', label: t('Pilih Semua') },
         { type: 'separator' },
-        { label: t('Salin Tautan Bersih'), accelerator: 'Shift+CmdOrCtrl+C', click: () => tabs.copyCleanLink() },
+        { label: t('Salin Tautan Bersih'), accelerator: key('copyLink'), click: () => tabs.copyCleanLink() },
         { type: 'separator' },
-        { label: t('Cari di Halaman…'), accelerator: 'CmdOrCtrl+F', click: () => tabs.find?.open() },
-        { label: t('Cari Berikutnya'), accelerator: 'CmdOrCtrl+G', click: () => tabs.find?.next(false) },
-        { label: t('Cari Sebelumnya'), accelerator: 'Shift+CmdOrCtrl+G', click: () => tabs.find?.next(true) },
+        { label: t('Cari di Halaman…'), accelerator: key('find'), click: () => tabs.find?.open() },
+        { label: t('Cari Berikutnya'), accelerator: key('findNext'), click: () => tabs.find?.next(false) },
+        { label: t('Cari Sebelumnya'), accelerator: key('findPrev'), click: () => tabs.find?.next(true) },
       ],
     },
     {
       label: t('Tampilan'),
       submenu: [
-        { label: t('Muat Ulang'), accelerator: 'CmdOrCtrl+R', click: () => wc()?.reload() },
-        { label: t('Muat Ulang Tanpa Cache'), accelerator: 'CmdOrCtrl+Shift+R', click: () => wc()?.reloadIgnoringCache() },
-        { label: t('Fokus ke Address Bar'), accelerator: 'CmdOrCtrl+L', click: () => tabs.focusAddress() },
-        { label: t('Command Palette…'), accelerator: 'CmdOrCtrl+K', click: () => tabs.palette?.toggle() },
+        { label: t('Muat Ulang'), accelerator: key('reload'), click: () => wc()?.reload() },
+        { label: t('Muat Ulang Tanpa Cache'), accelerator: key('hardReload'), click: () => wc()?.reloadIgnoringCache() },
+        { label: t('Tempel & Buka'), accelerator: key('pasteGo'), click: () => tabs.pasteAndGo() },
+        { label: t('Fokus ke Address Bar'), accelerator: key('address'), click: () => tabs.focusAddress() },
+        { label: t('Command Palette…'), accelerator: key('palette'), click: () => tabs.palette?.toggle() },
         { type: 'separator' },
         { label: t('Perbesar'), accelerator: 'CmdOrCtrl+=', click: () => zoom(1) },
         { label: t('Perbesar'), accelerator: 'CmdOrCtrl+Plus', visible: false, click: () => zoom(1) },
         { label: t('Perkecil'), accelerator: 'CmdOrCtrl+-', click: () => zoom(-1) },
         { label: t('Ukuran Asli'), accelerator: 'CmdOrCtrl+0', click: () => zoom(0) },
         { type: 'separator' },
-        { label: t('Simpan ke Markah'), accelerator: 'CmdOrCtrl+D', click: () => tabs.toggleBookmark() },
-        ...(readingList.enabled() ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', click: () => tabs.saveToReadingList() }] : []),
-        { label: t('Markah'), accelerator: 'Alt+CmdOrCtrl+B', click: () => tabs.openBookmarks() },
+        { label: t('Simpan ke Markah'), accelerator: key('bookmark'), click: () => tabs.toggleBookmark() },
+        ...(readingList.enabled() ? [{ label: t('Simpan ke Daftar Baca'), accelerator: key('readLater'), click: () => tabs.saveToReadingList() }] : []),
+        { label: t('Markah'), accelerator: key('bookmarks'), click: () => tabs.openBookmarks() },
         {
           label: t('Bilah Markah'),
           submenu: [
@@ -120,34 +125,36 @@ function buildAppMenu(tabs) {
             { label: t('Hanya di Tab Baru'), type: 'radio', checked: tabs.bookmarksBarMode() === 'newtab', click: () => tabs.setBookmarksBarMode('newtab') },
             { label: t('Sembunyikan'), type: 'radio', checked: tabs.bookmarksBarMode() === 'never', click: () => tabs.setBookmarksBarMode('never') },
             { type: 'separator' },
-            { label: t('Selalu Tampilkan / Kembalikan'), accelerator: 'Shift+CmdOrCtrl+B', click: () => tabs.toggleBookmarksBar() },
+            { label: t('Selalu Tampilkan / Kembalikan'), accelerator: key('bar'), click: () => tabs.toggleBookmarksBar() },
           ],
         },
-        { label: t('Mode Fokus'), type: 'checkbox', checked: tabs.focusMode(), accelerator: 'Shift+CmdOrCtrl+F', click: () => tabs.toggleFocusMode() },
-        { label: t('Riwayat'), accelerator: 'CmdOrCtrl+Y', click: () => tabs.openHistory() },
-        { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
+        { label: t('Mode Fokus'), type: 'checkbox', checked: tabs.focusMode(), accelerator: key('focus'), click: () => tabs.toggleFocusMode() },
+        { label: t('Riwayat'), accelerator: key('history'), click: () => tabs.openHistory() },
+        { label: t('Download'), accelerator: key('downloads'), click: () => tabs.showDownloads() },
         { type: 'separator' },
-        { label: t('Mode Baca'), accelerator: 'Alt+CmdOrCtrl+R', click: () => tabs.toggleReader() },
-        ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: 'Alt+CmdOrCtrl+L', click: () => tabs.openPoles() }] : []),
-        { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', click: () => tabs.togglePictureInPicture() },
+        { label: t('Mode Baca'), accelerator: key('reader'), click: () => tabs.toggleReader() },
+        ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: key('poles'), click: () => tabs.openPoles() }] : []),
+        { label: t('Picture-in-Picture'), accelerator: key('pip'), click: () => tabs.togglePictureInPicture() },
         { type: 'separator' },
-        { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', click: () => tabs.screenshot(false) },
-        { label: t('Screenshot Area…'), accelerator: 'Alt+CmdOrCtrl+S', click: () => tabs.screenshotArea() },
-        { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', click: () => tabs.screenshot(true) },
+        { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), click: () => tabs.screenshot(false) },
+        { label: t('Screenshot Area…'), accelerator: key('shotArea'), click: () => tabs.screenshotArea() },
+        { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), click: () => tabs.screenshot(true) },
+        ...(ocr.available() ? [{ label: t('Salin Teks dari Area…'), accelerator: key('ocr'), click: () => tabs.copyAreaText() }] : []),
+        { label: t('Ambil Warna…'), accelerator: key('color'), click: () => tabs.pickColor() },
         ...(tabs.phoneOn() ? [{ label: t('Tampilan HP / Biasa'), click: () => tabs.togglePhone() }] : []),
         ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr() }] : []),
         ...(settings.get('siteNotes') === true ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),
         ...macroMenu(tabs),
         { type: 'separator' },
-        { label: t('Developer Tools'), accelerator: 'Alt+CmdOrCtrl+I', click: () => wc()?.toggleDevTools() },
+        { label: t('Developer Tools'), accelerator: key('devtools'), click: () => wc()?.toggleDevTools() },
         { role: 'togglefullscreen', label: t('Layar Penuh') },
       ],
     },
     {
       label: t('Navigasi'),
       submenu: [
-        { label: t('Kembali'), accelerator: 'CmdOrCtrl+[', click: () => tabs.back() },
-        { label: t('Maju'), accelerator: 'CmdOrCtrl+]', click: () => tabs.forward() },
+        { label: t('Kembali'), accelerator: key('back'), click: () => tabs.back() },
+        { label: t('Maju'), accelerator: key('forward'), click: () => tabs.forward() },
         { type: 'separator' },
         { label: t('Tab Berikutnya'), accelerator: 'Ctrl+Tab', click: () => tabs.cycle(1) },
         { label: t('Tab Sebelumnya'), accelerator: 'Ctrl+Shift+Tab', click: () => tabs.cycle(-1) },
@@ -192,29 +199,31 @@ function hamburgerMenu(tabs) {
   const page = tabs.active;
   const canPick = !!page && !page.internal && /^https?:/.test(page.url);
   return Menu.buildFromTemplate([
-    { label: t('Tab Baru'), accelerator: 'CmdOrCtrl+T', click: () => tabs.create() },
-    { label: t('Jendela Baru'), accelerator: 'CmdOrCtrl+N', click: () => tabs.newWindow() },
-    { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: 'Shift+CmdOrCtrl+N', click: () => tabs.newPrivateTab() },
-    { label: t('Buka Kembali Tab'), accelerator: 'CmdOrCtrl+Shift+T', enabled: tabs.closedUrls.length > 0, click: () => tabs.reopen() },
+    { label: t('Tab Baru'), accelerator: key('newTab'), click: () => tabs.create() },
+    { label: t('Jendela Baru'), accelerator: key('newWindow'), click: () => tabs.newWindow() },
+    { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: key('private'), click: () => tabs.newPrivateTab() },
+    { label: t('Buka Kembali Tab'), accelerator: key('reopen'), enabled: tabs.closedUrls.length > 0, click: () => tabs.reopen() },
     { type: 'separator' },
     { label: t('Blokir Elemen di Halaman…'), enabled: canPick, click: () => tabs.pickElement() },
-    { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', enabled: !!page && !page.internal, click: () => tabs.printPage() },
-    { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshot(false) },
-    { label: t('Screenshot Area…'), accelerator: 'Alt+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshotArea() },
-    { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', enabled: canPick, click: () => tabs.screenshot(true) },
+    { label: t('Cetak…'), accelerator: key('print'), enabled: !!page && !page.internal, click: () => tabs.printPage() },
+    { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), enabled: canPick, click: () => tabs.screenshot(false) },
+    { label: t('Screenshot Area…'), accelerator: key('shotArea'), enabled: canPick, click: () => tabs.screenshotArea() },
+    { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), enabled: canPick, click: () => tabs.screenshot(true) },
     { label: t('Bingkai Screenshot'), submenu: frameMenu(tabs) },
-    { label: t('Markah'), accelerator: 'Alt+CmdOrCtrl+B', click: () => tabs.openBookmarks() },
-    { label: t('Riwayat'), accelerator: 'CmdOrCtrl+Y', click: () => tabs.openHistory() },
-    { label: t('Download'), accelerator: 'CmdOrCtrl+Shift+J', click: () => tabs.showDownloads() },
+    ...(ocr.available() ? [{ label: t('Salin Teks dari Area…'), accelerator: key('ocr'), enabled: canPick, click: () => tabs.copyAreaText() }] : []),
+    { label: t('Ambil Warna…'), accelerator: key('color'), enabled: canPick, click: () => tabs.pickColor() },
+    { label: t('Markah'), accelerator: key('bookmarks'), click: () => tabs.openBookmarks() },
+    { label: t('Riwayat'), accelerator: key('history'), click: () => tabs.openHistory() },
+    { label: t('Download'), accelerator: key('downloads'), click: () => tabs.showDownloads() },
     { type: 'separator' },
     { label: t('Pemakaian Memori'), click: () => tabs.memoryPanel?.show() },
-    { label: t('Pengaturan'), accelerator: 'CmdOrCtrl+,', click: () => tabs.openSettings('general') },
+    { label: t('Pengaturan'), accelerator: key('settings'), click: () => tabs.openSettings('general') },
     { label: t('Tentang Cell'), click: () => tabs.openSettings('about') },
   ]);
 }
 
-// highlightId: stabilo yang diklik kanan (kalau ada).
-function pageContextMenu(tabs, tab, p, highlightId = null) {
+// highlightId: stabilo yang diklik kanan (kalau ada); table: ada tabel di titik itu.
+function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
   const wc = tab.view.webContents;
   const items = [];
   // Sedang merekam macro di tab ini: ambil teks elemen yang diklik kanan ke kolom CSV.
@@ -240,7 +249,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null) {
   }
   if (p.mediaType === 'video') {
     items.push(
-      { label: t('Picture-in-Picture'), accelerator: 'Alt+CmdOrCtrl+P', registerAccelerator: false, click: () => tabs.togglePictureInPicture(p.x, p.y) },
+      { label: t('Picture-in-Picture'), accelerator: key('pip'), registerAccelerator: false, click: () => tabs.togglePictureInPicture(p.x, p.y) },
       { type: 'separator' },
     );
   }
@@ -269,25 +278,26 @@ function pageContextMenu(tabs, tab, p, highlightId = null) {
       { type: 'separator' },
     );
   }
+  if (table) items.push({ label: t('Simpan Tabel ke CSV…'), click: () => tabs.saveTable(tab) }, { type: 'separator' });
   if (highlightId) items.push({ label: t('Hapus Stabilo Ini'), click: () => highlights.remove(highlightId) }, { type: 'separator' });
   items.push(
     // accelerator di sini hanya petunjuk (registerAccelerator: false); shortcut aslinya ada di menu aplikasi.
-    { label: t('Kembali'), accelerator: 'CmdOrCtrl+[', registerAccelerator: false, enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
-    { label: t('Maju'), accelerator: 'CmdOrCtrl+]', registerAccelerator: false, enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
-    { label: t('Muat Ulang'), accelerator: 'CmdOrCtrl+R', registerAccelerator: false, click: () => wc.reload() },
+    { label: t('Kembali'), accelerator: key('back'), registerAccelerator: false, enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
+    { label: t('Maju'), accelerator: key('forward'), registerAccelerator: false, enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
+    { label: t('Muat Ulang'), accelerator: key('reload'), registerAccelerator: false, click: () => wc.reload() },
     { type: 'separator' },
-    { label: t('Salin Tautan Bersih'), accelerator: 'Shift+CmdOrCtrl+C', registerAccelerator: false, click: () => tabs.copyCleanLink() },
+    { label: t('Salin Tautan Bersih'), accelerator: key('copyLink'), registerAccelerator: false, click: () => tabs.copyCleanLink() },
     ...(/^https?:/.test(tab.url || '') && !tab.internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => tabs.clearSiteData() }] : []),
-    ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: 'Shift+CmdOrCtrl+D', registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
+    ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: key('readLater'), registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
     ...(tab.phone || tabs.canPhone(tab) ? [{ label: t(tab.phone ? 'Kembali ke Tampilan Biasa' : 'Tampilan HP'), click: () => tabs.togglePhone(tab) }] : []),
     ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr(tab.url, tab.title) }] : []),
     ...(settings.get('readAloud') === true && !tab.internal && !p.selectionText.trim() ? [{ label: t('Bacakan Halaman / Berhenti'), click: () => tabs.readAloud(tab) }] : []),
     ...(settings.get('siteNotes') === true && !tab.private ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),
-    ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: 'Alt+CmdOrCtrl+L', registerAccelerator: false, click: () => tabs.openPoles() }] : []),
-    { label: t('Cetak…'), accelerator: 'CmdOrCtrl+P', registerAccelerator: false, click: () => wc.print({}, () => {}) },
-    { label: t('Screenshot Bagian Terlihat'), accelerator: 'Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, false) },
-    { label: t('Screenshot Area…'), accelerator: 'Alt+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotArea(tab) },
-    { label: t('Screenshot Seluruh Halaman'), accelerator: 'Alt+Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => tabs.screenshotTab(tab, true) },
+    ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: key('poles'), registerAccelerator: false, click: () => tabs.openPoles() }] : []),
+    { label: t('Cetak…'), accelerator: key('print'), registerAccelerator: false, click: () => wc.print({}, () => {}) },
+    { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), registerAccelerator: false, click: () => tabs.screenshotTab(tab, false) },
+    { label: t('Screenshot Area…'), accelerator: key('shotArea'), registerAccelerator: false, click: () => tabs.screenshotArea(tab) },
+    { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), registerAccelerator: false, click: () => tabs.screenshotTab(tab, true) },
     { type: 'separator' },
     { label: t('Blokir Elemen…'), click: () => tabs.pickElement() },
     { label: t('Inspect'), click: () => wc.inspectElement(p.x, p.y) },

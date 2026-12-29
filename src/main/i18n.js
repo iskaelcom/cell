@@ -3,6 +3,7 @@
 const { app, ipcMain } = require('electron');
 const { EventEmitter } = require('events');
 const settings = require('./settings');
+const shortcuts = require('./shortcuts');
 const en = require('../locales/en.json');
 const id = require('../locales/id.json'); // istilah yang di kode masih berbahasa Inggris
 
@@ -16,12 +17,23 @@ function lang() {
 }
 
 const dict = () => (lang() === 'en' ? en : id);
+const rewrite = (text) => shortcuts.rewrite(text, dict()['tanpa shortcut'] ?? 'tanpa shortcut'); // shortcut yang diubah pengguna
+
+// Kamus untuk halaman Cell: teks yang menyebut shortcut disesuaikan dengan kombinasi yang berlaku.
+function pageDict() {
+  const d = dict();
+  const own = settings.get('shortcuts');
+  if (!own || !Object.keys(own).length) return d;
+  const out = { ...d };
+  for (const text of [...Object.keys(en).filter((k) => /[⌃⌥⇧⌘]/.test(k)), ...shortcuts.defaultSymbols()]) out[text] = rewrite(d[text] ?? text);
+  return out;
+}
 
 // t('Pemblokir {level} aktif', { level: 'Medium' })
 function t(text, vars) {
   let s = dict()[text] ?? text;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
-  return keys(s);
+  return keys(rewrite(s));
 }
 
 // Simbol shortcut macOS → teks Windows/Linux: ⌘K → Ctrl+K, ⌥⇧⌘S → Ctrl+Alt+Shift+S.
@@ -44,7 +56,7 @@ function setLanguage(code) {
 }
 
 // Preload (sandbox) mengambil kamus secara sinkron saat halaman dimuat.
-ipcMain.on('i18n:get', (e) => { e.returnValue = { lang: lang(), dict: dict() }; });
+ipcMain.on('i18n:get', (e) => { e.returnValue = { lang: lang(), dict: pageDict() }; });
 
 const keys = (text) => keysForPlatform(text, process.platform === 'darwin');
 

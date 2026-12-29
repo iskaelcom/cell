@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('cs', {
     save: (result) => ipcRenderer.invoke('cs:bgSave', result),
     remove: () => ipcRenderer.invoke('cs:bgRemove'),
   },
+  shortcut: (id, keys) => ipcRenderer.invoke('cs:shortcut', id, keys),
+  shortcutRecord: (on) => ipcRenderer.send('cs:shortcutRecord', on),
   keyword: (action, key, entry) => ipcRenderer.invoke('cs:keyword', action, key, entry),
   limit: (action, site, patch) => ipcRenderer.invoke('cs:limit', action, site, patch),
   pw: {

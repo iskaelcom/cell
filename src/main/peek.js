@@ -2,6 +2,7 @@
 // di atas halaman sekarang. Esc / klik di luar / × untuk menutup, "Buka di tab" untuk memindahkannya ke tab biasa.
 // Halaman intip memakai session tab asalnya (tab privat tetap privat).
 const { WebContentsView } = require('electron');
+const autoplay = require('./autoplay');
 const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const sandboxes = require('./sandboxes');
@@ -33,12 +34,13 @@ class Peek {
     const limit = require('./site-limits').state(url);
     if (limit) { this.tabs.flash(t('Waktu untuk {site} habis', { site: limit.rule.site }), true); return; }
     this.source = source;
-    const prefs = source?.private ? { ...SAFE_PREFS, partition: sandboxes.partition(source.sandbox) } : SAFE_PREFS;
+    const prefs = { ...SAFE_PREFS, ...autoplay.prefs(), ...(source?.private ? { partition: sandboxes.partition(source.sandbox) } : {}) };
     const page = new WebContentsView({ webPreferences: prefs });
     page.setBorderRadius?.(12);
     page.setBackgroundColor('#ffffff');
     this.page = page;
     const wc = page.webContents;
+    autoplay.watch(wc);
     // Esc di dalam halaman intip menutupnya.
     wc.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && input.key === 'Escape') { e.preventDefault(); this.close(); } });
     wc.on('page-title-updated', () => this.send());

@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('cellTheme', {
   onChange: (cb) => ipcRenderer.on('theme', (_e, color) => cb(color)),
 });
 
-const CHANNELS = new Set(['panel:resize', 'panel:close', 'panel:toggleSite', 'panel:pick', 'panel:settings', 'panel:setLevel', 'panel:setSiteLevel', 'panel:setJs', 'panel:clearSite']);
+const CHANNELS = new Set(['panel:resize', 'panel:close', 'panel:toggleSite', 'panel:pick', 'panel:settings', 'panel:setLevel', 'panel:setSiteLevel', 'panel:setJs', 'panel:setAutoplay', 'panel:clearSite']);
 
 contextBridge.exposeInMainWorld('panel', {
   send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },

@@ -452,3 +452,15 @@ kbd.shortcut { font: 12px -apple-system, sans-serif; color: var(--muted); border
 #shotFrameDots i { width: 8px; height: 8px; border-radius: 50%; background: #ff5f57; }
 #shotFrameDots i:nth-child(2) { background: #febc2e; }
 #shotFrameDots i:nth-child(3) { background: #28c840; }
+
+/* Shortcut */
+.sc-row { min-height: 0; padding: 7px 14px; gap: 8px; }
+.sc-key { min-width: 64px; height: 26px; padding: 0 10px; border: 0.5px solid var(--line); border-radius: 7px; background: var(--hover); color: inherit; font: inherit; letter-spacing: .04em; }
+.sc-key.empty { color: var(--muted); letter-spacing: 0; }
+.sc-key:hover { border-color: var(--accent); }
+.sc-key.recording { border-color: var(--accent); color: var(--accent); letter-spacing: 0; }
+.sc-row .link { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; padding: 4px; }
+.sc-row .remove { flex: none; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; }
+.sc-row .remove:hover { background: var(--hover); color: var(--red); }
+.sc-row .remove svg { width: 12px; height: 12px; }
+#shortcutReset { margin-top: 14px; }

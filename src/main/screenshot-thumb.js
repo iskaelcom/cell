@@ -29,9 +29,9 @@ function schedule(win, t) {
   }, SHOW_FOR);
 }
 
-// win: jendela; file: path PNG; image: nativeImage hasil screenshot; top: tinggi toolbar.
+// win: jendela; file: path PNG; original: { png, scale } tanpa bingkai (untuk Coret); image: nativeImage hasil screenshot; top: tinggi toolbar.
 // pending: gambar masih disimpan (seluruh halaman): tampil dulu, klik/seret aktif setelah ready().
-function show(win, { file, image, top, full, pending = false }) {
+function show(win, { file, original = null, image, top, full, pending = false }) {
   close(win);
   const size = image.getSize();
   // Thumbnail: lebar tetap, tinggi mengikuti gambar (seluruh halaman dibatasi, bagian atasnya saja).
@@ -42,7 +42,7 @@ function show(win, { file, image, top, full, pending = false }) {
     webPreferences: { preload: path.join(__dirname, '../preload/thumb.js'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   view.setBackgroundColor('#00000000');
-  const t = { view, file, timer: null, icon: image.resize({ width: 128 }), pending, loaded: false };
+  const t = { view, file, original, timer: null, icon: image.resize({ width: 128 }), pending, loaded: false };
   thumbs.set(win, t);
   const { width } = win.getContentBounds();
   view.setBounds({ x: width - WIDTH - PAD.side - MARGIN, y: top, width: WIDTH + PAD.side * 2, height: height + PAD.top + PAD.bottom });
@@ -62,10 +62,11 @@ function show(win, { file, image, top, full, pending = false }) {
 }
 
 // Gambar seluruh halaman selesai disimpan: thumbnail jadi bisa diklik/diseret, lalu mulai hitung mundur.
-function ready(win, file) {
+function ready(win, file, original) {
   const t = thumbs.get(win);
   if (!t) return;
   t.file = file;
+  t.original = original;
   t.pending = false;
   if (t.loaded && !t.view.webContents.isDestroyed()) { t.view.webContents.send('thumb:ready', path.basename(file)); schedule(win, t); }
 }
@@ -78,6 +79,7 @@ function registerThumbIpc() {
   const on = (ch, fn) => ipcMain.on(ch, (e) => { const o = owner(e.sender); if (o) fn(o[0], o[1], e); });
   on('thumb:open', (win, t) => { if (t.pending) return; shell.openPath(t.file); close(win); });
   on('thumb:reveal', (win, t) => { if (t.pending) return; shell.showItemInFolder(t.file); close(win); });
+  on('thumb:edit', (win, t) => { if (t.pending) return; const { file, original } = t; close(win); require('./shot-editor').open(win, file, original); });
   on('thumb:close', (win) => close(win));
   on('thumb:hover', (win, t) => clearTimeout(t.timer));
   on('thumb:unhover', (win, t) => { if (!t.pending) schedule(win, t); });

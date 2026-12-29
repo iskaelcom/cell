@@ -78,10 +78,10 @@ async function take(tab, { full = false, rect = null, win = null, top = 40 } = {
     return;
   }
   flash(wc); // setelah gambar diambil, jadi kilatannya tidak ikut terfoto
-  if (shotFrame.current()) {
-    const display = showThumb ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
-    buffer = await shotFrame.apply(buffer, display.scaleFactor);
-  }
+  // Gambar tanpa bingkai ikut disimpan di thumbnail: jendela coret bisa mengganti bingkainya.
+  const display = showThumb && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  const original = { png: buffer, scale: display.scaleFactor };
+  if (shotFrame.current()) buffer = await shotFrame.apply(buffer, display.scaleFactor);
   const dir = downloads.downloadDir();
   fs.mkdirSync(dir, { recursive: true });
   const name = `Cell ${hostOf(tab.url)} ${stamp()}${full ? ' (penuh)' : rect ? ' (area)' : ''}.png`.replace(/[/\\:]/g, '-');
@@ -89,8 +89,8 @@ async function take(tab, { full = false, rect = null, win = null, top = 40 } = {
   fs.writeFileSync(file, buffer);
   if (showThumb) {
     // Thumbnail melayang (seperti iPhone): klik buka, seret kirim, × tutup.
-    if (win.isDestroyed()) { /* jendela ditutup selagi menyimpan */ } else if (full) thumb.ready(win, file);
-    else thumb.show(win, { file, image: nativeImage.createFromBuffer(buffer), top, full });
+    if (win.isDestroyed()) { /* jendela ditutup selagi menyimpan */ } else if (full) thumb.ready(win, file, original);
+    else thumb.show(win, { file, original, image: nativeImage.createFromBuffer(buffer), top, full });
   } else {
     const n = new Notification({
       title: t(full ? 'Screenshot seluruh halaman disimpan' : 'Screenshot disimpan'),

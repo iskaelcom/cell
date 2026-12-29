@@ -21,15 +21,14 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const valid = (v) => !!v && (Object.hasOwn(FRAMES, v) || HEX.test(v));
 const current = () => (valid(settings.get('shotFrame')) ? settings.get('shotFrame') : null);
 const sizeKey = () => (Object.hasOwn(SIZES, settings.get('shotFrameSize')) ? settings.get('shotFrameSize') : 'medium');
-const options = () => {
-  const id = current();
-  return id && { colors: FRAMES[id] ? FRAMES[id].colors : [id, id], pad: SIZES[sizeKey()], bar: settings.get('shotFrameBar') !== false };
-};
+// Pilihan yang berlaku: dari Pengaturan, atau dari jendela coret (shot-editor.js).
+const chosen = () => ({ id: current(), size: sizeKey(), bar: settings.get('shotFrameBar') !== false });
+const options = ({ id, size, bar }) => (valid(id) ? { colors: FRAMES[id] ? FRAMES[id].colors : [id, id], pad: SIZES[size] || SIZES.medium, bar: !!bar } : null);
 
 let nextId = 1;
 // png: Buffer; scale: piksel gambar per titik layar. Kalau gagal, gambar aslinya yang dikembalikan.
-async function apply(png, scale) {
-  const opts = options();
+async function apply(png, scale, choice = chosen()) {
+  const opts = options(choice);
   if (!opts) return png;
   const win = new BrowserWindow({
     show: false, width: 100, height: 100,
@@ -60,7 +59,7 @@ async function apply(png, scale) {
 
 // Untuk Pengaturan & menu.
 const snapshot = () => ({
-  id: current(), bar: settings.get('shotFrameBar') !== false, size: sizeKey(), pad: SIZES[sizeKey()],
+  ...chosen(), pad: SIZES[sizeKey()],
   list: Object.entries(FRAMES).map(([id, f]) => ({ id, ...f })),
 });
 
