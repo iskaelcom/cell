@@ -35,10 +35,15 @@ function hostOf(u) {
 function renderDisplay(tab) {
   const blank = !tab || isBlank(tab.url) || tab.url.startsWith('data:');
   hostEl.textContent = blank ? '' : hostOf(tab.url);
-  lockEl.classList.toggle('hidden', blank || !tab.url.startsWith('https:'));
+  // Tanda peringatan: alamat tiruan, sertifikat bermasalah, atau situs tanpa HTTPS.
+  const fake = !blank && state.lookalike;
+  const warn = fake || (!blank && state.certBad);
+  insecureEl.lastElementChild.textContent = !fake ? t('Tidak aman') : fake.like ? t('Mirip {site}', { site: fake.like }) : t('Alamat mencurigakan');
+  insecureEl.title = fake ? t('Alamat ini memakai huruf yang dimiripkan dengan situs lain. Pastikan ini benar situs yang kamu tuju sebelum memasukkan data.') : '';
+  lockEl.classList.toggle('hidden', blank || !!warn || !tab.url.startsWith('https:'));
   // Situs tanpa HTTPS: tanda "Tidak aman" (kecuali alamat lokal untuk pengembangan).
   const local = /^http:\/\/(localhost|127\.|\[::1\]|192\.168\.|10\.)/i.test(tab?.url || '');
-  insecureEl.classList.toggle('hidden', blank || !String(tab?.url).startsWith('http:') || local);
+  insecureEl.classList.toggle('hidden', !warn && (blank || !String(tab?.url).startsWith('http:') || local));
   url.placeholder = blank ? t('Cari atau ketik alamat') : '';
 }
 

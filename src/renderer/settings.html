@@ -345,6 +345,10 @@
             <button class="switch" id="highlights" role="switch"><span></span></button>
           </div>
           <div id="highlightList"></div>
+          <div class="row">
+            <div class="text"><div class="label">Lanjut dari posisi terakhir</div><div class="hint">Artikel panjang dibuka lagi di tempat terakhir kamu membaca. Disimpan di perangkat ini, tidak di tab privat, dan ikut terhapus saat riwayat dihapus.</div></div>
+            <button class="switch" id="resumeReading" role="switch"><span></span></button>
+          </div>
         </div>
       </div>
       <div class="group">
@@ -668,6 +672,23 @@ example.com##.banner-iklan
           </div>
           <form class="row add" id="dohCustomRow" hidden>
             <input id="dohCustom" placeholder="https://dns.nextdns.io/abc123" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Simpan</button>
+          </form>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Proxy</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Proxy khusus Cell</div><div class="hint" id="proxyHint"></div></div>
+            <select id="proxyMode">
+              <option value="off">Mati (ikuti sistem)</option>
+              <option value="http">HTTP</option>
+              <option value="socks5">SOCKS5</option>
+            </select>
+          </div>
+          <form class="row add" id="proxyForm" hidden>
+            <input id="proxyServer" placeholder="127.0.0.1:1080" aria-label="Alamat proxy" spellcheck="false" autocomplete="off">
             <button class="btn" type="submit">Simpan</button>
           </form>
         </div>

@@ -18,6 +18,11 @@ const { pageToolMethods, run } = require('./page-tools');
 const areaShot = require('./area-shot');
 const { grabMethods } = require('./grab-tools');
 const autoplay = require('./autoplay');
+const certificates = require('./certificates');
+const lookalike = require('./lookalike');
+const proxy = require('./proxy');
+const { esc, warningUrl } = require('./page-warning');
+const { closedTabMethods } = require('./closed-tabs');
 const { phoneMethods } = require('./phone-view');
 const { passwordMethods } = require('./password-tabs');
 const { tabSleepMethods } = require('./tab-sleep');
@@ -70,7 +75,7 @@ class TabManager {
     this.phones = []; // ruang halaman bertampilan HP (phone-view.js)
     this.activeId = null;
     this.nextId = 1;
-    this.closedUrls = [];
+    this.closedTabs = []; // closed-tabs.js
     this.editingAddress = false;
     // Workspace: id yang tampil di jendela ini, dan tab tidur milik workspace lain { id: { tabs, active } }.
     this.workspace = workspaces.list()[0].id;
@@ -102,6 +107,7 @@ class TabManager {
     this.scope.listen(highlights.events, 'changed', (key) => {
       for (const p of this.panes) if (!p.internal && !p.slept && !p.sleeping && highlights.keyOf(p.url) === key) this.showHighlights(p, true);
     });
+    this.scope.listen(history.events, 'cleared', () => { this.closedTabs = []; });
     this.registerIpc();
     // Klik kanan di kolom alamat (toolbar.js membiarkan menu bawaannya hanya di sana).
     win.webContents.on('context-menu', (_e, p) => { if (p.isEditable) this.addressMenu(p); });
@@ -223,22 +229,28 @@ class TabManager {
   // (diizinkan di will-navigate), "Kembali" ke halaman sebelumnya.
   showHttpsWarning(tab, httpUrl, code) {
     const wc = tab.view.webContents;
-    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     let host = httpUrl;
     try { host = new URL(httpUrl).hostname; } catch { /* biarkan */ }
     tab.httpsBlocked = httpUrl;
-    const html = `<meta charset="utf-8"><title>${esc(t('Koneksi tidak aman'))}</title>
-      <style>body{font:15px -apple-system,sans-serif;color:#666;display:grid;place-items:center;height:90vh;margin:0;text-align:center}
-      .box{max-width:460px;padding:0 24px}.ico{font-size:40px}h2{color:#333;font-weight:600;margin:10px 0}b{color:#333}
-      .btns{margin-top:22px;display:flex;gap:10px;justify-content:center}a{padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:500}
-      .back{background:#0a84ff;color:#fff}.go{color:#c0392b;border:1px solid rgba(192,57,43,.35)}small{display:block;margin-top:18px;color:#999}
-      @media(prefers-color-scheme:dark){body{background:#1e1e1e;color:#aaa}h2,b{color:#eee}}</style>
-      <div class="box"><div class="ico">⚠️</div><h2>${esc(t('Situs ini tidak mendukung koneksi aman'))}</h2>
-      <p>${t('<b>{host}</b> hanya bisa dibuka lewat HTTP. Data yang kamu kirim atau terima bisa dilihat dan diubah orang lain di jaringan yang sama.', { host: esc(host) })}</p>
-      <div class="btns"><a class="back" href="javascript:history.length>1?history.back():window.close()">${esc(t('Kembali'))}</a>
-      <a class="go" href="${esc(httpUrl)}">${esc(t('Tetap buka (tidak aman)'))}</a></div>
-      <small>${esc(t('Mode HTTPS saja aktif · kode {code}', { code }))}</small></div>`;
-    wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => { tab.url = httpUrl; this.emit(); }).catch(() => {});
+    const page = warningUrl({
+      title: t('Koneksi tidak aman'), heading: t('Situs ini tidak mendukung koneksi aman'),
+      body: t('<b>{host}</b> hanya bisa dibuka lewat HTTP. Data yang kamu kirim atau terima bisa dilihat dan diubah orang lain di jaringan yang sama.', { host: esc(host) }),
+      go: httpUrl, note: t('Mode HTTPS saja aktif · kode {code}', { code }),
+    });
+    this.showNotice(tab, page, httpUrl);
+  }
+
+  // Sertifikat situs bermasalah: jelaskan, dengan pilihan "Tetap buka".
+  showCertWarning(tab, url, code) {
+    const { address, canOpen } = certificates.page(tab.view.webContents, url, code);
+    tab.certBlocked = canOpen ? url : null;
+    this.showNotice(tab, address, url);
+  }
+
+  // Halaman buatan Cell (data:) pengganti halaman yang gagal dibuka: kolom alamat tetap menunjukkan alamat aslinya.
+  showNotice(tab, address, url) {
+    tab.noticeFor = url;
+    tab.view.webContents.loadURL(address).catch(() => {});
   }
 
   // Ikon suara di tab (opsional): 'muted' kalau dibisukan, 'on' kalau sedang berbunyi. Tab terbelah: dua halamannya.
@@ -745,7 +757,7 @@ class TabManager {
     const changed = () => { this.emit(); this.saveSoon(); };
     if (!tab.internal) autoplay.watch(wc);
     // Poles: tampilan per situs diterapkan setiap halaman siap.
-    wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); } });
+    wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); this.resumeReading(tab); } });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
     wc.on('focus', () => {
       // Tab kosong / tab baru yang baru dibuat merebut fokus sendiri (bukan diklik): kembalikan ke kolom alamat,
@@ -774,9 +786,13 @@ class TabManager {
       if (tab.reader && url.startsWith('data:')) { changed(); return; }
       // Halaman "Waktu habis" (rem situs): alamat situsnya tetap tampil.
       if (tab.limitPending && url.startsWith('data:')) { tab.limitBlocked = tab.limitPending; tab.limitPending = null; tab.reader = null; tab.readerable = false; changed(); return; }
+      const notice = url.startsWith('data:') ? tab.noticeFor : null;
+      tab.noticeFor = null;
       tab.reader = null;
       tab.readerable = false;
       tab.limitBlocked = null;
+      if (notice) { tab.url = notice; tab.favicon = null; tab.pageColor = null; changed(); return; }
+      if (!url.startsWith('data:')) tab.certBlocked = null;
       tab.url = url;
       zoom.apply(wc, url); // zoom yang diingat untuk situs ini
       tab.favicon = null;
@@ -797,6 +813,7 @@ class TabManager {
     wc.on('will-navigate', (e, url) => {
       // "Tetap buka (tidak aman)" di halaman peringatan HTTPS: situs ini boleh http sampai Cell ditutup.
       if (tab.httpsBlocked && url === tab.httpsBlocked) { httpsOnly.allow(url, wc.session); tab.httpsBlocked = null; return; }
+      if (tab.certBlocked && url === tab.certBlocked) { certificates.allow(wc, url); tab.certBlocked = null; return; }
       if (!tab.internal) return;
       e.preventDefault();
       if (/^https?:/.test(url)) this.create(url);
@@ -817,7 +834,7 @@ class TabManager {
       if (this.activeStrip === tab) this.backdropSoon();
       // Halaman berupa artikel? Tampilkan tombol mode baca.
       if (!tab.internal && !tab.reader && /^https?:/.test(wc.getURL())) {
-        reader.isReaderable(wc).then((ok) => { if (ok !== tab.readerable) { tab.readerable = ok; this.emit(); } });
+        reader.isReaderable(wc).then((ok) => { if (ok !== tab.readerable) { tab.readerable = ok; this.emit(); } if (ok) this.resumeReading(tab, true); });
       }
     });
     // Warna tema situs (<meta name="theme-color">), dipakai lebih dulu seperti di Safari.
@@ -844,14 +861,16 @@ class TabManager {
       // Rem situs: waktunya habis, halamannya tidak dimuat.
       const limit = siteLimits.state(url);
       if (limit) { tab.url = url; tab.limitTriedAt = 0; siteLimits.block(this, tab, limit); return; }
+      const proxyDown = proxy.failed(code);
       // Mode HTTPS saja: versi https gagal (tidak didukung / sertifikat salah) → peringatan + "Tetap buka".
-      const httpUrl = httpsOnly.failed(wc.id, url);
+      const httpUrl = !proxyDown && httpsOnly.failed(wc.id, url);
       if (httpUrl) { this.showHttpsWarning(tab, httpUrl, code); return; }
+      if (certificates.isCertError(code)) { this.showCertWarning(tab, url, code); return; }
       const html = `<meta charset="utf-8"><title>${t('Gagal memuat')}</title>
         <style>body{font:15px -apple-system,sans-serif;color:#888;display:grid;place-items:center;height:90vh;text-align:center}
         @media(prefers-color-scheme:dark){body{background:#1e1e1e}}</style>
-        <div><h2>${t('Halaman tidak bisa dibuka')}</h2><p>${desc} (${code})</p></div>`;
-      wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => { tab.url = url; this.emit(); }).catch(() => {});
+        <div><h2>${t('Halaman tidak bisa dibuka')}</h2>${proxyDown ? `<p>${esc(t('Proxy {server} tidak bisa dihubungi. Cek di Pengaturan → Privasi → Proxy.', { server: proxy.server() }))}</p>` : ''}<p>${desc} (${code})</p></div>`;
+      this.showNotice(tab, 'data:text/html;charset=utf-8,' + encodeURIComponent(html), url);
     });
 
     // Link target=_blank jadi tab baru. Popup kecil (misalnya login OAuth) tetap jadi jendela,
@@ -1023,7 +1042,7 @@ class TabManager {
     const i = this.tabs.findIndex((t) => t.id === id);
     if (i < 0) return;
     const [tab] = this.tabs.splice(i, 1);
-    if (!quiet && !isBlank(tab.url) && !tab.private) this.closedUrls.push(tab.url);
+    if (!quiet) this.rememberClosed(tab);
     // Tab privat ditutup: hapus data privat kalau tidak ada lagi tab privat di jendela mana pun.
     if (tab.private) this.onPrivateClosed?.(tab.sandbox);
     if (id === this.activeId) {
@@ -1035,7 +1054,7 @@ class TabManager {
     if (tab.pane2) {
       const pane = tab.pane2;
       tab.pane2 = null;
-      if (!quiet && !isBlank(pane.url) && !pane.private) this.closedUrls.push(pane.url);
+      if (!quiet) this.rememberClosed(pane);
       if (pane.private) this.onPrivateClosed?.(pane.sandbox);
       pane.view.webContents.close();
     }
@@ -1065,11 +1084,6 @@ class TabManager {
     if (!strip) return;
     unsaved.closeTabs(this, strip.pane2 ? [strip, strip.pane2] : [strip], () => this.close(id),
       id === this.activeId ? null : () => { if (this.tabs.includes(strip)) this.activate(id); });
-  }
-
-  reopen() {
-    const url = this.closedUrls.pop();
-    if (url) this.create(url);
   }
 
   select(index) {
@@ -1271,6 +1285,9 @@ class TabManager {
       zoom: this.active && !this.active.internal ? Math.round(this.active.view.webContents.getZoomFactor() * 100) : null,
       defaultZoom: zoom.defaultZoom(),
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
+      // Peringatan di kolom alamat: alamat tiruan, atau sertifikat bermasalah yang tetap dibuka.
+      lookalike: this.active && !this.active.internal ? lookalike.check(this.active.url) : null,
+      certBad: !!this.active && !this.active.internal && certificates.isException(this.active.view.webContents, this.active.url),
       siteNote: this.siteNoteState(),
       password: this.passwordState(),
       toolbarLayout: settings.toolbarLayout(),
@@ -1486,8 +1503,10 @@ class TabManager {
         { label: t('Tutup Tab di Kanan'), enabled: right.length > 0, click: () => this.closeMany(right, id) },
         { type: 'separator' },
         { label: t('Muat Ulang'), click: () => this.tabs[i]?.view.webContents.reload() },
+        { label: t('Gandakan Tab'), enabled: this.canDuplicate(this.tabs[i].pane2 && this.tabs[i].focus === 2 ? this.tabs[i].pane2 : this.tabs[i]), click: () => this.duplicateTab(id) },
         ...(siteData.siteOf(this.tabs[i].url) && !this.tabs[i].internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => this.clearSiteData(this.tabs[i]) }] : []),
-        { label: t('Buka Kembali Tab Tertutup'), enabled: this.closedUrls.length > 0, click: () => this.reopen() },
+        { label: t('Buka Kembali Tab Tertutup'), enabled: this.closedTabs.length > 0, click: () => this.reopen() },
+        this.closedMenu(),
         ...this.splitMenuItems(id),
         ...(this.workspacesOn() && !this.tabs[i].private ? [
           { type: 'separator' },
@@ -1504,7 +1523,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, closedTabMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

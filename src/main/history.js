@@ -4,7 +4,7 @@ const { EventEmitter } = require('events');
 const settings = require('./settings');
 
 const MAX_ENTRIES = 10000;
-const events = new EventEmitter(); // 'changed'
+const events = new EventEmitter(); // 'changed', 'cleared' (riwayat biasa dikosongkan)
 let entries = null; // terbaru di depan
 let saveTimer = null;
 let emitTimer = null;
@@ -107,7 +107,7 @@ function remove(ids, { private: priv = false } = {}) {
 function clear({ private: priv = false, sandbox = null, sandboxes = null } = {}) {
   const only = sandboxes || (sandbox ? [sandbox] : null);
   if (priv) privateEntries = only ? privateEntries.filter((e) => !only.includes(e.sandbox)) : [];
-  else entries = [];
+  else { entries = []; events.emit('cleared'); }
   changed(priv);
 }
 

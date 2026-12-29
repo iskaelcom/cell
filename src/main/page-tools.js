@@ -5,6 +5,7 @@ const reader = require('./reader');
 const highlights = require('./highlights');
 const readAloud = require('./read-aloud');
 const textLink = require('./text-link');
+const readingSpots = require('./reading-spots');
 const { t } = require('./i18n');
 
 const PRELOAD_WORLD = 999; // dunia preload/page.js: situs tidak bisa melihat atau mengganggu
@@ -94,9 +95,18 @@ const pageToolMethods = {
     return Promise.race([run(wc, `window.__cellMark?.at(${x / z}, ${y / z}) || null`), new Promise((r) => setTimeout(() => r(null), 300))]);
   },
 
+  // Lanjut dari posisi terakhir. Halaman yang punya catatan posisi: begitu isinya siap; selain itu: setelah terbukti artikel.
+  resumeReading(tab, article = false) {
+    if (!readingSpots.enabled() || tab.internal || tab.private || tab.reader || !/^https?:/.test(tab.url || '')) return;
+    const spot = readingSpots.get(tab.url);
+    if (!spot && !article) return;
+    run(tab.view.webContents, readingSpots.script(tab.url.includes('#') ? null : spot, { resumed: t('Dilanjutkan dari posisi terakhir'), top: t('Dari awal') }));
+  },
+
   // Pesan dari halaman lewat preload.
   pageTool(what, value, tab, url) {
     if (String(what).startsWith('pw:')) { this.loginMessage(tab, what, value, url); return; }
+    if (what === 'spot' && !tab.private && url) readingSpots.set(url, value);
     if (what === 'speakRate' && readAloud.RATES.includes(value)) settings.set('readAloudRate', value);
   },
 };

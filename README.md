@@ -55,9 +55,12 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Passwords** *(optional)*: saved encrypted on your device and filled only when you click. Includes a strong password generator, CSV import and export, and Touch ID on Mac to view or copy
 - **HTTPS-only mode:** warns you before opening a site that does not support HTTPS
 - **Insecure site warning:** the address bar marks sites that do not use HTTPS
+- **Lookalike address warning:** marks addresses that imitate a well-known site, for example with letters from another alphabet
+- **Certificate warning:** explains what is wrong, and lets you continue to your own router or local server
 - **Third-party cookies** are not sent, so sites embedded in a page cannot follow you with them
 - **Address bar suggestions** come from your own history and bookmarks. What you type is not sent to a search engine until you press Enter
 - **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, or your own server
+- **Proxy** *(optional)*: use an HTTP or SOCKS5 proxy for Cell only
 - **WebRTC IP protection** *(optional)*: sites cannot use video call features to see your local IP address or the real one behind a VPN
 - **Per-site controls:** camera, microphone, location and notification permissions, plus a JavaScript switch
 - **Clear data:** for one site, or automatically when Cell closes *(optional)*
@@ -67,6 +70,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Command palette (⌘K):** search open tabs, commands, bookmarks and history in one box
 - **Pinned tabs** that come back when Cell starts
 - **Tab sound icon:** see which tab is playing audio and mute it with a click
+- **Recently closed and duplicate:** reopen any recently closed tab from a list, or copy a tab together with its back history
 - **Session restore,** including after a crash
 - **Unsaved changes warning** before closing a tab, a window or Cell
 - **Split view** *(optional)*: two pages side by side in one tab
@@ -84,6 +88,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Autoplay blocking** *(optional)*: video and audio with sound wait until you click the page, with exceptions per site
 - **Highlights** *(optional)*: mark text in four colors and see it again when you return to the page
 - **Read aloud** *(optional)*: uses your system's built-in voices
+- **Resume reading** *(optional)*: long articles reopen where you left off
 - **Reading list** *(optional)*: save pages for later
 - **Zoom** remembered for each site
 - **Find in page (⌘F)** and **print or save as PDF (⌘P)**

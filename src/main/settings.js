@@ -50,6 +50,9 @@ const DEFAULTS = {
   readAloud: false,        // bacakan halaman
   readAloudRate: 1,
   highlights: false,       // stabilo
+  resumeReading: false,    // lanjut dari posisi terakhir (reading-spots.js)
+  proxyMode: 'off',        // 'off' (ikuti sistem) | 'http' | 'socks5' (proxy.js)
+  proxyServer: '',         // 'host:port'
   siteLimits: false,       // rem situs
   siteLimitList: [],       // [{ site, minutes, days, from, to }] (site-limits.js)
   newtabBg: null,          // latar tab baru: { type, color, gradient, image, base } (newtab-bg.js); null = polos

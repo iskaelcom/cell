@@ -75,6 +75,7 @@ function buildAppMenu(tabs) {
         { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: key('private'), click: () => tabs.newPrivateTab() },
         { label: t('Kunci Jendela Privat Sekarang'), accelerator: key('lockNow'), click: () => tabs.lockPrivateNow() },
         { label: t('Buka Kembali Tab'), accelerator: key('reopen'), click: () => tabs.reopen() },
+        { label: t('Gandakan Tab'), accelerator: key('duplicate'), click: () => tabs.duplicateTab() },
         { type: 'separator' },
         { label: t('Tutup Tab'), accelerator: key('close'), click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
         { type: 'separator' },
@@ -202,7 +203,8 @@ function hamburgerMenu(tabs) {
     { label: t('Tab Baru'), accelerator: key('newTab'), click: () => tabs.create() },
     { label: t('Jendela Baru'), accelerator: key('newWindow'), click: () => tabs.newWindow() },
     { label: t(settings.get('privateMode') === 'tab' ? 'Tab Privat Baru' : 'Jendela Privat Baru'), accelerator: key('private'), click: () => tabs.newPrivateTab() },
-    { label: t('Buka Kembali Tab'), accelerator: key('reopen'), enabled: tabs.closedUrls.length > 0, click: () => tabs.reopen() },
+    { label: t('Buka Kembali Tab'), accelerator: key('reopen'), enabled: tabs.closedTabs.length > 0, click: () => tabs.reopen() },
+    tabs.closedMenu(),
     { type: 'separator' },
     { label: t('Blokir Elemen di Halaman…'), enabled: canPick, click: () => tabs.pickElement() },
     { label: t('Cetak…'), accelerator: key('print'), enabled: !!page && !page.internal, click: () => tabs.printPage() },

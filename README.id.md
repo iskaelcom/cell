@@ -55,9 +55,12 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Kata sandi** *(opsional)*: tersimpan terenkripsi di perangkatmu dan diisi hanya saat kamu klik. Ada pembuat kata sandi kuat, impor dan ekspor CSV, serta Touch ID di Mac untuk melihat atau menyalin
 - **Mode HTTPS saja:** memberi peringatan sebelum membuka situs yang tidak mendukung HTTPS
 - **Peringatan situs tidak aman:** kolom alamat menandai situs yang tidak memakai HTTPS
+- **Peringatan alamat tiruan:** menandai alamat yang dimiripkan dengan situs terkenal, misalnya memakai huruf dari aksara lain
+- **Peringatan sertifikat:** menjelaskan masalahnya, dan kamu tetap bisa membuka router atau server lokal milikmu
 - **Cookie pihak ketiga** tidak dikirim, jadi situs yang ditanam di halaman tidak bisa melacakmu lewat cookie
 - **Saran kolom alamat** berasal dari riwayat dan markahmu sendiri. Ketikanmu tidak dikirim ke mesin pencari sebelum kamu menekan Enter
 - **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, atau server sendiri
+- **Proxy** *(opsional)*: pakai proxy HTTP atau SOCKS5 khusus untuk Cell
 - **Perlindungan IP dari WebRTC** *(opsional)*: situs tidak bisa memakai fitur panggilan video untuk melihat IP lokalmu atau IP asli di balik VPN
 - **Kendali per situs:** izin kamera, mikrofon, lokasi, dan notifikasi, serta sakelar JavaScript
 - **Hapus data:** untuk satu situs, atau otomatis saat Cell ditutup *(opsional)*
@@ -67,6 +70,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Command palette (⌘K):** cari tab terbuka, perintah, markah, dan riwayat di satu kotak
 - **Tab yang disematkan** muncul lagi saat Cell dibuka
 - **Ikon suara di tab:** lihat tab mana yang berbunyi, klik untuk membisukannya
+- **Baru ditutup dan gandakan:** pilih tab yang baru ditutup dari daftar, atau salin tab beserta riwayat mundurnya
 - **Pulihkan sesi,** termasuk setelah crash
 - **Peringatan perubahan belum disimpan** sebelum menutup tab, jendela, atau Cell
 - **Belah layar** *(opsional)*: dua halaman berdampingan dalam satu tab
@@ -84,6 +88,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Blokir putar otomatis** *(opsional)*: video dan audio bersuara menunggu sampai kamu mengklik halamannya, dengan pengecualian per situs
 - **Stabilo** *(opsional)*: tandai teks dengan empat warna, dan tandanya muncul lagi saat halaman dibuka kembali
 - **Bacakan halaman** *(opsional)*: memakai suara bawaan sistem
+- **Lanjut membaca** *(opsional)*: artikel panjang terbuka lagi di tempat terakhir kamu membaca
 - **Daftar baca** *(opsional)*: simpan halaman untuk dibaca nanti
 - **Zoom** diingat untuk setiap situs
 - **Cari di halaman (⌘F)** dan **cetak atau simpan sebagai PDF (⌘P)**

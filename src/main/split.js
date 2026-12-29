@@ -114,7 +114,7 @@ const methods = {
     }
     keep.focus = 1;
     keep.pane2 = null;
-    if (!isBlankUrl(gone.url) && !gone.private) this.closedUrls.push(gone.url);
+    this.rememberClosed(gone);
     if (gone.private) this.onPrivateClosed?.(gone.sandbox);
     gone.view.webContents.close();
     if (shown) { this.layout(); this.focusPage(); }

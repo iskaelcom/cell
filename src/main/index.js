@@ -71,7 +71,7 @@ app.on('before-quit', (e) => {
   if (unsaved.guardQuit(app, allTabs(), e)) return; // ada perubahan belum disimpan? tanya dulu
   quitting = true;
   // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
-  for (const store of [siteNotes, highlights, siteLimits, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
+  for (const store of [siteNotes, highlights, require('./reading-spots'), siteLimits, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
 });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
@@ -271,6 +271,7 @@ app.whenReady().then(async () => {
 
   const ses = session.defaultSession;
   privacy.applyDoh();
+  await require('./proxy').apply(ses); // sebelum permintaan jaringan pertama
   privacy.setupSession(ses, () => currentTabs()?.win);
   downloads.track(ses);
   pagePrompts.setupScreenShare(ses, pageOwner);

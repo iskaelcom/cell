@@ -110,6 +110,17 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **81. Simpan tabel ke CSV** — klik kanan tabel; pemisah kolom mengikuti wilayah komputer supaya terbuka benar di Excel. Belum: tabel di dalam iframe.
 - [x] **82. Salin teks dari area** — seret area, tulisannya (juga di dalam gambar) disalin; dibaca Vision bawaan macOS di perangkat ini. Belum ada di Windows/Linux.
 - [ ] **83. Login terpisah per workspace (opsional)** — cookie & login tiap workspace terpisah, mirip profil Chrome tapi markah, riwayat, dan pengaturan tetap satu. Masih dipertimbangkan.
+- [x] **84. Peringatan alamat tiruan** — tanda merah "Mirip apple.com" di kolom alamat untuk huruf dari aksara lain (а Rusia) dan ejaan yang dimiripkan dengan situs terkenal (paypa1, rnicrosoft). Diperiksa di perangkat.
+- [x] **85. Peringatan sertifikat** — penjelasan per jenis masalah + "Tetap buka", hanya untuk sertifikat yang sama persis dan sampai Cell ditutup; sertifikat yang dicabut tidak bisa dilewati. Kolom alamat tetap menandai "Tidak aman".
+- [x] **86. Gandakan tab** — klik kanan tab, menu File, atau ⌘K; riwayat mundur/maju ikut disalin.
+- [x] **87. Baru Ditutup** — daftar 25 tab terakhir yang ditutup di menu ☰ dan klik kanan tab, riwayat mundur/majunya ikut kembali. Hanya di memori, tidak untuk tab privat.
+- [x] **88. Lanjut dari posisi terakhir** — opsional (Pengaturan → Tab & Jendela → Membaca): artikel panjang dibuka di paragraf terakhir yang dibaca, dengan tombol "Dari awal". Tidak di tab privat, ikut terhapus bersama riwayat.
+- [x] **89. Proxy khusus Cell** — opsional (Pengaturan → Privasi → Proxy): HTTP atau SOCKS5, juga untuk tab privat dan WebRTC; alamat lokal tetap langsung. SOCKS5 dengan login tidak didukung Chromium.
+- [ ] **90. Minta situs tidak menjual data (opsional)** — kirim sinyal Global Privacy Control (`Sec-GPC`).
+- [ ] **91. Salin semua alamat tab** — judul dan tautan semua tab disalin sekaligus.
+- [ ] **92. Ingatkan nanti (opsional)** — tab ditutup, lalu muncul lagi pada waktu yang dipilih.
+- [ ] **93. Simpan artikel ke Markdown** — hasil Mode Baca disimpan sebagai file `.md`.
+- [ ] **94. Volume per tab (opsional)** — kecilkan atau keraskan suara satu tab. Hati-hati: suara di sebagian situs bisa bermasalah.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

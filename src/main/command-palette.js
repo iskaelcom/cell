@@ -18,6 +18,7 @@ const COMMANDS = [
   { id: 'newWindow', label: 'Jendela Baru', run: (x) => x.newWindow() },
   { id: 'private', label: 'Jendela Privat Baru', run: (x) => x.newPrivateTab() },
   { id: 'reopen', label: 'Buka Kembali Tab Tertutup', run: (x) => x.reopen() },
+  { id: 'duplicate', label: 'Gandakan Tab', page: true, run: (x) => x.duplicateTab() },
   { id: 'close', label: 'Tutup Tab', run: (x) => x.closeActive() },
   { id: 'clearSite', label: 'Hapus Data Situs Ini', page: true, run: (x) => x.clearSiteData() },
   { id: 'copyLink', label: 'Salin Tautan Bersih', page: true, run: (x) => x.copyCleanLink() },

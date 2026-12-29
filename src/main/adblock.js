@@ -9,6 +9,7 @@ const settings = require('./settings');
 const { site } = require('./site');
 const urlCleaner = require('./url-cleaner');
 const httpsOnly = require('./https-only');
+const proxy = require('./proxy');
 const siteLimits = require('./site-limits');
 const { t } = require('./i18n');
 
@@ -263,9 +264,17 @@ function attachSession(ses) {
   attach(ses);
 }
 
+// Selama proxy session ini masih dipasang, permintaan ditahan sebentar supaya tidak ada yang keluar tanpa proxy.
+function onRequest(ses, handler) {
+  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    const waiting = proxy.pending(ses);
+    if (waiting) waiting.then(() => handler(details, callback)); else handler(details, callback);
+  });
+}
+
 // Pemblokir mati: tetap pasang pembersih link & mode HTTPS saja (Electron hanya mengizinkan satu onBeforeRequest).
 function attachBasic(ses) {
-  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+  onRequest(ses, (details, callback) => {
     if (details.resourceType === 'mainFrame' && siteLimits.state(details.url)) return callback({ cancel: true });
     const https = httpsOnly.upgrade(details, ses);
     if (https) return callback({ redirectURL: https });
@@ -278,7 +287,7 @@ function attachBasic(ses) {
 }
 
 function attach(ses) {
-  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+  onRequest(ses, (details, callback) => {
     // Rem situs: halaman yang waktunya habis tidak dimuat (tabs.js menampilkan "Waktu habis").
     if (details.resourceType === 'mainFrame' && siteLimits.state(details.url)) return callback({ cancel: true });
     // Mode HTTPS saja: halaman http:// dibuka lewat https:// (opsional).

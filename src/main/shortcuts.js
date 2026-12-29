@@ -14,6 +14,7 @@ const GROUPS = [
     ['private', 'Jendela Privat Baru', 'Shift+CmdOrCtrl+N'],
     ['lockNow', 'Kunci Jendela Privat Sekarang', 'CmdOrCtrl+;'],
     ['reopen', 'Buka Kembali Tab', 'Shift+CmdOrCtrl+T'],
+    ['duplicate', 'Gandakan Tab', null],
     ['close', 'Tutup Tab', 'CmdOrCtrl+W'],
     ['focus', 'Mode Fokus', 'Shift+CmdOrCtrl+F'],
   ] },

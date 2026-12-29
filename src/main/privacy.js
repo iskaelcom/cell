@@ -21,13 +21,16 @@ function applySwitches() {
   app.commandLine.appendSwitch('enable-features', 'HttpsUpgrades');
 }
 
+const proxy = require('./proxy');
+
 // Alamat IP lewat WebRTC (opsional): situs hanya melihat alamat dari jalur internet utama (VPN kalau menyala),
 // bukan alamat dari semua sambungan jaringan. Panggilan video tetap bisa.
-const webrtcPolicy = () => (settings.get('hideWebrtcIp') === true ? 'default_public_interface_only' : 'default');
+// Selama proxy Cell dipakai, WebRTC tidak boleh keluar di luar proxy.
+const webrtcPolicy = () => (proxy.active() ? 'disable_non_proxied_udp' : settings.get('hideWebrtcIp') === true ? 'default_public_interface_only' : 'default');
 function applyWebrtc() {
   for (const wc of webContents.getAllWebContents()) if (!wc.isDestroyed() && wc.getWebRTCIPHandlingPolicy() !== webrtcPolicy()) wc.setWebRTCIPHandlingPolicy(webrtcPolicy());
 }
-app.on('web-contents-created', (_e, wc) => { if (settings.get('hideWebrtcIp') === true) wc.setWebRTCIPHandlingPolicy(webrtcPolicy()); });
+app.on('web-contents-created', (_e, wc) => { if (webrtcPolicy() !== 'default') wc.setWebRTCIPHandlingPolicy(webrtcPolicy()); });
 
 // Hapus token "Electron/x" dan nama aplikasi supaya UA sama dengan Chrome biasa.
 const cleanUA = (ua) => ua.replace(/\s(Electron|cell-browser|Cell)\/\S+/g, '');
@@ -135,6 +138,7 @@ function preparePrivateSession(partition, getWindow, extras) {
   const ses = session.fromPartition(partition);
   if (!prepared.has(partition)) {
     prepared.add(partition);
+    proxy.apply(ses);
     setupSession(ses, getWindow);
     extras?.(ses);
   }

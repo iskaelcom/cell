@@ -71,6 +71,21 @@ function highlightPage(page) {
   return box;
 }
 
+// ---- Proxy ----
+function renderProxy(p) {
+  $('proxyMode').value = p.mode;
+  $('proxyForm').hidden = p.mode === 'off';
+  if (document.activeElement !== $('proxyServer')) $('proxyServer').value = p.server;
+  $('proxyHint').textContent = t(p.mode === 'off'
+    ? 'Buka semua halaman lewat server perantara, hanya untuk Cell.'
+    : p.active
+      ? 'Aktif, termasuk untuk tab privat. Alamat di jaringan lokal tetap langsung. Kalau proxy-nya mati, halaman tidak akan terbuka.'
+      : 'Belum dipakai: isi alamat proxy-nya dulu.')
+    + (p.mode === 'socks5' ? ` ${t('SOCKS5 dengan nama pengguna dan kata sandi tidak didukung.')}` : '');
+}
+$('proxyMode').onchange = () => attempt(api.setGeneral('proxyMode', $('proxyMode').value));
+$('proxyForm').onsubmit = (e) => { e.preventDefault(); $('proxyServer').blur(); attempt(api.setGeneral('proxyServer', $('proxyServer').value), t('Proxy disimpan')); };
+
 function renderExtras() {
   const typing = document.activeElement?.closest('#keywordList, #limitList input') ? document.activeElement.closest('#keywordList, #limitList') : null; // jangan ganti kolom yang sedang diketik
   setSwitch($('addressCalc'), data.addressCalc);
@@ -78,6 +93,7 @@ function renderExtras() {
   showForm('keywordForm', data.searchKeywords.enabled);
   if (typing !== $('keywordList')) $('keywordList').replaceChildren(...(data.searchKeywords.enabled ? data.searchKeywords.list : []).map(keywordRow));
   renderShotFrame(data.shotFrame);
+  renderProxy(data.proxy);
   setSwitch($('readAloud'), data.readAloud.enabled);
   $('readAloudRateRow').hidden = !data.readAloud.enabled;
   $('readAloudRate').replaceChildren(...data.readAloud.rates.map((r) => new Option(`${r.toLocaleString(LOCALE)}×`, r, false, r === data.readAloud.rate)));
