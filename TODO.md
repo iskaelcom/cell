@@ -99,7 +99,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **69. Batasi alamat IP lewat WebRTC** — opsional (Pengaturan → Privasi → Link): situs hanya melihat IP jalur internet utama, bukan IP lokal atau IP asli di balik VPN; panggilan video tetap jalan.
 - [x] **71. Screenshot area (⌥⌘S)** — seret kotak di halaman, hanya bagian itu yang disimpan & disalin; Esc atau klik kanan untuk batal.
 - [x] **72. Salin tautan ke teks ini** — blok teks → klik kanan (atau ⌘K); tautannya membuka halaman langsung di teks itu dan menandainya (`#:~:text=`).
-- [x] **73. Tampilan HP** — opsional (Pengaturan → Tab & Jendela); satu tab dibuka seukuran ponsel (390 × 844) dengan identitas Chrome Android dan sentuhan. Tidak disimpan setelah Cell ditutup, tab-nya tidak ikut ditidurkan.
+- [x] **73. Tampilan HP** — opsional (Pengaturan → Tab & Jendela); satu tab dibuka seukuran ponsel dengan identitas Chrome Android dan sentuhan. Ukurannya dipilih dari daftar iPhone, Samsung, Android lain, dan tablet, diketik sendiri (bisa disimpan ke daftar), diputar, atau diseret dari tepi halaman; yang terakhir diingat. Tidak disimpan setelah Cell ditutup, tab-nya tidak ikut ditidurkan.
 - [x] **74. Pemakaian memori per tab** — panel dari menu ☰ atau ⌘K: tab dari semua jendela, terberat di atas, klik untuk pindah, tombol Tidurkan (bertanya dulu kalau ada isian belum disimpan). Di Mac angkanya dari `top` (sama dengan Activity Monitor); hanya dibaca selama panel terbuka.
 - [x] **75. Bingkai screenshot** — opsional, mirip carbon.now.sh: latar warna/gradasi (8 pilihan + warna sendiri), sudut membulat, bayangan, bilah tiga titik (bisa dimatikan), tiga lebar. Pengaturan → Tampilan → Screenshot, atau menu ☰.
 - [x] **76. Coret & samarkan screenshot** — tombol Coret di thumbnail: panah, kotak, teks, dan samarkan (kotak-kotak acak, tidak bisa dibalik). Semua coretan bisa diseret untuk dipindah (kotak ditarik dari garisnya); klik untuk memilih, lalu ubah ukurannya atau hapus (× atau ⌫); klik teks sekali lagi untuk mengubah tulisannya. Bingkainya bisa diganti atau dilepas di sini, hanya untuk gambar itu. Simpan menggantikan file screenshot itu dan menyalinnya; bertanya dulu sebelum coretan dibuang.
@@ -121,6 +121,17 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [ ] **92. Ingatkan nanti (opsional)** — tab ditutup, lalu muncul lagi pada waktu yang dipilih.
 - [ ] **93. Simpan artikel ke Markdown** — hasil Mode Baca disimpan sebagai file `.md`.
 - [ ] **94. Volume per tab (opsional)** — kecilkan atau keraskan suara satu tab. Hati-hati: suara di sebagian situs bisa bermasalah.
+- [x] **95. Alamat tautan saat disorot** — di kiri bawah halaman, nama situsnya ditebalkan; alamat tiruan ditandai merah dan ditampilkan dalam bentuk aslinya (`xn--…`). Bisa dimatikan di Pengaturan → Tab & Jendela.
+- [x] **96. Tanda kamera & mikrofon aktif** — ikon merah di tab (titik merah di tab kecil), klik untuk menghentikan atau membuka izin situs. Juga untuk iframe. Yang di-mute di situsnya tidak ditandai; yang dihentikan dari Cell tidak bisa dinyalakan lagi oleh situs tanpa klik di halamannya. Halaman baru diperiksa setelah izin diberikan; tabnya tidak ditidurkan. Belum: berbagi layar dan jendela popup.
+- [x] **97. Riwayat di tombol Kembali/Maju** — klik kanan atau tahan tombolnya, sampai 15 halaman.
+- [x] **98. ⌃Tab ke tab yang terakhir dipakai** — opsional (Pengaturan → Tab & Jendela); tahan ⌃ untuk mundur lebih jauh.
+- [x] **99. Pilih beberapa tab** — ⌘+klik (Ctrl di Windows) atau ⇧+klik untuk rentang, lalu klik kanan: tutup, sematkan, atau pindahkan ke workspace. Tab terbelah yang dipindah ke workspace tidak lagi kehilangan halaman kanannya.
+- [x] **100. Simpan halaman untuk offline** — menu File, klik kanan halaman, atau ⌘K: satu file `.html` berisi gambar, gaya, font, dan iframe; tanpa skrip dan tanpa koneksi internet. Belum: video, dan isian formulir yang belum dikirim.
+- [x] **101. Kemajuan unduhan di ikon Dock** — di Windows di taskbar.
+- [ ] **102. Tab di samping (opsional)** — deretan tab tegak di sisi kiri.
+- [ ] **103. Ukuran huruf minimum (opsional)** — tulisan yang terlalu kecil dibesarkan otomatis.
+- [ ] **104. Ambil gambar dari video** — simpan satu frame video dalam ukuran aslinya.
+- [ ] **105. Backup otomatis (opsional)** — backup berkala ke folder pilihan.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

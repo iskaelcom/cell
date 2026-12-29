@@ -7,15 +7,16 @@ const fs = require('fs');
 const path = require('path');
 const downloads = require('./downloads');
 const shotFrame = require('./shot-frame');
+const linkStatus = require('./link-status');
 const { t } = require('./i18n');
 
 const MAX_HEIGHT = 16000; // px CSS; halaman yang lebih panjang dipotong (batas tekstur Chromium)
 
-// Seluruh halaman lewat DevTools Protocol, cara yang sama dengan Puppeteer: tinggi layar halaman diperbesar
+// Perpanjang halaman selama fn berjalan. Seluruh halaman lewat DevTools Protocol, cara yang sama dengan Puppeteer: tinggi layar halaman diperbesar
 // sementara seukuran seluruh halaman (gambar lazy-load ikut termuat), difoto, lalu dikembalikan.
 // (captureBeyondViewport saja kadang menghasilkan potongan yang tertukar di bagian atas.)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function captureFull(wc) {
+async function withFullPage(wc, fn) {
   const dbg = wc.debugger;
   const own = !dbg.isAttached();
   if (own) dbg.attach('1.3');
@@ -31,13 +32,17 @@ async function captureFull(wc) {
     overridden = true;
     await send('Runtime.evaluate', { expression: 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))', awaitPromise: true });
     await wait(700); // gambar lazy-load yang kini "terlihat" sempat dimuat
-    const r = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
-    return { buffer: Buffer.from(r.data, 'base64'), cut: fullHeight > height };
+    return await fn(send, fullHeight > height);
   } finally {
     if (overridden) { try { await send('Emulation.clearDeviceMetricsOverride'); } catch { /* abaikan */ } }
     if (own) { try { dbg.detach(); } catch { /* sudah lepas */ } }
   }
 }
+
+const captureFull = (wc) => withFullPage(wc, async (send, cut) => {
+  const r = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+  return { buffer: Buffer.from(r.data, 'base64'), cut };
+});
 
 const stamp = () => {
   const d = new Date();
@@ -62,6 +67,8 @@ const flash = (wc) => wc.executeJavaScriptInIsolatedWorld(999, [{ code: FLASH }]
 async function take(tab, { full = false, rect = null, win = null, top = 40 } = {}) {
   const wc = tab?.view.webContents;
   if (!wc || wc.isDestroyed()) return;
+  // Alamat tautan yang sedang disorot jangan ikut terfoto (tunggu satu gambar layar, paling lama 150 ms).
+  await Promise.race([wc.executeJavaScriptInIsolatedWorld(999, [{ code: `new Promise((r) => { if (!window.__cellLink) return r(); ${linkStatus.HIDE}; requestAnimationFrame(() => requestAnimationFrame(r)); })` }]).catch(() => {}), wait(150)]);
   let buffer;
   let cut = false;
   const showThumb = win && !win.isDestroyed();
@@ -107,4 +114,4 @@ async function take(tab, { full = false, rect = null, win = null, top = 40 } = {
   return file;
 }
 
-module.exports = { take };
+module.exports = { take, withFullPage };

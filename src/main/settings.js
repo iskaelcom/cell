@@ -50,6 +50,8 @@ const DEFAULTS = {
   readAloud: false,        // bacakan halaman
   readAloudRate: 1,
   highlights: false,       // stabilo
+  linkStatus: true,        // alamat tautan yang disorot di kiri bawah (link-status.js)
+  tabMru: false,           // ⌃Tab ke tab yang terakhir dipakai (tab-order.js)
   resumeReading: false,    // lanjut dari posisi terakhir (reading-spots.js)
   proxyMode: 'off',        // 'off' (ikuti sistem) | 'http' | 'socks5' (proxy.js)
   proxyServer: '',         // 'host:port'
@@ -69,6 +71,8 @@ const DEFAULTS = {
   shotFrameSize: 'medium', // 'small' | 'medium' | 'large'
   shotFrameBar: true,      // bilah jendela dengan tiga titik
   phoneView: false,        // tampilan HP per tab
+  phoneSizes: [],          // ukuran yang disimpan pengguna [[lebar, tinggi], …]
+  phoneSize: null,         // ukuran terakhirnya { width, height } (phone-view.js)
   splitView: false,        // belah layar (dua halaman dalam satu tab)
   workspaces: false,       // workspace (opsional)
   workspaceList: null,     // [{ id, name, color }]

@@ -33,6 +33,7 @@ const GROUPS = [
     ['reader', 'Mode Baca', 'Alt+CmdOrCtrl+R'],
     ['poles', 'Poles Situs Ini…', 'Alt+CmdOrCtrl+L'],
     ['pip', 'Picture-in-Picture', 'Alt+CmdOrCtrl+P'],
+    ['savePage', 'Simpan Halaman untuk Offline', null],
     ['print', 'Cetak…', 'CmdOrCtrl+P'],
     ['devtools', 'Developer Tools', 'Alt+CmdOrCtrl+I'],
   ] },

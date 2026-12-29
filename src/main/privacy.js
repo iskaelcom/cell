@@ -48,6 +48,7 @@ const uaFor = (url, ses) => (isGoogleLogin(url) ? FIREFOX_UA : cleanUA(ses.getUs
 
 const { site } = require('./site');
 const permissions = require('./permissions');
+const mediaUse = require('./media-use');
 const { t } = require('./i18n');
 
 const ALWAYS_ALLOW = new Set(['fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
@@ -81,7 +82,8 @@ function setupSession(ses, getWindow) {
     const origin = originOf(details.requestingUrl || wc.getURL());
     if (!types || !origin) return callback(false);
     const decision = permissions.decide(origin, types, ses);
-    if (decision !== 'ask') return callback(decision === 'allow');
+    const answer = (allowed) => { if (allowed && permission === 'media') mediaUse.watch(wc); callback(allowed); };
+    if (decision !== 'ask') return answer(decision === 'allow');
     const what = types.map((tp) => t(permissions.LABELS[tp]).toLowerCase()).join(' & ');
     const parent = BrowserWindow.fromWebContents(wc) || getWindow();
     const { response, checkboxChecked } = await dialog.showMessageBox(parent, {
@@ -96,7 +98,7 @@ function setupSession(ses, getWindow) {
     });
     const allowed = response === 0;
     if (checkboxChecked) for (const tp of types) permissions.set(origin, tp, allowed ? 'allow' : 'deny', ses);
-    callback(allowed);
+    answer(allowed);
   });
 
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin, details) => {

@@ -144,9 +144,25 @@ function follow(ses, item, entry) {
     if (state === 'completed') unseen++;
     changed({ now: true });
     const n = new Notification({ title: t(state === 'completed' ? 'Download selesai' : 'Download gagal'), body: entry.filename });
-    if (state === 'completed') n.on('click', () => shell.showItemInFolder(entry.path));
+    if (state === 'completed') { n.on('click', () => shell.showItemInFolder(entry.path)); app.dock?.downloadFinished(entry.path); }
     n.show();
   });
+}
+
+// File yang dibuat Cell sendiri (halaman untuk offline): masuk daftar unduhan sebagai selesai.
+function addSaved({ path: file, url, mime, ephemeral, title }) {
+  const size = fs.statSync(file).size;
+  const now = Date.now();
+  load().unshift({
+    id: `${now}-${Math.random().toString(36).slice(2, 8)}`, url, page: url, filename: path.basename(file), path: file, mime,
+    total: size, received: size, state: 'completed', startedAt: now, endedAt: now, ...(ephemeral ? { ephemeral: true } : {}),
+  });
+  unseen++;
+  changed({ persist: true, now: true });
+  const n = new Notification({ title, body: path.basename(file) });
+  n.on('click', () => shell.showItemInFolder(file));
+  n.show();
+  app.dock?.downloadFinished(file);
 }
 
 // ---- Jeda & lanjutkan ----
@@ -226,8 +242,9 @@ function markSeen() { unseen = 0; changed({ now: true }); }
 
 function summary() {
   const active = load().filter((d) => d.state === 'progressing' && !d.paused && !d.broken); // yang dijeda tidak dihitung berjalan
-  const total = active.reduce((n, d) => n + (d.total || 0), 0);
-  const received = active.reduce((n, d) => n + (d.received || 0), 0);
+  const sized = active.filter((d) => d.total > 0); // yang ukurannya tidak diketahui tidak ikut dihitung
+  const total = sized.reduce((n, d) => n + d.total, 0);
+  const received = sized.reduce((n, d) => n + (d.received || 0), 0);
   return {
     active: active.length,
     progress: active.length && total ? received / total : null,
@@ -258,4 +275,4 @@ function clear() {
 
 function openFolder() { shell.openPath(downloadDir()); }
 
-module.exports = { flush, downloadDir, track, askWhereToSave, events, list, summary, markSeen, open, reveal, pause, resume, cancel, retry, remove, clear, openFolder };
+module.exports = { flush, downloadDir, freeName, addSaved, track, askWhereToSave, events, list, summary, markSeen, open, reveal, pause, resume, cancel, retry, remove, clear, openFolder };

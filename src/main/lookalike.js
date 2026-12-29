@@ -45,4 +45,4 @@ function check(url) {
   return last.result;
 }
 
-module.exports = { check };
+module.exports = { check, inspect };

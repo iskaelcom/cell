@@ -483,12 +483,47 @@ html.not-mac #bar { padding: 0 146px 0 10px; }
 :root[data-tint="dark"] #dupBtn { color: #ffc56b; }
 
 /* Tampilan HP: latar di belakang halaman yang mengecil (digambar toolbar, seperti pembatas belah layar). */
-.phoneArea { position: fixed; z-index: 4; display: flex; justify-content: center; align-items: center; gap: 12px; height: 40px; padding-bottom: 0; box-sizing: border-box; background: #e4e4e8; color: #55555c; font-size: 12px; align-content: start; flex-wrap: wrap; -webkit-app-region: no-drag; }
-.phoneArea > * { height: 24px; line-height: 24px; margin-top: 8px; white-space: nowrap; }
-.phoneArea button { width: auto; padding: 0 10px; border: 0; border-radius: 7px; background: rgba(0, 0, 0, .08); color: inherit; font: inherit; line-height: 24px; }
-.phoneArea button:hover { background: rgba(0, 0, 0, .15); }
+.phoneArea { position: fixed; z-index: 4; box-sizing: border-box; overflow: hidden; background: #e4e4e8; color: #55555c; font-size: 12px; -webkit-app-region: no-drag; }
+.phoneBar { display: flex; justify-content: center; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }
+.phoneBar button { width: auto; height: 26px; padding: 0 12px; border: 0; border-radius: 7px; background: rgba(0, 0, 0, .08); color: inherit; font: inherit; line-height: 26px; }
+.phoneBar button:hover { background: rgba(0, 0, 0, .15); }
+.phoneBar { padding: 0 10px; }
+.phoneBar button { flex: none; }
+.phoneBar .size { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; }
+.phoneBar .size span { overflow: hidden; text-overflow: ellipsis; }
+.phoneBar .turn { width: 28px; padding: 0; display: grid; place-items: center; }
+.phoneBar .turn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.phoneBar .fields { flex: none; display: flex; align-items: center; gap: 5px; }
+.phoneBar input { width: 44px; height: 26px; padding: 0; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .14); border-radius: 7px; background: #fff; color: #1d1d1f; font: inherit; text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+.phoneBar input:focus { border-color: #0a84ff; box-shadow: 0 0 0 2px rgba(10, 132, 255, .3); }
+.phoneBar .size::after { content: ''; flex: none; box-sizing: content-box; width: 4px; height: 4px; margin: 0 1px 3px 8px; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); }
+.phoneBar .off { background: #0a84ff; color: #fff; font-weight: 500; }
+.phoneBar .off:hover { background: #0072e3; }
+.phoneGrip { position: absolute; display: grid; place-items: center; cursor: ew-resize; touch-action: none; }
+.phoneGrip.bottom { cursor: ns-resize; }
+.phoneGrip.corner { cursor: nwse-resize; }
+.phoneGrip::after { content: ''; width: 5px; height: 44px; border-radius: 3px; background: currentColor; opacity: .4; }
+.phoneGrip.bottom::after { width: 44px; height: 5px; }
+.phoneGrip.corner::after { width: 9px; height: 9px; border-radius: 0 0 5px 0; border: solid currentColor; border-width: 0 3px 3px 0; background: none; transform: translate(4px, 4px); }
+.phoneGrip:hover::after, .phoneGrip.dragging::after { opacity: 1; color: #0a84ff; }
 @media (prefers-color-scheme: dark) {
   .phoneArea { background: #17171a; color: #a9a9b0; }
-  .phoneArea button { background: rgba(255, 255, 255, .12); }
-  .phoneArea button:hover { background: rgba(255, 255, 255, .2); }
+  .phoneBar .size, .phoneBar .turn { background: rgba(255, 255, 255, .12); }
+  .phoneBar .size:hover, .phoneBar .turn:hover { background: rgba(255, 255, 255, .2); }
+  .phoneBar input { background: #2a2a2e; color: #f2f2f4; border-color: rgba(255, 255, 255, .16); }
 }
+
+/* Kamera/mikrofon sedang dipakai */
+.tab .capture { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; color: #e5342b; cursor: pointer; -webkit-app-region: no-drag; }
+.tab .capture[hidden] { display: none; }
+.tab .capture:hover { background: color-mix(in srgb, #e5342b 16%, transparent); }
+.tab .capture svg { width: 14px; height: 14px; }
+:root[data-tint="dark"] .tab:not(.active) .capture { color: #ff8a80; }
+@media (prefers-color-scheme: dark) { .tab .capture { color: #ff6961; } }
+.tab.compact:not(.active) .capture, .tab.pinned:not(.active) .capture { position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: #e5342b; box-shadow: 0 0 0 1.5px var(--bg, #ececec); pointer-events: none; }
+.tab.compact:not(.active) .capture svg, .tab.pinned:not(.active) .capture svg { display: none; }
+.tab.compact { position: relative; }
+
+/* Beberapa tab dipilih (⌘+klik) */
+.tab.picked:not(.active) { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tab.picked.active { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }

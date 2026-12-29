@@ -29,6 +29,9 @@ if (/(^|\.)youtube\.com$/.test(location.hostname) && ipcRenderer.sendSync('page:
   webFrame.executeJavaScript(YT_AD_FIX);
 }
 
+// Kamera & mikrofon: Cell mencatat yang sedang dipakai supaya bisa ditandai di tab dan dihentikan (media-use.js).
+if (window.isSecureContext && navigator.mediaDevices) webFrame.executeJavaScript(ipcRenderer.sendSync('page:mediaHook'));
+
 const solid = (c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
 
 function topColor() {

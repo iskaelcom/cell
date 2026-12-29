@@ -36,6 +36,7 @@ const COMMANDS = [
   { id: 'ocr', label: 'Salin Teks dari Area', page: true, when: () => ocr.available(), run: (x) => x.copyAreaText() },
   { id: 'color', label: 'Ambil Warna', page: true, run: (x) => x.pickColor() },
   { id: 'pasteGo', label: 'Tempel & Buka', run: (x) => x.pasteAndGo() },
+  { id: 'savePage', label: 'Simpan Halaman untuk Offline', page: true, run: (x) => x.savePage() },
   { id: 'print', label: 'Cetak', page: true, run: (x) => x.printPage() },
   { id: 'split', label: 'Belah Layar dengan Tab Baru', when: (x) => x.splitOn() && !x.activeStrip?.pane2, run: (x) => x.splitNew() },
   { id: 'unsplit', label: 'Pisahkan Belahan', when: (x) => !!x.activeStrip?.pane2, run: (x) => x.unsplit(x.activeStrip.id) },

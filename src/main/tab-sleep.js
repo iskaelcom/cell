@@ -1,8 +1,9 @@
 // Tidurkan tab otomatis (opsional, Pengaturan → Umum): tab yang tidak dibuka selama N menit dilepas
 // dari memori (proses halamannya ditutup). Tab tetap di deretan; saat diklik, halaman & riwayat
-// mundur/majunya dipulihkan. Tidak pernah: tab aktif, tab bersuara, tab privat, halaman Cell.
+// mundur/majunya dipulihkan. Tidak pernah: tab aktif, tab bersuara, tab yang memakai kamera/mikrofon, tab privat, halaman Cell.
 const { WebContentsView } = require('electron');
 const settings = require('./settings');
+const mediaUse = require('./media-use');
 
 const CHOICES = [0, 5, 15, 30, 60, 120]; // menit; 0 = mati
 const minutes = () => (CHOICES.includes(Number(settings.get('tabSleep'))) ? Number(settings.get('tabSleep')) : 0);
@@ -26,7 +27,7 @@ const methods = {
     if (tab.private || tab.internal || tab.sleeping || tab.slept) return false;
     if (!/^https?:/.test(tab.url || '')) return false;
     const wc = tab.view.webContents;
-    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone) return false;
+    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone || mediaUse.holds(wc)) return false;
     return true;
   },
 

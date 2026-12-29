@@ -286,6 +286,20 @@ function attachBasic(ses) {
   });
 }
 
+// Aturan "sembunyikan elemen" yang sedang berlaku di halaman ini, sebagai teks CSS (untuk halaman yang disimpan).
+async function hiddenCss(url, { classes = [], ids = [], hrefs = [] }, ses) {
+  const engine = engineFor(url, ses);
+  const level = levelFor(url, ses);
+  if (!engine || !configFor(engines.has(level) ? level : globalLevel()).css) return '';
+  const found = [];
+  const event = { frameId: 0, processId: 0, sender: { insertCSS: async (css) => { found.push(css); }, executeJavaScript: async () => {}, getURL: () => url } };
+  try {
+    await engine.onInjectCosmeticFilters(event, url);
+    await engine.onInjectCosmeticFilters(event, url, { classes, ids, hrefs, lifecycle: 'dom-update' });
+  } catch { /* tanpa aturan */ }
+  return found.join('\n');
+}
+
 function attach(ses) {
   onRequest(ses, (details, callback) => {
     // Rem situs: halaman yang waktunya habis tidak dimuat (tabs.js menampilkan "Waktu habis").
@@ -510,7 +524,7 @@ async function init(ses) {
 }
 
 module.exports = {
-  usable,
+  usable, hiddenCss,
   init, attachSession, build, events, statusOf: () => status,
   catalog, levels, setLevel, setCustomFilters, addElementFilter,
   customFilters: () => settings.get('customFilters') || '',

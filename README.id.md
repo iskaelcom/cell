@@ -56,6 +56,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Mode HTTPS saja:** memberi peringatan sebelum membuka situs yang tidak mendukung HTTPS
 - **Peringatan situs tidak aman:** kolom alamat menandai situs yang tidak memakai HTTPS
 - **Peringatan alamat tiruan:** menandai alamat yang dimiripkan dengan situs terkenal, misalnya memakai huruf dari aksara lain
+- **Tanda kamera dan mikrofon:** ikon merah di tab yang sedang memakainya, klik untuk menghentikannya
+- **Alamat tautan:** arahkan kursor ke tautan untuk melihat ke mana tujuannya
 - **Peringatan sertifikat:** menjelaskan masalahnya, dan kamu tetap bisa membuka router atau server lokal milikmu
 - **Cookie pihak ketiga** tidak dikirim, jadi situs yang ditanam di halaman tidak bisa melacakmu lewat cookie
 - **Saran kolom alamat** berasal dari riwayat dan markahmu sendiri. Ketikanmu tidak dikirim ke mesin pencari sebelum kamu menekan Enter
@@ -70,6 +72,9 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Command palette (⌘K):** cari tab terbuka, perintah, markah, dan riwayat di satu kotak
 - **Tab yang disematkan** muncul lagi saat Cell dibuka
 - **Ikon suara di tab:** lihat tab mana yang berbunyi, klik untuk membisukannya
+- **Pilih beberapa tab:** ⌘+klik atau ⇧+klik, lalu tutup, sematkan, atau pindahkan ke workspace sekaligus
+- **Riwayat di tombol Kembali:** klik kanan atau tahan tombolnya untuk melompat ke halaman tertentu
+- **⌃Tab ke tab terakhir dipakai** *(opsional)*
 - **Baru ditutup dan gandakan:** pilih tab yang baru ditutup dari daftar, atau salin tab beserta riwayat mundurnya
 - **Pulihkan sesi,** termasuk setelah crash
 - **Peringatan perubahan belum disimpan** sebelum menutup tab, jendela, atau Cell
@@ -77,7 +82,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Workspace** *(opsional)*: kumpulan tab terpisah, misalnya Kerja dan Pribadi
 - **Pemakaian memori:** lihat memori tiap tab dan tidurkan yang berat
 - **Tidurkan tab** *(opsional)*: tab yang lama tidak dipakai dilepas dari memori
-- **Tampilan HP** *(opsional)*: buka sebuah tab seukuran ponsel dengan versi HP situsnya
+- **Tampilan HP** *(opsional)*: buka sebuah tab seukuran iPhone, Samsung, tablet, atau ukuranmu sendiri, dengan versi HP situsnya
 - **Tautan ke teks:** blok teks, klik kanan, lalu salin tautan yang langsung menuju bagian itu
 - **Intip tautan** *(opsional)*: ⇧+klik tautan untuk melihatnya di jendela mengambang
 - **Peringatan tab ganda** *(opsional)*
@@ -100,6 +105,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Salin teks dari area:** seret area untuk menyalin tulisannya, termasuk yang ada di dalam gambar. Dibaca di perangkatmu (hanya macOS)
 - **Ambil warna:** klik satu titik di halaman untuk menyalin kode warnanya
 - **Simpan tabel ke CSV:** klik kanan tabel di halaman, lalu buka di Excel atau Numbers
+- **Simpan halaman untuk offline:** satu file HTML lengkap dengan gambarnya, bisa dibuka di browser mana pun tanpa internet
 - **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
 - **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, atau Google. Klik kanan teks yang diblok untuk mencarinya
 - **Tempel & buka:** klik kanan kolom alamat untuk langsung membuka alamat di clipboard

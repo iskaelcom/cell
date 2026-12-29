@@ -95,7 +95,7 @@ function snapshot() {
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
     passwords: settings.get('passwords') === true,
-    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -177,7 +177,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
-    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading'].includes(key)) settings.set(key, !!value);
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru'].includes(key)) settings.set(key, !!value);
     if (key === 'hideWebrtcIp') privacy.applyWebrtc();
     if (key === 'proxyMode' && proxy.MODES.includes(value)) settings.set('proxyMode', value);
     if (key === 'proxyServer') {

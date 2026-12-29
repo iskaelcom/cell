@@ -56,6 +56,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **HTTPS-only mode:** warns you before opening a site that does not support HTTPS
 - **Insecure site warning:** the address bar marks sites that do not use HTTPS
 - **Lookalike address warning:** marks addresses that imitate a well-known site, for example with letters from another alphabet
+- **Camera and microphone indicator:** a red icon on any tab using them, with a click to stop it
+- **Link address:** point at a link to see where it leads
 - **Certificate warning:** explains what is wrong, and lets you continue to your own router or local server
 - **Third-party cookies** are not sent, so sites embedded in a page cannot follow you with them
 - **Address bar suggestions** come from your own history and bookmarks. What you type is not sent to a search engine until you press Enter
@@ -70,6 +72,9 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Command palette (⌘K):** search open tabs, commands, bookmarks and history in one box
 - **Pinned tabs** that come back when Cell starts
 - **Tab sound icon:** see which tab is playing audio and mute it with a click
+- **Select several tabs:** ⌘-click or ⇧-click, then close, pin, or move them to a workspace together
+- **Back button history:** right-click or hold the button to jump to a specific page
+- **⌃Tab to the most recently used tab** *(optional)*
 - **Recently closed and duplicate:** reopen any recently closed tab from a list, or copy a tab together with its back history
 - **Session restore,** including after a crash
 - **Unsaved changes warning** before closing a tab, a window or Cell
@@ -77,7 +82,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Workspaces** *(optional)*: separate sets of tabs, for example Work and Personal
 - **Memory usage:** see how much memory each tab uses and put heavy ones to sleep
 - **Tab sleep** *(optional)*: unused tabs are released from memory
-- **Phone view** *(optional)*: open a tab at phone size with the mobile version of the site
+- **Phone view** *(optional)*: open a tab at the size of an iPhone, Samsung, tablet, or your own custom size, with the mobile version of the site
 - **Link to text:** select text, right-click, and copy a link that leads straight to it
 - **Link peek** *(optional)*: ⇧-click a link to preview it in a floating window
 - **Duplicate tab notice** *(optional)*
@@ -100,6 +105,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Copy text from an area:** drag over part of a page to copy the text in it, even inside images. Read on your device (macOS only)
 - **Color picker:** click any point on a page to copy its color code
 - **Save tables as CSV:** right-click a table on a page, then open it in Excel or Numbers
+- **Save pages for offline:** a single HTML file with its images included, readable in any browser without internet
 - **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
 - **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
 - **Paste and go:** right-click the address bar to open the address on your clipboard

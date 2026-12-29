@@ -79,6 +79,7 @@ function buildAppMenu(tabs) {
         { type: 'separator' },
         { label: t('Tutup Tab'), accelerator: key('close'), click: () => tabs.closeActive() }, // tab terbelah: halaman aktif saja
         { type: 'separator' },
+        { label: t('Simpan Halaman untuk Offline'), accelerator: key('savePage'), click: () => tabs.savePage() },
         { label: t('Cetak…'), accelerator: key('print'), click: () => tabs.printPage() },
       ],
     },
@@ -207,6 +208,7 @@ function hamburgerMenu(tabs) {
     tabs.closedMenu(),
     { type: 'separator' },
     { label: t('Blokir Elemen di Halaman…'), enabled: canPick, click: () => tabs.pickElement() },
+    { label: t('Simpan Halaman untuk Offline'), accelerator: key('savePage'), enabled: tabs.canSavePage(page), click: () => tabs.savePage() },
     { label: t('Cetak…'), accelerator: key('print'), enabled: !!page && !page.internal, click: () => tabs.printPage() },
     { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), enabled: canPick, click: () => tabs.screenshot(false) },
     { label: t('Screenshot Area…'), accelerator: key('shotArea'), enabled: canPick, click: () => tabs.screenshotArea() },
@@ -296,6 +298,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
     ...(settings.get('readAloud') === true && !tab.internal && !p.selectionText.trim() ? [{ label: t('Bacakan Halaman / Berhenti'), click: () => tabs.readAloud(tab) }] : []),
     ...(settings.get('siteNotes') === true && !tab.private ? [{ label: t('Catatan Situs Ini…'), click: () => tabs.toggleSiteNote() }] : []),
     ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: key('poles'), registerAccelerator: false, click: () => tabs.openPoles() }] : []),
+    ...(tabs.canSavePage(tab) ? [{ label: t('Simpan Halaman untuk Offline'), accelerator: key('savePage'), registerAccelerator: false, click: () => tabs.savePage(tab) }] : []),
     { label: t('Cetak…'), accelerator: key('print'), registerAccelerator: false, click: () => wc.print({}, () => {}) },
     { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), registerAccelerator: false, click: () => tabs.screenshotTab(tab, false) },
     { label: t('Screenshot Area…'), accelerator: key('shotArea'), registerAccelerator: false, click: () => tabs.screenshotArea(tab) },

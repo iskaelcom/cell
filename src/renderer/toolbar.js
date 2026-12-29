@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const api = window.cell;
 const t = window.i18n.t;
+const isMac = /Mac/i.test(navigator.platform);
 const strip = $('tabs');
 const address = $('address');
 const url = $('url');
@@ -263,6 +264,17 @@ function updateNode(tab, compact) {
     el._audio.classList.toggle('muted', tab.audio === 'muted');
   }
   if (tab.audio) el._audio.title = t(tab.audio === 'muted' ? 'Nyalakan suara tab' : 'Bisukan tab');
+  // Kamera/mikrofon sedang dipakai: ikon merah, klik untuk menghentikan. Tab kecil (ringkas/disematkan): titik merah.
+  el._capture.hidden = !tab.capture;
+  if (tab.capture && el._capture._state !== tab.capture) {
+    el._capture._state = tab.capture;
+    el._capture.replaceChildren($(tab.capture === 'microphone' ? 'mic-icon' : 'camera-icon').content.cloneNode(true));
+  }
+  if (tab.capture) {
+    el._capture.title = t({ camera: 'Kamera sedang dipakai', microphone: 'Mikrofon sedang dipakai', both: 'Kamera & mikrofon sedang dipakai' }[tab.capture]);
+    if (!active) el.title += `\n${el._capture.title}`;
+  }
+  el.classList.toggle('picked', !!state.picked?.includes(tab.id));
   // Tab terbelah: favicon kecil halaman satunya, di samping ikon utama.
   if (tab.split) {
     if (!el._icon2) { el._icon2 = document.createElement('span'); el._icon2.className = 'icon2'; el.insertBefore(el._icon2, el._icon.nextSibling); }
@@ -325,12 +337,17 @@ function createNode(id) {
   el._x.className = 'x';
   el._x.title = t('Tutup tab (⌘W)');
   el._x.append($('x-icon').content.cloneNode(true));
+  el._capture = document.createElement('span');
+  el._capture.className = 'capture';
+  el._capture.hidden = true;
   el._audio = document.createElement('span');
   el._audio.className = 'audio';
   el._audio.hidden = true;
   el._audio.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:tabMute', id); });
   el._audio.addEventListener('mousedown', (e) => e.stopPropagation()); // jangan mulai menyeret tab
-  el.append(el._icon, el._audio, el._book, el._title, el._zoom, el._key, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
+  el.append(el._icon, el._capture, el._audio, el._book, el._title, el._zoom, el._key, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
+  el._capture.addEventListener('click', (e) => { e.stopPropagation(); const r = el._capture.getBoundingClientRect(); api.send('ui:tabCapture', id, r.left, r.bottom + 6); });
+  el._capture.addEventListener('mousedown', (e) => e.stopPropagation());
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });
   el._book.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:reader'); });
   el._note.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:siteNote'); });
@@ -338,7 +355,13 @@ function createNode(id) {
   el._star.addEventListener('click', (e) => { e.stopPropagation(); const r = el._star.getBoundingClientRect(); api.send('ui:bookmark', r.right, r.bottom + 6); });
 
   el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });
-  el.addEventListener('click', () => { if (id !== state.activeId) api.send('tab:activate', id); });
+  el.addEventListener('click', (e) => {
+    if (id === state.activeId) { if (state.picked?.length && !address.contains(e.target)) api.send('ui:unpick'); return; }
+    // ⌘+klik (Ctrl di Windows) memilih beberapa tab, ⇧+klik memilih sampai tab ini.
+    if (isMac ? e.metaKey : e.ctrlKey) api.send('ui:pick', id);
+    else if (e.shiftKey) api.send('ui:pickRange', id);
+    else api.send('tab:activate', id);
+  });
   el.addEventListener('auxclick', (e) => { if (e.button === 1) api.send('tab:close', id); });
   el.addEventListener('contextmenu', (e) => {
     if (id === state.activeId && address.contains(e.target)) return; // klik kanan di kolom URL: menu edit biasa
@@ -472,8 +495,17 @@ url.addEventListener('keydown', (e) => {
 });
 
 // ---- Tombol ----
-$('back').onclick = () => api.send('nav:back');
-$('forward').onclick = () => api.send('nav:forward');
+// Klik: satu halaman. Klik kanan atau tahan: daftar halaman untuk dilompati langsung.
+for (const dir of ['back', 'forward']) {
+  const btn = $(dir);
+  let held = false;
+  let timer = null;
+  const menu = () => { held = true; const r = btn.getBoundingClientRect(); api.send('ui:navHistory', dir, r.left, r.bottom + 4); };
+  btn.addEventListener('pointerdown', (e) => { held = false; clearTimeout(timer); if (e.button === 0 && !(isMac && e.ctrlKey)) timer = setTimeout(menu, 450); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => clearTimeout(timer));
+  btn.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(timer); menu(); });
+  btn.onclick = () => { if (!held) api.send(`nav:${dir}`); held = false; };
+}
 $('reload').onclick = () => api.send(activeTab()?.loading ? 'nav:stop' : 'nav:reload');
 $('new').onclick = () => api.send('tab:new');
 $('splitBtn').onclick = () => { const r = $('splitBtn').getBoundingClientRect(); api.send('ui:split', r.left, r.bottom + 4); };
@@ -548,22 +580,94 @@ divider.addEventListener('pointerdown', (e) => {
   divider.addEventListener('pointermove', move);
   divider.addEventListener('pointerup', up);
 });
-// Tampilan HP: latar di sekeliling halaman, ukurannya, dan tombol kembali.
-const phones = document.createElement('div');
-document.body.append(phones);
-let phonesKey = '[]';
-api.onPhones((list) => {
-  const key = JSON.stringify(list);
-  if (key === phonesKey) return;
-  phonesKey = key;
-  phones.replaceChildren(...list.map((p) => {
-    const el = Object.assign(document.createElement('div'), { className: 'phoneArea' });
-    Object.assign(el.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.width}px`, height: `${p.height}px` });
-    const back = Object.assign(document.createElement('button'), { textContent: t('Kembali ke Tampilan Biasa') });
-    back.onclick = () => api.send('ui:phoneOff', p.id);
-    el.append(Object.assign(document.createElement('span'), { textContent: p.label }), back);
-    return el;
+// Tampilan HP: latar di sekeliling halaman, pilihan ukuran, tombol tutup, dan pegangan di tepi halaman.
+const phones = new Map(); // id tab → elemen (dipakai terus, supaya seretan tidak terputus saat ukurannya berubah)
+function createPhone(id) {
+  const el = Object.assign(document.createElement('div'), { className: 'phoneArea' });
+  const bar = Object.assign(document.createElement('div'), { className: 'phoneBar' });
+  el._size = Object.assign(document.createElement('button'), { className: 'size', title: t('Pilih perangkat') });
+  el._size.append(document.createElement('span'));
+  el._size.onclick = () => { const r = el._size.getBoundingClientRect(); api.send('ui:phoneMenu', id, r.left, r.bottom + 4); };
+  const off = Object.assign(document.createElement('button'), { className: 'off', textContent: t('Tutup Tampilan HP') });
+  off.onclick = () => api.send('ui:phoneOff', id);
+  // Ukuran sendiri: ketik lebar × tinggi, lalu Enter.
+  const number = (label) => Object.assign(document.createElement('input'), { type: 'text', inputMode: 'numeric', maxLength: 4, spellcheck: false, title: label, ariaLabel: label });
+  el._w = number(t('Lebar layar'));
+  el._h = number(t('Tinggi layar'));
+  const apply = () => {
+    if (el._w.value === String(el._now.width) && el._h.value === String(el._now.height)) return;
+    el._now = { width: parseInt(el._w.value, 10), height: parseInt(el._h.value, 10) }; // Cell membalas dengan ukuran yang berlaku
+    api.send('ui:phoneSize', id, el._now.width, el._now.height);
+  };
+  const reset = () => { el._w.value = el._now.width; el._h.value = el._now.height; };
+  for (const input of [el._w, el._h]) {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); });
+    input.addEventListener('blur', apply);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { apply(); input.blur(); }
+      else if (e.key === 'Escape') { reset(); input.blur(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); input.value = Math.max(1, (parseInt(input.value, 10) || 0) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)); }
+    });
+  }
+  const rotate = Object.assign(document.createElement('button'), { className: 'turn', title: t('Putar Layar') });
+  rotate.append($('rotate-icon').content.cloneNode(true));
+  rotate.onclick = () => api.send('ui:phoneRotate', id);
+  const fields = Object.assign(document.createElement('span'), { className: 'fields' });
+  fields.append(el._w, '×', el._h);
+  bar.append(el._size, fields, rotate, off);
+  el._grips = Object.fromEntries(['left', 'right', 'bottom', 'corner'].map((edge) => {
+    const grip = Object.assign(document.createElement('div'), { className: `phoneGrip ${edge}`, title: t('Seret untuk mengubah ukuran') });
+    grip.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      grip.setPointerCapture(e.pointerId);
+      grip.classList.add('dragging');
+      api.send('ui:phoneDragStart', id, edge, e.clientX, e.clientY);
+      // Di atas halamannya sendiri, Cell membaca event mouse halaman itu (sama seperti pembatas belah layar).
+      const move = (ev) => api.send('ui:phoneDrag', ev.clientX, ev.clientY);
+      const up = (ev) => {
+        if (ev.type === 'pointerup') move(ev);
+        grip.classList.remove('dragging');
+        grip.removeEventListener('pointermove', move);
+        for (const ev of ['pointerup', 'pointercancel']) grip.removeEventListener(ev, up);
+        api.send('ui:phoneDragEnd');
+      };
+      grip.addEventListener('pointermove', move);
+      for (const ev of ['pointerup', 'pointercancel']) grip.addEventListener(ev, up);
+    });
+    return [edge, grip];
   }));
+  el.append(bar, ...Object.values(el._grips));
+  document.body.append(el);
+  return el;
+}
+api.onPhones((list) => {
+  for (const [id, el] of phones) if (!list.some((p) => p.id === id)) { el.remove(); phones.delete(id); }
+  for (const p of list) {
+    if (!phones.has(p.id)) phones.set(p.id, createPhone(p.id));
+    const el = phones.get(p.id);
+    const px = (node, left, top, width, height) => Object.assign(node.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+    px(el, p.x, p.y, p.width, p.height);
+    el.style.paddingTop = `${p.top}px`;
+    el._size.firstChild.textContent = p.name || t('Ukuran Sendiri');
+    // Ukurannya diingat utuh walau jendela Cell terlalu kecil untuk menampilkan semuanya.
+    if (el._now?.width !== p.size.width || el._now?.height !== p.size.height || !el.contains(document.activeElement)) {
+      el._now = p.size;
+      el._w.value = p.size.width;
+      el._h.value = p.size.height;
+    }
+    const cut = p.page.width < p.size.width || p.page.height < p.size.height;
+    el.classList.toggle('cut', cut);
+    el._w.parentNode.title = cut ? t('Jendela Cell terlalu kecil: yang tampil {w} × {h}', { w: p.page.width, h: p.page.height }) : '';
+    const x = p.page.x - p.x;
+    const y = p.page.y - p.y;
+    const { width: w, height: h } = p.page;
+    px(el._grips.left, x - 20, y, 20, h);
+    px(el._grips.right, x + w, y, 20, h);
+    px(el._grips.bottom, x, y + h, w, 20);
+    px(el._grips.corner, x + w - 10, y + h - 10, 30, 30);
+  }
 });
 api.onFocusAddress(() => url.focus());
 // Pesan singkat di kolom alamat (misalnya "Tautan bersih tersalin"), lalu kembali menampilkan domain.

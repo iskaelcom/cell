@@ -18,6 +18,11 @@ const { pageToolMethods, run } = require('./page-tools');
 const areaShot = require('./area-shot');
 const { grabMethods } = require('./grab-tools');
 const autoplay = require('./autoplay');
+const mediaUse = require('./media-use');
+const { linkStatusMethods } = require('./link-status');
+const { tabOrderMethods } = require('./tab-order');
+const { tabPickMethods } = require('./tab-pick');
+const { savePageMethods } = require('./save-page');
 const certificates = require('./certificates');
 const lookalike = require('./lookalike');
 const proxy = require('./proxy');
@@ -107,8 +112,12 @@ class TabManager {
     this.scope.listen(highlights.events, 'changed', (key) => {
       for (const p of this.panes) if (!p.internal && !p.slept && !p.sleeping && highlights.keyOf(p.url) === key) this.showHighlights(p, true);
     });
+    // Kamera/mikrofon mulai atau berhenti dipakai: ikon merah di tab.
+    this.scope.listen(mediaUse.events, 'changed', (wc) => { if (this.panes.some((p) => p.view.webContents === wc)) this.emit(); });
     this.scope.listen(history.events, 'cleared', () => { this.closedTabs = []; });
     this.registerIpc();
+    this.watchWalk(win.webContents);
+    win.on('blur', () => this.endWalk());
     // Klik kanan di kolom alamat (toolbar.js membiarkan menu bawaannya hanya di sana).
     win.webContents.on('context-menu', (_e, p) => { if (p.isEditable) this.addressMenu(p); });
     // Tidurkan tab otomatis (kalau diaktifkan): cek tiap 30 detik.
@@ -261,6 +270,28 @@ class TabManager {
     const wcs = panes.map((p) => p.view.webContents);
     if (panes.some((p) => p.view.webContents.isAudioMuted() && !p.lockMuted)) return 'muted';
     return wcs.some((w) => w.isCurrentlyAudible()) ? 'on' : null;
+  }
+
+  // Kamera/mikrofon yang sedang dipakai tab ini: 'camera' | 'microphone' | 'both' | null.
+  captureState(strip) {
+    if (this.locked || (this.privateLocked && (strip.private || strip.pane2?.private))) return null;
+    const used = this.stripContents(strip).map((wc) => mediaUse.state(wc)).filter(Boolean);
+    const camera = used.some((u) => u.camera);
+    const microphone = used.some((u) => u.microphone);
+    return camera && microphone ? 'both' : camera ? 'camera' : microphone ? 'microphone' : null;
+  }
+
+  stripContents(strip) {
+    return [strip, strip.pane2].filter((p) => p && !p.view.webContents.isDestroyed()).map((p) => p.view.webContents);
+  }
+
+  captureItems(strip) {
+    const now = this.captureState(strip);
+    if (!now) return [];
+    return [
+      { label: t({ camera: 'Hentikan Kamera', microphone: 'Hentikan Mikrofon', both: 'Hentikan Kamera & Mikrofon' }[now]), click: () => this.stripContents(strip).forEach((wc) => mediaUse.stop(wc)) },
+      { label: t('Atur Izin Situs…'), click: () => this.openSettings('privacy') },
+    ];
   }
 
   // Klik ikon suara / menu tab: bisukan atau nyalakan suara tab itu (kedua halaman kalau terbelah).
@@ -755,7 +786,9 @@ class TabManager {
   wire(tab) {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
-    if (!tab.internal) autoplay.watch(wc);
+    if (!tab.internal) { autoplay.watch(wc); mediaUse.hookFrames(wc); }
+    this.watchWalk(wc);
+    wc.on('update-target-url', (_e, url) => this.showLinkStatus(tab, url));
     // Poles: tampilan per situs diterapkan setiap halaman siap.
     wc.on('dom-ready', () => { if (!tab.internal) { poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); this.resumeReading(tab); } });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
@@ -766,6 +799,13 @@ class TabManager {
       this.paneFocused(tab);
     });
     wc.on('before-mouse-event', (e, m) => {
+      if (this.phoneDrag) {
+        e.preventDefault();
+        const b = tab.view.getBounds();
+        if (m.type === 'mouseMove') this.phoneDragTo(m.x + b.x, m.y + b.y);
+        else if (m.type === 'mouseUp') this.endPhoneDrag();
+        return;
+      }
       if (!this.splitDragging) return;
       e.preventDefault();
       const x = m.x + (tab.view.getBounds().x || 0);
@@ -790,6 +830,8 @@ class TabManager {
       tab.noticeFor = null;
       tab.reader = null;
       tab.readerable = false;
+      tab.linkShown = false;
+      mediaUse.refresh(wc);
       tab.limitBlocked = null;
       if (notice) { tab.url = notice; tab.favicon = null; tab.pageColor = null; changed(); return; }
       if (!url.startsWith('data:')) tab.certBlocked = null;
@@ -956,9 +998,14 @@ class TabManager {
   moveTabToWorkspace(tabId, id) {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab || tab.private || id === this.workspace) return;
+    this.stashTabs([tab], id);
+  }
+
+  // Tab terbelah dipindah sebagai dua tab biasa. Tab aktif ditutup terakhir, supaya tab lain tidak ikut dibuka sebentar.
+  stashTabs(strips, id) {
     const entry = (this.stash[id] ||= { tabs: [], active: 0 });
-    entry.tabs.push({ url: tab.url, title: tab.title, favicon: tab.favicon });
-    this.close(tabId, { quiet: true, keepWindow: true });
+    entry.tabs.push(...strips.flatMap((s) => (s.pane2 ? [s, s.pane2] : [s])).map(({ url, title, favicon }) => ({ url, title, favicon })));
+    for (const s of [...strips].sort((a, b) => (a.id === this.activeId) - (b.id === this.activeId))) this.close(s.id, { quiet: true, keepWindow: true });
   }
 
   // Setelah pengaturan berubah: fitur dimatikan → semua tab tidur kembali ke jendela;
@@ -1014,7 +1061,9 @@ class TabManager {
     for (const p of [tab, tab.pane2].filter(Boolean)) if (p.slept) this.wakeTab(p);
     tab.lastActive = Date.now();
     if (prev !== tab) require('./screenshot-thumb').close(this.win); // thumbnail screenshot milik tab sebelumnya
+    if (this.activeId !== id) this.picked = null; // pilihan beberapa tab selesai
     this.activeId = id;
+    this.tabUsed(tab);
     if (tab.sleeping) { tab.sleeping = false; tab.view.webContents.loadURL(tab.url).catch(() => {}); }
     this.viewsOf(tab).forEach((v) => this.win.contentView.addChildView(v));
     this.bar?.raise(); // bilah markah tetap di atas halaman
@@ -1090,13 +1139,6 @@ class TabManager {
     const list = this.visibleStrips();
     const tab = index < 0 ? list.at(-1) : list[index];
     if (tab) this.activate(tab.id);
-  }
-
-  cycle(step) {
-    const list = this.visibleStrips();
-    const i = list.findIndex((t) => t.id === this.activeId);
-    const n = list.length;
-    if (n > 1) this.activate(list[(i + step + n) % n].id);
   }
 
   navigate(input) {
@@ -1316,8 +1358,10 @@ class TabManager {
           readerable: !!shown.readerable, reader: !!shown.reader, asleep: !!(strip.slept || strip.sleeping),
           split: other ? { favicon: other.favicon, title: other.title || other.url, side: shown === strip ? 'left' : 'right' } : null,
           audio: this.audioState(strip, other),
+          capture: this.captureState(strip),
         };
       }),
+      picked: this.pickedStrips().map((s) => s.id),
       split: this.splitGeometry(),
       splitAvailable: this.splitOn(),
       private: !!this.active?.private,
@@ -1413,6 +1457,11 @@ class TabManager {
     on('ui:splitDragStart', () => this.startSplitDrag());
     // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
     on('ui:tabMute', (id) => this.toggleMute(id));
+    on('ui:tabCapture', (id, x, y) => { const strip = this.tabs.find((s) => s.id === id); const items = strip ? this.captureItems(strip) : []; if (items.length) popupAt(Menu.buildFromTemplate(items), x, y); });
+    on('ui:pick', (id) => this.pickTab(id));
+    on('ui:pickRange', (id) => this.pickRange(id));
+    on('ui:unpick', () => this.unpick());
+    on('ui:navHistory', (dir, x, y) => this.navHistoryMenu(dir === 'forward' ? 'forward' : 'back', Number(x) || 0, Number(y) || 0));
     on('ui:dupSwitch', () => this.switchToDuplicate());
     on('ui:siteNote', () => this.toggleSiteNote());
     on('ui:password', (right) => this.togglePasswords(right));
@@ -1434,6 +1483,12 @@ class TabManager {
     });
     on('ui:splitSwap', () => this.activeStrip && this.swapPanes(this.activeStrip.id));
     on('ui:phoneOff', (id) => { const tab = this.panes.find((p) => p.id === id); if (tab?.phone) this.togglePhone(tab); });
+    on('ui:phoneMenu', (id, x, y) => this.phoneMenu(id, Number(x) || 0, Number(y) || 0));
+    on('ui:phoneSize', (id, w, h) => this.typePhoneSize(id, Number(w), Number(h)));
+    on('ui:phoneRotate', (id) => this.rotatePhone(id));
+    on('ui:phoneDragStart', (id, edge, x, y) => this.startPhoneDrag(id, edge, Number(x), Number(y)));
+    on('ui:phoneDrag', (x, y) => this.phoneDragTo(Number(x), Number(y)));
+    on('ui:phoneDragEnd', () => this.endPhoneDrag());
     on('ui:unsplit', () => this.activeStrip && this.unsplit(this.activeStrip.id));
     on('ui:closePane', () => this.closeActive());
     on('ui:splitDrag', (x) => this.splitDragTo(Number(x)));
@@ -1492,10 +1547,15 @@ class TabManager {
     on('ui:tabMenu', (id, x, y) => {
       const i = this.tabs.findIndex((t) => t.id === id);
       if (i < 0) return;
+      const picked = this.pickedStrips();
+      if (picked.some((s) => s.id === id)) { this.pickedMenu(picked, x, y); return; }
+      this.unpick();
+      const capturing = this.captureItems(this.tabs[i]);
       // Tab yang disematkan tidak ikut ditutup massal.
       const others = this.tabs.filter((t) => t.id !== id && !t.pinned).map((t) => t.id);
       const right = this.tabs.slice(i + 1).filter((t) => !t.pinned).map((t) => t.id);
       popupAt(Menu.buildFromTemplate([
+        ...(capturing.length ? [...capturing, { type: 'separator' }] : []),
         ...(!this.tabs[i].private && !this.tabs[i].internal ? [{ label: t(this.tabs[i].pinned ? 'Lepas Sematan' : 'Sematkan Tab'), click: () => this.togglePin(id) }, { type: 'separator' }] : []),
         ...(settings.get('tabAudio') !== false ? [{ label: t(this.tabs[i].view.webContents.isAudioMuted() ? 'Nyalakan Suara Tab' : 'Bisukan Tab'), click: () => this.toggleMute(id) }, { type: 'separator' }] : []),
         { label: t('Tutup Tab'), click: () => this.askClose(id) },
@@ -1523,7 +1583,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, splitMethods, tabSleepMethods, closedTabMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

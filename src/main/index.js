@@ -44,6 +44,7 @@ const { registerHistoryIpc } = require('./history-page');
 const { registerBookmarksIpc } = require('./bookmarks-page');
 const { registerNewTabIpc } = require('./newtab-page');
 const privateLock = require('./private-lock');
+const dockProgress = require('./dock-progress');
 require('./screenshot-thumb').registerThumbIpc();
 
 // Ikon aplikasi (sumber: assets/icon.svg → icon.png 1024 px & icon.icns).
@@ -337,6 +338,7 @@ app.whenReady().then(async () => {
     historyContents: () => pageContents('history'),
     openUrl: (url, background, wc) => openFrom(wc, url, background),
   });
+  dockProgress.start(() => BrowserWindow.getAllWindows());
   registerSettingsIpc({
     playMacro: (id, csv) => { const tabs = currentTabs(); if (tabs) require('./macros').play(tabs, id, csv); },
     forgotLockPassword: () => privateLock.forgot(closeAllPrivate),
