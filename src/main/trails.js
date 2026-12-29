@@ -121,7 +121,8 @@ function build({ query = '', limit = 60, private: priv = false, sandboxes = null
     if (!root.kids.length) continue;
     const rows = [];
     let last = 0;
-    let hit = !q;
+    const { name = '', pin = false } = root.e;
+    let hit = !q || name.toLowerCase().includes(q);
     const stack = [{ n: root, depth: 0, parent: -1 }];
     while (stack.length) {
       const { n, depth, parent } = stack.pop();
@@ -133,9 +134,9 @@ function build({ query = '', limit = 60, private: priv = false, sandboxes = null
       const next = n.kids.length > 1 ? Math.min(depth + 1, MAX_DEPTH) : depth;
       for (let i = n.kids.length - 1; i >= 0; i--) stack.push({ n: n.kids[i], depth: next, parent: at });
     }
-    if (hit) trees.push({ id: root.e.id, first: root.e.visitedAt, last, rows });
+    if (hit) trees.push({ id: root.e.id, name, pinned: pin, first: root.e.visitedAt, last, rows });
   }
-  trees.sort((a, b) => b.last - a.last);
+  trees.sort((a, b) => b.pinned - a.pinned || b.last - a.last);
   return { trees: trees.slice(0, limit), more: Math.max(0, trees.length - limit) };
 }
 

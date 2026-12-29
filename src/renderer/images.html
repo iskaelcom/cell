@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; style-src 'self'">
+  <link rel="stylesheet" href="images.css">
+</head>
+<body>
+  <div id="panel">
+    <header>
+      <h1>Unduh Gambar</h1>
+      <label><input type="checkbox" id="small" checked> Sembunyikan gambar kecil</label>
+      <button id="all" class="btn"></button>
+    </header>
+    <div id="note">Mencari gambar…</div>
+    <div id="grid"></div>
+    <footer>
+      <span id="count"></span>
+      <button id="cancel" class="btn">Batal</button>
+      <button id="save" class="btn primary" disabled></button>
+    </footer>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="images.js"></script>
+</body>
+</html>

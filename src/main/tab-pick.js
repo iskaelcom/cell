@@ -36,7 +36,7 @@ const tabPickMethods = {
   },
 
   closePicked(strips) {
-    const ids = strips.map((s) => s.id);
+    const ids = strips.filter((s) => !s.keep).map((s) => s.id);
     // Yang tetap terbuka dan jadi aktif: tab terdekat yang tidak ikut ditutup.
     const list = this.visibleStrips();
     const at = list.findIndex((s) => s.id === this.activeId);
@@ -50,12 +50,12 @@ const tabPickMethods = {
   },
 
   pickedMenu(strips, x, y) {
-    const n = strips.length;
+    const n = strips.filter((s) => !s.keep).length;
     const web = strips.filter((s) => !s.private && !s.internal);
     const allPinned = web.length > 0 && web.every((s) => s.pinned);
     const others = this.workspacesOn() ? workspaces.list().filter((w) => w.id !== this.workspace) : [];
     Menu.buildFromTemplate([
-      { label: t('Tutup {n} Tab', { n }), click: () => this.closePicked(strips) },
+      { label: t('Tutup {n} Tab', { n }), enabled: n > 0, click: () => this.closePicked(strips) },
       ...(web.length ? [{ label: t(allPinned ? 'Lepas Sematan {n} Tab' : 'Sematkan {n} Tab', { n: web.length }), click: () => this.pinPicked(web, !allPinned) }] : []),
       ...(web.length && others.length ? [{
         label: t('Pindahkan {n} Tab ke Workspace', { n: web.length }),

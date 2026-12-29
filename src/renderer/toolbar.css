@@ -213,6 +213,7 @@ svg {
 .tab:not(.active) .x { display: none; }
 /* Tab pasif yang masih berjudul: × muncul di ujung kanan saat hover, ikon tidak tertutup. */
 .tab:not(.active):not(.compact):hover .x { display: grid; width: 16px; height: 16px; border-radius: 4px; }
+.tab:not(.active):not(.compact):not(.pinned) .x.keep { display: grid; width: 16px; height: 16px; }
 
 /* Tombol perisai pemblokir iklan */
 #shield { margin-right: 6px; position: relative; overflow: visible; }
@@ -525,6 +526,9 @@ html.not-mac #bar { padding: 0 146px 0 10px; }
 .tab .popups:hover { background: color-mix(in srgb, #e5342b 24%, transparent); }
 .tab .popups svg { width: 13px; height: 13px; }
 @media (prefers-color-scheme: dark) { .tab .popups { color: #ff8a80; } }
+.tab .archive { background: color-mix(in srgb, #0a7aff 14%, transparent); color: #0a62c9; }
+.tab .archive:hover { background: color-mix(in srgb, #0a7aff 24%, transparent); }
+@media (prefers-color-scheme: dark) { .tab .archive { color: #7db7ff; } }
 @media (max-width: 760px) { .tab .popups > span { display: none; } .tab .popups { padding: 0 4px; } }
 .tab.compact:not(.active) .capture, .tab.pinned:not(.active) .capture { position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: #e5342b; box-shadow: 0 0 0 1.5px var(--bg, #ececec); pointer-events: none; }
 .tab.compact:not(.active) .capture svg, .tab.pinned:not(.active) .capture svg { display: none; }

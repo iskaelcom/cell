@@ -462,3 +462,6 @@ kbd.shortcut { font: 12px -apple-system, sans-serif; color: var(--muted); border
 .sc-row .remove:hover { background: var(--hover); color: var(--red); }
 .sc-row .remove svg { width: 12px; height: 12px; }
 #shortcutReset { margin-top: 14px; }
+
+/* Folder per jenis berkas: lanjutan baris di atasnya */
+#typeDirs .row:first-child { border-top: 0.5px solid var(--line); }

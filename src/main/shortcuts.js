@@ -27,6 +27,7 @@ const GROUPS = [
     ['reload', 'Muat Ulang', 'CmdOrCtrl+R'],
     ['hardReload', 'Muat Ulang Tanpa Cache', 'Shift+CmdOrCtrl+R'],
     ['find', 'Cari di Halaman…', 'CmdOrCtrl+F'],
+    ['findAll', 'Cari di Semua Tab…', 'Alt+CmdOrCtrl+F'],
     ['findNext', 'Cari Berikutnya', 'CmdOrCtrl+G'],
     ['findPrev', 'Cari Sebelumnya', 'Shift+CmdOrCtrl+G'],
     ['copyLink', 'Salin Tautan Bersih', 'Shift+CmdOrCtrl+C'],

@@ -57,6 +57,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Peringatan situs tidak aman:** kolom alamat menandai situs yang tidak memakai HTTPS
 - **Peringatan alamat tiruan:** menandai alamat yang dimiripkan dengan situs terkenal, misalnya memakai huruf dari aksara lain
 - **Pemblokir popup:** situs tidak bisa membuka jendela sendiri, kecuali situs terkenal seperti Google. Situs lain bisa diizinkan dengan satu tombol di kolom alamat
+- **Penahan pengalihan:** halaman yang mencoba membelokkanmu ke iklan ditahan dulu, dan kamu yang memutuskan untuk lanjut atau tidak
 - **Tanda kamera dan mikrofon:** ikon merah di tab yang sedang memakainya, klik untuk menghentikannya
 - **Alamat tautan:** arahkan kursor ke tautan untuk melihat ke mana tujuannya
 - **Peringatan sertifikat:** menjelaskan masalahnya, dan kamu tetap bisa membuka router atau server lokal milikmu
@@ -74,6 +75,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Tab yang disematkan** muncul lagi saat Cell dibuka
 - **Ikon suara di tab:** lihat tab mana yang berbunyi, klik untuk membisukannya
 - **Pilih beberapa tab:** ⌘+klik atau ⇧+klik, lalu tutup, sematkan, atau pindahkan ke workspace sekaligus
+- **Ganti nama dan kunci tab:** beri nama sendiri, atau kunci supaya tidak tertutup tanpa sengaja
+- **Cari di semua tab (⌥⌘F):** temukan teks di isi semua tab yang terbuka
 - **Riwayat di tombol Kembali:** klik kanan atau tahan tombolnya untuk melompat ke halaman tertentu
 - **⌃Tab ke tab terakhir dipakai** *(opsional)*
 - **Baru ditutup dan gandakan:** pilih tab yang baru ditutup dari daftar, atau salin tab beserta riwayat mundurnya
@@ -98,6 +101,9 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Daftar baca** *(opsional)*: simpan halaman untuk dibaca nanti
 - **Zoom** diingat untuk setiap situs
 - **Cari di halaman (⌘F)** dan **cetak atau simpan sebagai PDF (⌘P)**
+- **Klik kanan dan salin:** izinkan lagi di situs yang mematikannya
+- **Versi arsip:** halaman yang sudah hilang bisa dicari salinannya di Wayback Machine
+- **JSON rapi:** data JSON ditampilkan berwarna dan bisa dilipat
 
 ### Alat
 - **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman
@@ -107,7 +113,9 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Ambil warna:** klik satu titik di halaman untuk menyalin kode warnanya
 - **Simpan tabel ke CSV:** klik kanan tabel di halaman, lalu buka di Excel atau Numbers
 - **Simpan halaman untuk offline:** satu file HTML lengkap dengan gambarnya, bisa dibuka di browser mana pun tanpa internet
+- **Unduh semua gambar:** pilih gambar di sebuah halaman, lalu simpan sekaligus ke satu folder
 - **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
+- **Folder per jenis berkas** *(opsional)*: gambar, dokumen, video, dan audio masuk ke foldernya masing-masing
 - **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, atau Google. Klik kanan teks yang diblok untuk mencarinya
 - **Tempel & buka:** klik kanan kolom alamat untuk langsung membuka alamat di clipboard
 - **Kirim ke HP:** lewat kode QR yang dibuat di perangkatmu
@@ -130,7 +138,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ### Markah dan data
 - **Markah:** folder bertingkat, seret dan lepas, serta bilah markah
 - **Riwayat:** cari dan hapus halaman yang pernah dibuka (⌘Y)
-- **Jejak** *(opsional)*: lihat dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon, lalu lanjutkan dari titik mana pun
+- **Jejak** *(opsional)*: lihat dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon, lalu lanjutkan dari titik mana pun. Jejak bisa diberi nama, disematkan, dan dibuka lagi semua halamannya
 - **Impor** markah dan riwayat dari Chrome, Edge, Brave, Arc, atau Safari, atau markah dari file HTML
 - **Ekspor** markah ke file HTML standar
 - **Backup dan pulihkan** dalam satu file. Kata sandi tidak ikut
@@ -149,6 +157,7 @@ Sebagian besar bisa diubah di Pengaturan → Shortcut.
 | Kolom alamat | ⌘L |
 | Command palette | ⌘K |
 | Cari di halaman | ⌘F |
+| Cari di semua tab | ⌥⌘F |
 | Simpan ke markah | ⌘D |
 | Salin tautan bersih | ⇧⌘C |
 | Mode baca | ⌥⌘R |
@@ -166,6 +175,7 @@ Selain situs yang kamu buka, Cell membuat koneksi berikut:
 
 - **Daftar filter** pemblokir iklan diunduh dari pengelolanya, misalnya EasyList dan uBlock Origin.
 - **DNS over HTTPS** bawaannya Otomatis lewat Cloudflare. Penyedianya bisa diganti atau dimatikan di Pengaturan.
+- **web.archive.org** menerima alamat sebuah halaman hanya kalau kamu memilih melihat versi arsipnya.
 
 ## Keterbatasan
 

@@ -95,6 +95,11 @@
             <div class="text"><div class="label">Tanya lokasi setiap mengunduh</div><div class="hint">Muncul dialog simpan untuk memilih folder dan nama berkas.</div></div>
             <button class="switch" id="askWhereToSave" role="switch"><span></span></button>
           </div>
+          <div class="row">
+            <div class="text"><div class="label">Folder berbeda per jenis berkas</div><div class="hint">Gambar ke Gambar, PDF ke Dokumen, dan seterusnya. Jenis lain tetap ke folder unduhan.</div></div>
+            <button class="switch" id="downloadByType" role="switch"><span></span></button>
+          </div>
+          <div id="typeDirs" hidden></div>
         </div>
       </div>
     </section>
@@ -309,6 +314,10 @@
           <div class="row">
             <div class="text"><div class="label">Alamat tautan saat disorot</div><div class="hint">Arahkan kursor ke tautan untuk melihat alamat tujuannya di kiri bawah halaman, lengkap dengan peringatan kalau alamatnya tiruan.</div></div>
             <button class="switch" id="linkStatus" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Tampilkan JSON dengan rapi</div><div class="hint">Halaman berisi data JSON ditampilkan berwarna dan bisa dilipat. Teks aslinya tetap bisa dilihat.</div></div>
+            <button class="switch" id="jsonView" role="switch"><span></span></button>
           </div>
           <div class="row">
             <div class="text"><div class="label">⌃Tab ke tab yang terakhir dipakai</div><div class="hint">Tekan sekali untuk kembali ke tab sebelumnya; tahan ⌃ dan tekan Tab lagi untuk mundur lebih jauh. Kalau mati, ⌃Tab mengikuti urutan deretan.</div></div>

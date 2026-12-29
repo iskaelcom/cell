@@ -15,6 +15,34 @@ function downloadDir() {
   if (chosen && fs.existsSync(chosen)) return chosen;
   return app.getPath('downloads');
 }
+// Folder per jenis berkas (opsional). null = ikut folder unduhan biasa.
+const KINDS = {
+  images: { name: 'Gambar', dir: 'pictures', mime: /^image\//, ext: /\.(jpe?g|png|gif|webp|avif|heic|svg|bmp|tiff?|ico)$/i },
+  documents: { name: 'Dokumen', dir: 'documents', mime: /^(application\/(pdf|msword|rtf|epub|vnd\.(openxmlformats|oasis|ms-(excel|powerpoint|word)))|text\/(plain|csv|markdown))/, ext: /\.(pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|csv|md|epub|pages|numbers|key)$/i },
+  video: { name: 'Video', dir: 'videos', mime: /^video\//, ext: /\.(mp4|mkv|mov|webm|avi|m4v)$/i },
+  audio: { name: 'Audio', dir: 'music', mime: /^audio\//, ext: /\.(mp3|m4a|wav|flac|ogg|aac|opus)$/i },
+  archives: { name: 'Arsip', dir: null, mime: /^application\/(zip|x-(7z|rar|tar|gzip)|gzip|vnd\.rar)/, ext: /\.(zip|rar|7z|tar|gz|tgz|xz|bz2)$/i },
+};
+// Nama berkas lebih bisa dipercaya daripada jenis yang disebut server.
+const kindOf = (filename, mime) => { const all = Object.entries(KINDS); return (all.find(([, k]) => k.ext.test(filename)) || (path.extname(filename) ? null : all.find(([, k]) => k.mime.test(mime || ''))) || [])[0] || null; };
+function kindDir(kind) {
+  const own = (settings.get('downloadFolders') || {})[kind];
+  const dir = own || (KINDS[kind].dir && app.getPath(KINDS[kind].dir));
+  return dir || downloadDir();
+}
+function dirFor(filename, mime) {
+  const kind = settings.get('downloadByType') === true ? kindOf(filename, mime) : null;
+  if (!kind) return downloadDir();
+  const dir = kindDir(kind);
+  try { fs.accessSync(dir, fs.constants.W_OK); return dir; } catch { return downloadDir(); } // disknya dicabut, atau tidak diizinkan
+}
+const folders = () => Object.entries(KINDS).map(([id, k]) => ({ id, name: t(k.name), dir: kindDir(id), custom: !!(settings.get('downloadFolders') || {})[id] }));
+function setFolder(kind, dir) {
+  if (!Object.hasOwn(KINDS, kind)) return;
+  const next = { ...(settings.get('downloadFolders') || {}) };
+  if (dir) next[kind] = dir; else delete next[kind];
+  settings.set('downloadFolders', next);
+}
 const events = new EventEmitter(); // 'changed'
 
 let items = null;           // riwayat, terbaru di depan
@@ -79,7 +107,7 @@ function track(ses, { ephemeral = false } = {}) {
       item.resume();
       return;
     }
-    const dir = downloadDir();
+    const dir = dirFor(item.getFilename(), item.getMimeType());
     const target = freeName(dir, item.getFilename());
     reserved.add(target);
 
@@ -275,4 +303,4 @@ function clear() {
 
 function openFolder() { shell.openPath(downloadDir()); }
 
-module.exports = { flush, downloadDir, freeName, addSaved, track, askWhereToSave, events, list, summary, markSeen, open, reveal, pause, resume, cancel, retry, remove, clear, openFolder };
+module.exports = { flush, downloadDir, dirFor, kindDir, folders, setFolder, freeName, addSaved, track, askWhereToSave, events, list, summary, markSeen, open, reveal, pause, resume, cancel, retry, remove, clear, openFolder };

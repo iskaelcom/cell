@@ -12,6 +12,9 @@ const MIN_RATIO = 0.15;
 
 const enabled = () => settings.get('splitView') === true;
 
+// Nama dan kunci milik tab di deretan, bukan halamannya: ikut pindah kalau halaman kirinya berganti.
+const moveMarks = (from, to) => { to.customName = from.customName; to.keep = from.keep; from.customName = ''; from.keep = false; };
+
 const methods = {
   splitOn() { return enabled(); },
 
@@ -92,7 +95,7 @@ const methods = {
   // Tutup atas permintaan pengguna: tanya dulu kalau ada perubahan belum disimpan (unsaved.js).
   askClosePane(strip, which) {
     const pane = which === 2 ? strip.pane2 : strip;
-    if (!pane) return;
+    if (!pane || this.refuseClose(strip)) return;
     unsaved.closeTabs(this, [pane], () => {
       const now = this.stripOf(pane); // susunan bisa berubah selama bertanya
       if (now?.pane2) this.closePane(now, now.pane2 === pane ? 2 : 1);
@@ -111,6 +114,7 @@ const methods = {
     } else {
       // Halaman kanan naik menggantikan strip di deretan tab.
       this.tabs[this.tabs.indexOf(strip)] = keep;
+      moveMarks(strip, keep);
       strip.pane2 = null;
       if (shown) this.activeId = keep.id;
     }
@@ -138,6 +142,7 @@ const methods = {
     const right = strip.pane2;
     strip.pane2 = null;
     right.pane2 = strip;
+    moveMarks(strip, right);
     right.ratio = 1 - (strip.ratio || 0.5);
     right.focus = strip.focus === 2 ? 1 : 2;
     this.tabs[this.tabs.indexOf(strip)] = right;
@@ -155,6 +160,7 @@ const methods = {
     if (strip === old) {
       fresh.pane2 = old.pane2; fresh.ratio = old.ratio; fresh.focus = old.focus;
       old.pane2 = null;
+      moveMarks(old, fresh);
       this.tabs[this.tabs.indexOf(old)] = fresh;
       if (shown) this.activeId = fresh.id;
     } else {

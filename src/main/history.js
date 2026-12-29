@@ -18,10 +18,18 @@ function load() {
 let privateEntries = [];
 const list = (priv) => (priv ? privateEntries : load());
 
+// Yang disimpan: MAX_ENTRIES terbaru, ditambah halaman lama milik jejak yang disematkan.
+function kept(l = load()) {
+  if (l.length <= MAX_ENTRIES) return l;
+  const at = new Map(l.map((e) => [e.id, e]));
+  const pinned = (e) => { for (let n = 0; e && n < MAX_ENTRIES; n++) { if (e.pin) return true; e = at.get(e.back || e.from); } return false; };
+  return l.filter((e, i) => i < MAX_ENTRIES || pinned(e));
+}
+
 function changed(priv = false) {
   if (!priv) {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => settings.write('history.json', load().slice(0, MAX_ENTRIES)), 1000);
+    saveTimer = setTimeout(() => settings.write('history.json', kept()), 1000);
   }
   if (!emitTimer) emitTimer = setTimeout(() => { emitTimer = null; events.emit('changed'); }, 300);
 }
@@ -29,7 +37,7 @@ function changed(priv = false) {
 // Tulis ke disk sekarang juga (misalnya sebelum Cell keluar), tanpa menunggu jeda.
 function flush() {
   clearTimeout(saveTimer);
-  settings.write('history.json', load().slice(0, MAX_ENTRIES));
+  settings.write('history.json', kept());
 }
 
 const enabled = () => settings.get('saveHistory') !== false;
@@ -70,6 +78,15 @@ function nodeFor(url, { private: priv = false, sandbox = null } = {}) {
 
 const byId = (id, { private: priv = false } = {}) => list(priv).find((e) => e.id === id) || null;
 
+// Nama dan sematan sebuah jejak, disimpan di halaman pertamanya. name kosong = kembali ke judul halaman.
+function mark(id, { name, pinned }, { private: priv = false } = {}) {
+  const e = byId(id, { private: priv });
+  if (!e) return;
+  if (name !== undefined) { const s = String(name).replace(/\s+/g, ' ').trim().slice(0, 80); if (s) e.name = s; else delete e.name; }
+  if (pinned !== undefined) { if (pinned) e.pin = true; else delete e.pin; }
+  changed(priv);
+}
+
 // Impor riwayat dari browser lain: [{ url, title, visitedAt }]. Kunjungan yang sama persis dilewati,
 // lalu semuanya diurutkan dari yang terbaru (maksimal MAX_ENTRIES). Mengembalikan jumlah yang ditambahkan.
 function importEntries(list) {
@@ -85,7 +102,7 @@ function importEntries(list) {
     added++;
   }
   l.sort((a, b) => b.visitedAt - a.visitedAt);
-  if (l.length > MAX_ENTRIES) l.length = MAX_ENTRIES;
+  entries = kept(l);
   changed();
   return added;
 }
@@ -120,6 +137,13 @@ function relink(l, gone) {
   for (const e of l) if (e.back && gone.has(e.back) && !gone.has(e.id)) heir.set(e.back, e);
   const from = new Map(l.filter((e) => gone.has(e.id)).map((e) => [e.id, e.from]));
   const next = (id) => { while (id && gone.has(id) && !heir.has(id)) id = from.get(id); return heir.get(id)?.id || id; };
+  // Halaman pertama jejak yang bernama atau disematkan: tandanya pindah ke penggantinya (yang paling lama).
+  for (const root of l) {
+    if (!gone.has(root.id) || !(root.name || root.pin)) continue;
+    const under = (id) => { while (id && gone.has(id)) { if (id === root.id) return true; id = from.get(id); } return false; };
+    const next = heir.get(root.id) || l.findLast((e) => !gone.has(e.id) && under(e.back || e.from));
+    if (next) { if (root.name) next.name ||= root.name; if (root.pin) next.pin = true; }
+  }
   for (const e of l) {
     if (gone.has(e.id)) continue;
     if (e.back && gone.has(e.back)) {
@@ -215,4 +239,4 @@ function topSites(limit = 8, hidden = []) {
   return [...byHost.values()].sort((a, b) => b.visits - a.visits || b.last - a.last).slice(0, limit);
 }
 
-module.exports = { flush, importEntries, events, visit, nodeFor, byId, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };
+module.exports = { flush, importEntries, events, visit, nodeFor, byId, mark, update, search, remove, clear, enabled, suggest, complete, topSites, count: ({ private: priv = false, sandboxes = null } = {}) => list(priv).filter((e) => !priv || !sandboxes || sandboxes.includes(e.sandbox)).length };

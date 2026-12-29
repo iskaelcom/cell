@@ -134,6 +134,18 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [ ] **105. Backup otomatis (opsional)** — backup berkala ke folder pilihan.
 - [x] **106. Jejak** — opsional: tampilan pohon di halaman Riwayat (Daftar | Jejak), dari halaman mana sebuah halaman dibuka. Alamat yang diketik atau dari markah memulai jejak baru. Selama menyala, perpindahan halaman tanpa muat ulang (YouTube, GitHub) ikut dicatat di riwayat.
 - [x] **107. Blokir popup** — menyala dari awal (Pengaturan → Privasi). Situs tidak bisa membuka jendela atau tab sendiri, kecuali situs terkenal (daftarnya di `popups.js`), tautan yang diklik, dan login lewat situs terkenal. Tombol "Popup diblokir" di kolom alamat untuk mengizinkan situs atau membuka sekali. Aturan popup dari EasyList & ABPindo ikut dipakai.
+- [x] **108. Tahan pengalihan ke iklan** — ikut sakelar Blokir popup. Pindah ke situs lain ditahan kalau tujuannya ada di aturan popup, atau halamannya baru mencoba membuka popup; tautan yang diklik, alamat yang diketik, dan situs terkenal tidak disentuh. Tombol "Pengalihan ditahan" di kolom alamat untuk melanjutkan.
+- [x] **109. Izinkan klik kanan & salin** — per situs, dari menu ☰, Tampilan, atau ⌘K. Juga di dalam iframe. Belum: situs yang menutupi teksnya dengan lapisan lain atau menampilkan teks sebagai gambar.
+- [x] **110. Versi arsip** — tombol di kolom alamat saat halamannya 404/410, dan tautan di halaman gagal dibuka. Alamat baru dikirim ke web.archive.org setelah diklik; alamat lokal tidak ditawarkan.
+- [x] **111. Cari di semua tab (⌥⌘F)** — isi tab di jendela ini, hasil terbanyak di atas. Tab yang tertidur tidak dibangunkan, jadi tidak ikut dicari. Belum: isi iframe.
+- [x] **112. Nama & sematan jejak** — yang disematkan selalu di atas dan tidak ikut terpangkas saat riwayat melewati 10.000 halaman. "Hapus semua" tetap menghapusnya.
+- [x] **113. Buka semua halaman jejak** — satu jejak atau satu cabang, jadi tab tidur (maksimal 50, bertanya dulu di atas 10); yang masih terbuka dilewati.
+- [x] **114. Ganti nama tab** — klik kanan tab atau ⌘K; ikut tersimpan di sesi dan workspace.
+- [x] **115. Kunci tab** — ×, klik tengah, ⌘W, dan Tutup Tab Lain tidak menutupnya. Menutup jendela atau keluar dari Cell tetap bisa.
+- [x] **116. Folder unduhan per jenis** — opsional (Pengaturan → Umum): gambar, dokumen, video, audio, arsip; foldernya bisa diganti. Kalau folder itu tidak bisa ditulisi, dipakai folder unduhan biasa.
+- [x] **117. Unduh semua gambar** — menu File, ☰, klik kanan gambar, atau ⌘K: pilih, lalu simpan ke satu folder. Termasuk srcset terbesar, latar CSS, dan iframe; maksimal 300. Gambar yang baru dimuat saat digulir belum ikut kalau belum digulir.
+- [x] **118. Tampilan JSON rapi** — menyala dari awal (Pengaturan → Tab & Jendela), sampai 8 MB. Angka besar ditampilkan persis seperti aslinya.
+- [ ] **119. Kode 2FA (opsional)** — metodenya masih ditinjau. Usulan: disimpan terpisah dari kata sandi dengan kunci enkripsi sendiri, Touch ID setiap kali, tidak ikut backup dan tidak di tab privat.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

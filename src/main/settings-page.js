@@ -73,6 +73,7 @@ function snapshot() {
         providers: Object.entries(settings.DOH_PROVIDERS).map(([id, p]) => ({ id, label: p.label })),
       },
       downloads: downloads.downloadDir(),
+      downloadFolders: downloads.folders(),
       downloadsCustom: !!settings.get('downloadDir'),
       askWhereToSave: !!settings.get('askWhereToSave'),
     },
@@ -95,7 +96,7 @@ function snapshot() {
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
     passwords: settings.get('passwords') === true,
-    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -177,7 +178,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
-    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups'].includes(key)) settings.set(key, !!value);
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType'].includes(key)) settings.set(key, !!value);
     if (key === 'hideWebrtcIp') privacy.applyWebrtc();
     if (key === 'proxyMode' && proxy.MODES.includes(value)) settings.set('proxyMode', value);
     if (key === 'proxyServer') {
@@ -386,6 +387,13 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     });
     if (!canceled && filePaths[0]) settings.set('downloadDir', filePaths[0]);
   });
+  handle('cs:chooseTypeDir', async (kind) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0], {
+      title: i18n.t('Pilih folder unduhan'), buttonLabel: i18n.t('Pilih'), defaultPath: downloads.kindDir(String(kind)), properties: ['openDirectory', 'createDirectory'],
+    });
+    if (!canceled && filePaths[0]) downloads.setFolder(String(kind), filePaths[0]);
+  });
+  handle('cs:resetTypeDir', (kind) => downloads.setFolder(String(kind), null));
   handle('cs:resetDownloadDir', () => settings.set('downloadDir', null));
   handle('cs:clearData', async (kind) => {
     const ses = session.defaultSession;

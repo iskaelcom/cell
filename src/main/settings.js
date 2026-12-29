@@ -51,6 +51,7 @@ const DEFAULTS = {
   readAloudRate: 1,
   highlights: false,       // stabilo
   blockPopups: true,       // popup diblokir kecuali di situs terkenal (popups.js)
+  jsonView: true,          // JSON ditampilkan rapi (json-view.js)
   linkStatus: true,        // alamat tautan yang disorot di kiri bawah (link-status.js)
   tabMru: false,           // ⌃Tab ke tab yang terakhir dipakai (tab-order.js)
   trails: false,           // Jejak: pohon asal halaman di Riwayat (trails.js)
@@ -101,6 +102,8 @@ const DEFAULTS = {
   bookmarksBar: null,      // 'always' | 'newtab' | 'never' (null = ikuti setelan lama showBookmarksBar)
   showBookmarksBar: false, // setelan lama (true/false)
   downloadDir: null,       // null = folder Downloads macOS
+  downloadByType: false,   // folder berbeda per jenis berkas
+  downloadFolders: {},     // { images, documents, video, audio, archives }: folder pilihan
   askWhereToSave: false,   // tanya lokasi setiap mengunduh
   adblockLevel: 'medium', // soft | medium | hard | custom (lihat adblock.js)
   siteLevels: {},         // tingkat per situs: { 'youtube.com': 'soft', 'bing.com': 'off' }

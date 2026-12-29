@@ -19,6 +19,7 @@ const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
 const { MemoryPanel } = require('./memory-panel');
+const { ImagesPanel } = require('./images-panel');
 const { NotesPanel } = require('./notes-panel');
 const { PasswordPanel } = require('./password-panel');
 const passwords = require('./passwords');
@@ -183,6 +184,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   tabs.palette = new CommandPalette(win, tabs);
   tabs.polesPanel = new PolesPanel(win, tabs);
   tabs.memoryPanel = new MemoryPanel(win, tabs, allTabs);
+  tabs.imagesPanel = new ImagesPanel(win, tabs); // unduh semua gambar di halaman
   tabs.qrPanel = new QrPanel(win, tabs); // kirim ke HP lewat QR (opsional)
   tabs.notesPanel = new NotesPanel(win, tabs); // catatan per situs (opsional)
   tabs.passwordPanel = new PasswordPanel(win, tabs); // isi & simpan kata sandi (opsional)
@@ -342,6 +344,20 @@ app.whenReady().then(async () => {
     openUrl: (url, background, wc) => openFrom(wc, url, background),
     onSetting: () => settingsChanged(),
     openNodes: () => new Set(allTabs().flatMap((w) => w.panes.map(nodeOf)).filter(Boolean)),
+    // Semua halaman sebuah jejak atau cabang: jadi tab tidur di latar belakang, dimuat saat dibuka. Yang masih terbuka dilewati.
+    openMany: (list, wc) => {
+      const owner = ownerOf(wc);
+      if (!owner) return;
+      const seen = new Set(owner.panes.map((p) => p.url));
+      let n = 0;
+      for (const e of list) {
+        if (seen.has(e.url) || n >= 50) continue;
+        seen.add(e.url);
+        owner.create(e.url, { activate: false, private: owner.privateWindow, sleep: { title: e.title, favicon: e.favicon } }).trailResume = e.id;
+        n++;
+      }
+      owner.flash(n ? t('{n} tab dibuka', { n }) : t('Semua halamannya sudah terbuka'));
+    },
     // Masih terbuka di jendela ini: pindah ke tabnya. Kalau tidak: buka lagi, dan jejaknya dilanjutkan dari situ.
     openNode: (entry, background, wc) => {
       const owner = ownerOf(wc);

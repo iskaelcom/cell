@@ -52,6 +52,14 @@ class FindBar {
     this.lv.send('find:open', this.text);
   }
 
+  // Dari "Cari di semua tab": buka bar dengan teks ini dan langsung tandai hasilnya.
+  show(text) {
+    this.text = text;
+    this.open();
+    this.lv.send('find:open', text, true);
+    this.find(text, { newSearch: true });
+  }
+
   close() {
     if (!this.visible) return;
     this.visible = false;

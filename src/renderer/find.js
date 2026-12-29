@@ -24,8 +24,8 @@ $('prev').onclick = () => api.send('find:next', true);
 $('next').onclick = () => api.send('find:next', false);
 $('close').onclick = () => api.send('find:close');
 
-api.onOpen((text) => {
-  if (text && !q.value) q.value = text;
+api.onOpen((text, force) => {
+  if (text && (force || !q.value)) q.value = text;
   q.focus();
   q.select();
   if (q.value) api.send('find:query', q.value);

@@ -12,5 +12,5 @@ const CHANNELS = new Set(['cp:query', 'cp:run', 'cp:close', 'cp:resize']);
 contextBridge.exposeInMainWorld('cp', {
   send: (ch, ...args) => { if (CHANNELS.has(ch)) ipcRenderer.send(ch, ...args); },
   onResults: (cb) => ipcRenderer.on('cp:results', (_e, text, items) => cb(text, items)),
-  onOpen: (cb) => ipcRenderer.on('cp:open', () => cb()),
+  onOpen: (cb) => ipcRenderer.on('cp:open', (_e, mode) => cb(mode)),
 });

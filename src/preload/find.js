@@ -18,6 +18,6 @@ contextBridge.exposeInMainWorld('cellTheme', {
 const CHANNELS = new Set(['find:query', 'find:next', 'find:close']);
 contextBridge.exposeInMainWorld('finder', {
   send: (channel, ...args) => { if (CHANNELS.has(channel)) ipcRenderer.send(channel, ...args); },
-  onOpen: (cb) => ipcRenderer.on('find:open', (_e, text) => cb(text)),
+  onOpen: (cb) => ipcRenderer.on('find:open', (_e, text, force) => cb(text, force)),
   onResult: (cb) => ipcRenderer.on('find:result', (_e, r) => cb(r)),
 });

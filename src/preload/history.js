@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('ch', {
   setTrails: () => ipcRenderer.invoke('ch:setTrails'),
   setView: (view) => ipcRenderer.invoke('ch:setView', view),
   openNode: (id, background) => ipcRenderer.invoke('ch:openNode', id, background),
+  openMany: (ids) => ipcRenderer.invoke('ch:openMany', ids),
+  mark: (id, patch) => ipcRenderer.invoke('ch:mark', id, patch),
   removeNodes: (ids) => ipcRenderer.invoke('ch:removeNodes', ids),
   onOpenChanged: (cb) => ipcRenderer.on('ch:open-changed', () => cb()),
   onChanged: (cb) => ipcRenderer.on('ch:changed', () => cb()),

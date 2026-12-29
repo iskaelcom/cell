@@ -270,13 +270,14 @@ function popupRules(text) {
   return out.join('\n');
 }
 
-function isPopupAd(url, pageUrl, ses) {
+// rulesOnly: hanya aturan khusus popup (untuk tautan yang diklik sendiri dan pengalihan), bukan semua aturan iklan.
+function isPopupAd(url, pageUrl, ses, rulesOnly = false) {
   const level = levelFor(pageUrl, ses);
   const found = level === 'off' ? null : engines.get(level) || engines.get(globalLevel());
   if (!found || !/^https?:/.test(url)) return false;
   found.popups ||= ElectronBlocker.parse(found.popupText, { loadCosmeticFilters: false });
   const request = Request.fromRawDetails({ url, sourceUrl: pageUrl, type: 'sub_frame' });
-  return found.popups.match(request).match || found.engine.match(request).match;
+  return found.popups.match(request).match || (!rulesOnly && found.engine.match(request).match);
 }
 
 function engineFor(pageUrl, ses) {

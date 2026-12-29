@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('cs', {
   macroImport: () => ipcRenderer.invoke('cs:macroImport'),
   openDownloads: () => ipcRenderer.invoke('cs:openDownloads'),
   chooseDownloadDir: () => ipcRenderer.invoke('cs:chooseDownloadDir'),
+  chooseTypeDir: (kind) => ipcRenderer.invoke('cs:chooseTypeDir', kind),
+  resetTypeDir: (kind) => ipcRenderer.invoke('cs:resetTypeDir', kind),
   resetDownloadDir: () => ipcRenderer.invoke('cs:resetDownloadDir'),
   clearData: (kind) => ipcRenderer.invoke('cs:clearData', kind),
   setLevel: (level, custom) => ipcRenderer.invoke('cs:setLevel', level, custom),

@@ -69,10 +69,10 @@ function renderFrame(data) {
 }
 
 // Kelompokkan per hari; content(list) = isi satu hari.
-function renderDays(items, timeOf, content) {
+function renderDays(items, timeOf, content, labelOf = (e) => dayLabel(timeOf(e))) {
   const groups = new Map();
   for (const e of items) {
-    const label = dayLabel(timeOf(e));
+    const label = labelOf(e);
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(e);
   }

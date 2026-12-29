@@ -4,10 +4,10 @@ const { EventEmitter } = require('events');
 const settings = require('./settings');
 
 // Jenis izin yang bisa diatur pengguna, urut seperti di Pengaturan.
-const TYPES = ['camera', 'microphone', 'geolocation', 'notifications', 'screen', 'clipboard', 'midi', 'devices', 'popups'];
+const TYPES = ['camera', 'microphone', 'geolocation', 'notifications', 'screen', 'clipboard', 'midi', 'devices', 'popups', 'copy'];
 const LABELS = {
   camera: 'Kamera', microphone: 'Mikrofon', geolocation: 'Lokasi', notifications: 'Notifikasi',
-  screen: 'Rekam layar', clipboard: 'Membaca clipboard', midi: 'Perangkat MIDI', devices: 'Perangkat USB, serial & HID', popups: 'Popup',
+  screen: 'Rekam layar', clipboard: 'Membaca clipboard', midi: 'Perangkat MIDI', devices: 'Perangkat USB, serial & HID', popups: 'Popup', copy: 'Klik kanan & salin',
 };
 const VALUES = ['allow', 'deny'];
 const events = new EventEmitter(); // 'changed'

@@ -284,7 +284,7 @@ $('macroImport').onclick = async () => {
   try { const n = await api.macroImport(); if (n != null) { data = await api.get(); render(); toast(t('{n} macro diimpor', { n })); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
 };
 $('macroExportAll').onclick = async () => { const f = await api.macroExport(null); if (f) toast(t('Macro diekspor')); };
-for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
+for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
 $('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))));
 
 // ---- Umum ----
@@ -327,6 +327,17 @@ function renderGeneral() {
   $('downloads').textContent = g.downloads;
   $('downloads').title = g.downloads;
   $('resetRow').hidden = !g.downloadsCustom;
+  $('typeDirs').hidden = !data.extras.downloadByType;
+  $('typeDirs').replaceChildren(...g.downloadFolders.map((f) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const text = document.createElement('div');
+    text.className = 'text';
+    text.append(Object.assign(document.createElement('div'), { className: 'label', textContent: f.name }), Object.assign(document.createElement('div'), { className: 'hint mono', textContent: f.dir }));
+    const button = (label, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = fn; return b; };
+    row.append(text, ...(f.custom ? [button(t('Bawaan'), () => call(api.resetTypeDir(f.id)))] : []), button(t('Ubah…'), () => call(api.chooseTypeDir(f.id))));
+    return row;
+  }));
   setSwitch($('askWhereToSave'), g.askWhereToSave);
   setSwitch($('saveHistory'), g.saveHistory);
   $('historyCount').textContent = g.historyCount ? t('{n} halaman tercatat', { n: g.historyCount.toLocaleString(LOCALE) }) : t('Kosong');
@@ -677,7 +688,7 @@ function permSelect(value, options) {
 function renderPermissions() {
   const p = data.permissions;
   // Bawaan per jenis izin
-  $('permDefaults').replaceChildren(...p.types.filter((tp) => tp.id !== 'popups').map((tp) => {
+  $('permDefaults').replaceChildren(...p.types.filter((tp) => !['popups', 'copy'].includes(tp.id)).map((tp) => {
     const row = document.createElement('div');
     row.className = 'row';
     const text = document.createElement('div');
@@ -719,7 +730,7 @@ function renderPermissions() {
       const text = document.createElement('div');
       text.className = 'text label';
       text.textContent = t(tp.label);
-      const sel = permSelect(perms[tp.id], [['allow', t('Izinkan')], ['deny', t('Tolak')], ['ask', t(tp.id === 'popups' ? 'Bawaan' : 'Tanya')]]);
+      const sel = permSelect(perms[tp.id], [['allow', t('Izinkan')], ['deny', t('Tolak')], ['ask', t(['popups', 'copy'].includes(tp.id) ? 'Bawaan' : 'Tanya')]]);
       sel.onchange = () => call(api.setPermission(origin, tp.id, sel.value));
       row.append(text, sel);
       card.append(row);
@@ -962,7 +973,7 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
-  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups"]) setSwitch($(k), data.extras[k]);
+  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType"]) setSwitch($(k), data.extras[k]);
   setSwitch($('focusMode'), data.focusMode);
   // Daftar catatan per situs (hanya kalau fiturnya menyala).
   $('siteNoteList').replaceChildren(...(data.extras.siteNotes ? data.siteNotes : []).map(({ site, text }) => {

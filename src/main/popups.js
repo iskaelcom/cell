@@ -4,6 +4,8 @@
 //   - yang dibuka adalah tautan yang diklik (target=_blank); atau
 //   - pengguna mengklik, dan yang dibuka situs terkenal (misalnya "Masuk dengan Google").
 // Satu klik hanya bisa membuka satu halaman. Alamat yang ada di daftar filter popup selalu diblokir.
+// Halaman yang membelokkan dirinya sendiri ke situs lain (iklan yang menumpang di klik) ditahan juga, tapi hanya kalau
+// tujuannya ada di daftar filter popup, atau halaman itu baru saja mencoba membuka popup. Pengalihan biasa tidak disentuh.
 const settings = require('./settings');
 const permissions = require('./permissions');
 const adblock = require('./adblock');
@@ -51,6 +53,9 @@ const grant = (wc) => { stateOf(wc).free = Date.now(); };
 // Tautan yang diklik boleh dialihkan lewat situs yang sama (misalnya google.com/url?…), tidak ke situs lain.
 const isLink = (link, url) => !!link && (noHash(link) === noHash(url) || (!!siteOf(link) && siteOf(link) === siteOf(url)));
 
+// href="#" bukan tautan sungguhan.
+const realLink = (s, page) => (noHash(s.link) === noHash(page) ? '' : s.link);
+
 // { ok } atau { ok: false, pressed }. pressed: pengguna baru saja mengklik, jadi perlu diberi tahu.
 function check(wc, url, page = wc.getURL()) {
   if (!enabled()) return { ok: true };
@@ -60,10 +65,43 @@ function check(wc, url, page = wc.getURL()) {
   const own = permissions.get(originOf(page), 'popups', wc.session);
   if (own === 'allow' || (!own && trusted(page))) return { ok: true };
   const pressed = now - s.at < GESTURE_MS;
-  const link = noHash(s.link) === noHash(page) ? '' : s.link; // href="#" bukan tautan sungguhan
-  const ok = pressed && !s.used && (isLink(link, url) || (own !== 'deny' && trusted(url))) && !adblock.isPopupAd(url, page, wc.session);
+  const link = realLink(s, page);
+  const clicked = isLink(link, url);
+  const ad = adblock.isPopupAd(url, page, wc.session, clicked);
+  const ok = pressed && !s.used && (clicked || (own !== 'deny' && trusted(url))) && !ad;
   if (ok) s.used = true;
+  // Popup tanpa diklik, menumpang di tautan lain, atau iklan: situs ini tidak lagi dipercaya soal pengalihan sampai
+  // Cell ditutup. Popup biasa yang ditekan pengguna: hanya sebentar.
+  else markPushy(wc, page, !pressed || (link && !clicked) || ad ? Infinity : now + GESTURE_MS);
   return { ok, pressed };
+}
+
+const pushy = new WeakMap(); // session → Map(situs → sampai kapan)
+function markPushy(wc, page, until) {
+  const name = siteOf(page);
+  if (!name) return;
+  if (!pushy.has(wc.session)) pushy.set(wc.session, new Map());
+  const sites = pushy.get(wc.session);
+  sites.set(name, Math.max(until, sites.get(name) || 0));
+}
+const isPushy = (wc, page) => (pushy.get(wc.session)?.get(siteOf(page)) || 0) > Date.now();
+
+// Alamat ini berasal dari tautan yang baru saja diklik.
+function fromLink(wc, url, page) {
+  const s = stateOf(wc);
+  return Date.now() - s.at < GESTURE_MS && isLink(realLink(s, page), url);
+}
+
+// Halaman mau berpindah sendiri ke alamat lain di tab yang sama: true = tahan.
+function holdRedirect(wc, url, page) {
+  if (!enabled() || !siteOf(url) || !siteOf(page) || siteOf(url) === siteOf(page)) return false;
+  const s = stateOf(wc);
+  const now = Date.now();
+  if (now - s.free < GESTURE_MS) return false;
+  const own = permissions.get(originOf(page), 'popups', wc.session);
+  if (own === 'allow' || (!own && trusted(page)) || trusted(url)) return false;
+  if (fromLink(wc, url, page)) return false;
+  return isPushy(wc, page) || adblock.isPopupAd(url, page, wc.session, true);
 }
 
 // Izinkan / lupakan untuk sebuah situs (sandbox privat: hanya di memori).
@@ -83,16 +121,28 @@ const popupMethods = {
     return false;
   },
 
+  // true = ditahan; alamatnya bisa dilanjutkan dari kolom alamat.
+  redirectHeld(tab, url) {
+    const wc = tab.view.webContents;
+    if (tab.internal || !holdRedirect(wc, url, tab.url)) return false;
+    if (!tab.held) this.flash(t('Halaman ini mencoba pindah ke {site}. Ditahan.', { site: siteOf(url) }), true);
+    tab.held = url;
+    this.emit();
+    return true;
+  },
+
   popupMenu(strip) {
     const tab = strip?.pane2 && strip.focus === 2 ? strip.pane2 : strip;
-    if (!tab?.popups?.length) return [];
+    if (!tab?.popups?.length && !tab?.held) return [];
     const wc = tab.view.webContents;
     const page = tab.url;
     const open = (url) => { this.create(url, { private: tab.private, opener: tab }); };
-    const urls = [...new Set(tab.popups)].filter((u) => /^https?:/.test(u)).reverse();
+    const urls = [...new Set(tab.popups || [])].filter((u) => /^https?:/.test(u)).reverse();
     const short = (u) => { const x = u.replace(/^https?:\/\/(www\.)?/, ''); return (x.length > 55 ? `${x.slice(0, 54)}…` : x).replace(/&/g, '&&'); };
+    const { held } = tab;
     return [
-      ...(originOf(page) ? [{ label: t('Selalu Izinkan Popup di {site}', { site: new URL(page).host }), click: () => { allowSite(wc, page); tab.popups = null; this.flash(t('Popup diizinkan. Klik lagi tombol di halamannya.')); this.emit(); } }] : []),
+      ...(held ? [{ label: t('Lanjutkan ke {site}', { site: siteOf(held) }), click: () => { tab.held = null; wc.loadURL(held).catch(() => {}); } }, { label: short(held), enabled: false }, { type: 'separator' }] : []),
+      ...(originOf(page) ? [{ label: t(held ? 'Selalu Izinkan Popup & Pengalihan di {site}' : 'Selalu Izinkan Popup di {site}', { site: new URL(page).host }).replace(/&/g, '&&'), click: () => { allowSite(wc, page); tab.popups = tab.held = null; this.flash(t('Popup diizinkan. Klik lagi tombol di halamannya.')); this.emit(); } }] : []),
       ...(urls.length ? [{ type: 'separator' }, { label: t('Buka Sekali Saja'), enabled: false }, ...urls.map((u) => ({ label: short(u), click: () => open(u) }))] : []),
       { type: 'separator' },
       { label: t('Atur Popup…'), click: () => this.openSettings('privacy') },
@@ -100,4 +150,4 @@ const popupMethods = {
   },
 };
 
-module.exports = { popupMethods, watch, grant, check, enabled, trusted };
+module.exports = { popupMethods, watch, grant, check, fromLink, enabled, trusted };

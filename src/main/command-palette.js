@@ -9,6 +9,7 @@ const searchKeywords = require('./search-keywords');
 const shortcuts = require('./shortcuts');
 const ocr = require('./ocr');
 const { t } = require('./i18n');
+const { run: runIn } = require('./page-tools');
 
 const WIDTH = 600;
 
@@ -24,6 +25,12 @@ const COMMANDS = [
   { id: 'copyLink', label: 'Salin Tautan Bersih', page: true, run: (x) => x.copyCleanLink() },
   { id: 'reload', label: 'Muat Ulang', page: true, run: (x) => x.active?.view.webContents.reload() },
   { id: 'find', label: 'Cari di Halaman', page: true, run: (x) => x.find?.open() },
+  { id: 'findAll', label: 'Cari di Semua Tab', run: (x) => x.palette.show('text') },
+  { id: 'rename', label: 'Ganti Nama Tab', when: (x) => !!x.activeStrip && !x.activeStrip.internal, run: (x) => x.renameTab(x.activeId) },
+  { id: 'keep', label: 'Kunci Tab / Buka Kunci', when: (x) => !!x.activeStrip && !x.activeStrip.internal, run: (x) => x.toggleKeep(x.activeId) },
+  { id: 'archive', label: 'Lihat Versi Arsip', page: true, when: (x) => x.canArchive(), run: (x) => x.openArchive() },
+  { id: 'images', label: 'Unduh Semua Gambar', page: true, run: (x) => x.imagesPanel?.show() },
+  { id: 'copyUnlock', label: 'Izinkan Klik Kanan & Salin di Situs Ini', page: true, run: (x) => x.toggleCopy() },
   { id: 'bookmark', label: 'Simpan ke Markah', page: true, run: (x) => x.toggleBookmark() },
   { id: 'readLater', label: 'Simpan ke Daftar Baca', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },
   { id: 'poles', label: 'Poles Situs Ini', page: true, when: () => require('./poles').enabled(), run: (x) => x.openPoles() },
@@ -66,6 +73,18 @@ const COMMANDS = [
   { id: 'backup', label: 'Backup & Pulihkan', run: (x) => x.openSettings('data') },
 ];
 
+// Jumlah kemunculan teks di halaman yang terlihat, dan potongan kalimat di sekitar yang pertama.
+const SEARCH = (q) => `(() => {
+  const text = (document.body?.innerText || '').slice(0, 3e6);
+  const re = new RegExp(${JSON.stringify(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))}, 'gi');
+  let n = 0, first = null;
+  for (let m; n < 999 && (m = re.exec(text)); n++) first ||= m;
+  if (!first) return { n: 0 };
+  const one = (s) => s.replace(/\\s+/g, ' ');
+  const before = one(text.slice(Math.max(0, first.index - 30), first.index)).trimStart(), hit = one(first[0]);
+  return { n, text: before + hit + one(text.slice(first.index + first[0].length, first.index + first[0].length + 90)), at: [before.length, before.length + hit.length] };
+})()`;
+
 const words = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
 const matches = (text, ws) => { const s = String(text || '').toLowerCase(); return ws.every((w) => s.includes(w)); };
 
@@ -82,7 +101,7 @@ class CommandPalette {
     this.lv = lazyView(this.scope, {
       preload: 'palette.js', file: 'palette.html', radius: 14,
       setup: (view) => view.webContents.on('blur', () => this.hide()),
-      onLoad: () => { if (this.visible) { this.lv.send('cp:open'); this.query(''); } },
+      onLoad: () => { if (this.visible) { this.lv.send('cp:open', this.mode); this.query(''); } },
     });
     const on = (ch, fn) => this.scope.ipc(ch, (e, ...args) => { if (this.lv.is(e.sender)) fn(...args); });
     on('cp:query', (text) => this.query(String(text || '')));
@@ -94,12 +113,15 @@ class CommandPalette {
 
   toggle() { this.visible ? this.hide() : this.show(); }
 
-  show() {
+  // mode 'text': cari teks di isi semua tab yang terbuka.
+  show(mode = 'all') {
+    this.mode = mode;
+    if (this.visible) this.win.contentView.removeChildView(this.view);
     this.visible = true;
     this.win.contentView.addChildView(this.view);
     this.layout();
     this.view.webContents.focus();
-    this.lv.send('cp:open');
+    this.lv.send('cp:open', mode);
     this.query('');
   }
 
@@ -119,6 +141,7 @@ class CommandPalette {
 
   // Susun hasil: (alamat/cari) → tab → perintah → markah → riwayat.
   query(text) {
+    if (this.mode === 'text') { this.searchPages(text); return; }
     const x = this.tabs;
     const q = text.trim();
     const ws = words(q);
@@ -132,8 +155,8 @@ class CommandPalette {
       const engine = keyword?.name || settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web';
       items.push({ kind: isSearch ? 'search' : 'open', title: q, sub: isSearch ? t('Cari di {engine}', { engine }) : t('Buka alamat'), url });
     }
-    const tabs = x.panes.filter((p) => !ws.length || matches(`${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);
-    for (const p of tabs) items.push({ kind: 'tab', title: p.title || p.url || t('Tab Baru'), sub: p.url, favicon: p.favicon, pane: p, active: p === x.active });
+    const tabs = x.panes.filter((p) => !ws.length || matches(`${p.customName || ''} ${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);
+    for (const p of tabs) items.push({ kind: 'tab', title: p.customName || p.title || p.url || t('Tab Baru'), sub: p.url, favicon: p.favicon, pane: p, active: p === x.active });
     const cmds = COMMANDS.filter((c) => (!c.page || page) && (!c.when || c.when(x)) && (!ws.length || matches(t(c.label) + ' ' + c.label, ws)));
     for (const c of cmds.slice(0, q ? 8 : 6)) items.push({ kind: 'command', title: t(c.label), keys: shortcuts.has(c.id) ? shortcuts.symbols(shortcuts.get(c.id)) : c.keys, cmd: c });
     // Macro tersimpan: "Jalankan macro: <nama>" (hanya kalau fiturnya aktif & sedang mencari).
@@ -153,21 +176,44 @@ class CommandPalette {
       let n = 0;
       for (const h of hist) { if (n >= 5) break; if (seen.has(h.url)) continue; seen.add(h.url); n++; items.push({ kind: 'history', title: h.title || h.url, sub: h.url, favicon: h.favicon, url: h.url }); }
     }
+    this.sendItems(text, items);
+  }
+
+  // text ikut dikirim: halaman mengabaikan hasil untuk ketikan yang sudah berubah.
+  sendItems(text, items) {
     this.items = items;
-    // text ikut dikirim: halaman mengabaikan hasil untuk ketikan yang sudah berubah.
-    this.lv.send('cp:results', text, items.map(({ kind, title, sub, favicon, keys, active }) => ({ kind, title, sub, favicon, keys, active })));
+    this.lv.send('cp:results', text, items.map(({ kind, title, sub, favicon, keys, active, at }) => ({ kind, title, sub, favicon, keys, active, at })));
+  }
+
+  // Tab yang tertidur tidak dibangunkan, jadi isinya tidak ikut dicari.
+  async searchPages(text) {
+    const x = this.tabs;
+    const q = text.trim();
+    const turn = (this.turn = (this.turn || 0) + 1);
+    if (q.length < 2) { this.sendItems(text, []); return; }
+    const panes = x.locked ? [] : x.panes.filter((p) => !p.internal && /^(https?|file):/.test(p.url || '') && !x.stripOf(p)?.lockHidden && !(x.privateLocked && p.private));
+    const awake = panes.filter((p) => !p.sleeping && !p.slept);
+    const found = await Promise.all(awake.map((p) => Promise.race([runIn(p.view.webContents, SEARCH(q)), new Promise((r) => setTimeout(r, 2000, null))])));
+    if (turn !== this.turn || !this.visible || this.mode !== 'text') return;
+    const items = awake.map((p, i) => found[i]?.n > 0 && { kind: 'found', title: `${p.title || p.url} (${found[i].n >= 999 ? '999+' : found[i].n})`, sub: String(found[i].text), at: found[i].at, favicon: p.favicon, pane: p, active: p === x.active, n: found[i].n, text: q })
+      .filter(Boolean).sort((a, b) => b.n - a.n);
+    const asleep = panes.length - awake.length;
+    if (!items.length) items.push({ kind: 'info', title: t('Tidak ditemukan') });
+    if (asleep) items.push({ kind: 'info', title: t('{n} tab yang tertidur tidak ikut dicari.', { n: asleep }) });
+    this.sendItems(text, items);
   }
 
   run(i) {
     const item = this.items[i];
-    if (!item) return;
+    if (!item || item.kind === 'info') return;
     const x = this.tabs;
     this.hide();
-    if (item.kind === 'tab') {
+    if (item.kind === 'tab' || item.kind === 'found') {
       const strip = x.stripOf(item.pane);
       if (strip) {
         if (strip.pane2) strip.focus = item.pane === strip.pane2 ? 2 : 1;
         x.activate(strip.id);
+        if (item.kind === 'found') x.find?.show(item.text);
       }
     } else if (item.kind === 'command') {
       x.focusPage();

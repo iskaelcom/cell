@@ -57,6 +57,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Insecure site warning:** the address bar marks sites that do not use HTTPS
 - **Lookalike address warning:** marks addresses that imitate a well-known site, for example with letters from another alphabet
 - **Pop-up blocker:** sites cannot open windows on their own, except well-known ones like Google. Allow any other site with one button in the address bar
+- **Redirect guard:** a page that tries to send you to an ad is held first, and you decide whether to continue
 - **Camera and microphone indicator:** a red icon on any tab using them, with a click to stop it
 - **Link address:** point at a link to see where it leads
 - **Certificate warning:** explains what is wrong, and lets you continue to your own router or local server
@@ -74,6 +75,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Pinned tabs** that come back when Cell starts
 - **Tab sound icon:** see which tab is playing audio and mute it with a click
 - **Select several tabs:** ⌘-click or ⇧-click, then close, pin, or move them to a workspace together
+- **Rename and lock tabs:** give a tab your own name, or lock it so it cannot be closed by accident
+- **Search all tabs (⌥⌘F):** find text inside every open tab
 - **Back button history:** right-click or hold the button to jump to a specific page
 - **⌃Tab to the most recently used tab** *(optional)*
 - **Recently closed and duplicate:** reopen any recently closed tab from a list, or copy a tab together with its back history
@@ -98,6 +101,9 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Reading list** *(optional)*: save pages for later
 - **Zoom** remembered for each site
 - **Find in page (⌘F)** and **print or save as PDF (⌘P)**
+- **Right-click and copy:** allow them again on sites that turn them off
+- **Archived versions:** look for a copy of a missing page on the Wayback Machine
+- **Readable JSON:** JSON data is shown in color and can be collapsed
 
 ### Tools
 - **Screenshots:** the visible area, a selected area, or the full page
@@ -107,7 +113,9 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Color picker:** click any point on a page to copy its color code
 - **Save tables as CSV:** right-click a table on a page, then open it in Excel or Numbers
 - **Save pages for offline:** a single HTML file with its images included, readable in any browser without internet
+- **Download all images:** pick images on a page and save them to one folder at once
 - **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
+- **Folder per file type** *(optional)*: images, documents, videos, and audio go to their own folders
 - **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
 - **Paste and go:** right-click the address bar to open the address on your clipboard
 - **Send to phone:** a QR code created on your device
@@ -130,7 +138,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ### Bookmarks and data
 - **Bookmarks:** nested folders, drag and drop, and a bookmarks bar
 - **History:** search and remove past pages (⌘Y)
-- **Trails** *(optional)*: see which page led you to each page, shown as a tree, and continue from any point
+- **Trails** *(optional)*: see which page led you to each page, shown as a tree, and continue from any point. Name a trail, pin it, or reopen all of its pages
 - **Import** bookmarks and history from Chrome, Edge, Brave, Arc or Safari, or bookmarks from an HTML file
 - **Export** bookmarks to a standard HTML file
 - **Backup and restore** in a single file. Passwords are not included
@@ -149,6 +157,7 @@ Most of them can be changed in Settings → Shortcuts.
 | Address bar | ⌘L |
 | Command palette | ⌘K |
 | Find in page | ⌘F |
+| Search all tabs | ⌥⌘F |
 | Bookmark this page | ⌘D |
 | Copy clean link | ⇧⌘C |
 | Reader mode | ⌥⌘R |
@@ -166,6 +175,7 @@ Besides the sites you open, Cell makes these connections:
 
 - **Filter lists** for the ad blocker are downloaded from their maintainers, such as EasyList and uBlock Origin.
 - **DNS over HTTPS** is set to Automatic with Cloudflare by default. You can change the provider or turn it off in Settings.
+- **web.archive.org** receives a page's address only if you choose to view its archived version.
 
 ## Known limitations
 

@@ -44,4 +44,12 @@ function screens(s) {
   $('screens').hidden = false;
 }
 
-window.ask.get().then((s) => { if (s) (s.kind === 'login' ? login : screens)(s); });
+function rename(s) {
+  $('nameText').value = s.value;
+  $('nameText').placeholder = s.original;
+  $('name').onsubmit = (e) => { e.preventDefault(); window.ask.done({ name: $('nameText').value }); };
+  $('name').hidden = false;
+  $('nameText').select();
+}
+
+window.ask.get().then((s) => { if (s) ({ login, screens, name: rename })[s.kind](s); });

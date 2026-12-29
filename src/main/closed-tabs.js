@@ -15,20 +15,20 @@ function trail(tab) {
 }
 
 const label = (x) => {
-  const text = String(x.title || x.url).replace(/\s+/g, ' ').trim();
+  const text = String(x.name || x.title || x.url).replace(/\s+/g, ' ').trim();
   return (text.length > 50 ? `${text.slice(0, 49)}…` : text).replace(/&/g, '&&');
 };
 
 const closedTabMethods = {
   rememberClosed(tab) {
     if (isBlank(tab.url) || tab.private) return;
-    this.closedTabs.push({ url: tab.url, title: tab.title, favicon: tab.favicon, trail: trail(tab) });
+    this.closedTabs.push({ url: tab.url, title: tab.title, favicon: tab.favicon, name: tab.customName, trail: trail(tab) });
     if (this.closedTabs.length > MAX) this.closedTabs.shift();
   },
 
   // Buka tab dari data yang disimpan.
-  openSaved({ url, title, favicon, trail: saved }, options = {}) {
-    const tab = this.create(url, { ...options, activate: false, sleep: { title, favicon } });
+  openSaved({ url, title, favicon, name, trail: saved }, options = {}) {
+    const tab = this.create(url, { ...options, activate: false, sleep: { title, favicon, name } });
     if (saved && tab.sleeping) { tab.sleeping = false; tab.slept = { ...saved }; }
     this.activate(tab.id);
     return tab;

@@ -7,7 +7,7 @@ const trails = require('./trails');
 // isPrivate(webContents): apakah halaman Riwayat ini ada di jendela privat (tampilkan riwayat privat).
 // sandboxesOf(webContents): sandbox privat di jendela halaman Riwayat ini.
 // openNodes(): id halaman yang sedang terbuka di tab. openNode: lanjutkan jejak dari halaman itu.
-function registerHistoryIpc({ isHistory, historyContents, openUrl, openNodes, openNode, onSetting, isPrivate = () => false, sandboxesOf = () => null }) {
+function registerHistoryIpc({ isHistory, historyContents, openUrl, openNodes, openNode, openMany, onSetting, isPrivate = () => false, sandboxesOf = () => null }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (e, ...args) => {
     if (!isHistory(e.sender)) throw new Error('ditolak');
     return fn(...args, e.sender); // pengirim terakhir: untuk tahu jendela asal
@@ -41,6 +41,12 @@ function registerHistoryIpc({ isHistory, historyContents, openUrl, openNodes, op
   handle('ch:openNode', (id, background, sender) => {
     const entry = history.byId(String(id), { private: isPrivate(sender) });
     if (entry) openNode(entry, !!background, sender);
+  });
+  handle('ch:mark', (id, patch, sender) => { if (patch && typeof patch === 'object') history.mark(String(id), patch, { private: isPrivate(sender) }); });
+  handle('ch:openMany', (ids, sender) => {
+    const priv = isPrivate(sender);
+    const list = (Array.isArray(ids) ? ids : []).map((id) => history.byId(String(id), { private: priv })).filter(Boolean);
+    openMany(list, sender);
   });
   // Halaman di Jejak bisa mewakili beberapa kunjungan: semuanya dihapus.
   handle('ch:removeNodes', (ids, sender) => {

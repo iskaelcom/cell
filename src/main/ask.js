@@ -1,9 +1,9 @@
-// Jendela tanya kecil yang menempel di jendela Cell: login HTTP (router, NAS, situs kantor) dan pilih layar untuk dibagikan.
+// Jendela tanya kecil yang menempel di jendela Cell: login HTTP (router, NAS, situs kantor), pilih layar untuk dibagikan, dan nama tab.
 // Satu per satu per jendela; dibatalkan otomatis kalau jendelanya ditutup atau dikunci.
 const { BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 
-const SIZE = { login: [380, 300], screens: [640, 480] };
+const SIZE = { login: [380, 300], screens: [640, 480], name: [380, 206] };
 const open = new Map(); // webContents id → { win, parent, state, finish }
 const queues = new WeakMap(); // jendela induk → janji pertanyaan terakhir
 
