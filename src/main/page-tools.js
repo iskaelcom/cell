@@ -106,6 +106,7 @@ const pageToolMethods = {
   // Pesan dari halaman lewat preload.
   pageTool(what, value, tab, url) {
     if (String(what).startsWith('pw:')) { this.loginMessage(tab, what, value, url); return; }
+    if (what === 'draft' || what === 'draftSent') { this.draftMessage(tab, what, value, url); return; }
     if (what === 'spot' && !tab.private && url) readingSpots.set(url, value);
     if (what === 'speakRate' && readAloud.RATES.includes(value)) settings.set('readAloudRate', value);
   },

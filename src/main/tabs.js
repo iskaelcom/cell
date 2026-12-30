@@ -23,6 +23,8 @@ const popups = require('./popups');
 const unlockCopy = require('./unlock-copy');
 const archive = require('./archive');
 const jsonView = require('./json-view');
+const drafts = require('./drafts');
+const { qrReadMethods } = require('./qr-read');
 const { tabKeepMethods, clean: cleanName } = require('./tab-keep');
 const { linkStatusMethods } = require('./link-status');
 const { tabOrderMethods } = require('./tab-order');
@@ -331,6 +333,7 @@ class TabManager {
     if (response !== 0 || tab.view.webContents.isDestroyed()) return;
     const visited = history.search('', { limit: Infinity, private: !!tab.private, sandboxes: tab.private ? [tab.sandbox] : null }).map((e) => e.url);
     await siteData.clear(tab.view.webContents.session, tab.url, visited);
+    if (!tab.private) drafts.removeSite(site);
     if (!tab.slept && !tab.sleeping && !tab.view.webContents.isDestroyed()) tab.view.webContents.reload(); // tab tidur dimuat saat dibuka
     this.flash(t('Data {site} dihapus', { site }));
   }
@@ -804,7 +807,7 @@ class TabManager {
     this.watchWalk(wc);
     wc.on('update-target-url', (_e, url) => this.showLinkStatus(tab, url));
     // Poles: tampilan per situs diterapkan setiap halaman siap.
-    wc.on('dom-ready', () => { if (!tab.internal) { jsonView.show(run, wc); poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); this.resumeReading(tab); } });
+    wc.on('dom-ready', () => { if (!tab.internal) { jsonView.show(run, wc); poles.apply(wc, wc.getURL()); this.showHighlights(tab); this.loginReady(tab); this.resumeReading(tab); this.watchDrafts(tab, run); } });
     // Belah layar: halaman yang diklik jadi aktif; event mouse dipakai untuk menggeser pembatas.
     wc.on('focus', () => {
       // Tab kosong / tab baru yang baru dibuat merebut fokus sendiri (bukan diklik): kembalikan ke kolom alamat,
@@ -835,6 +838,7 @@ class TabManager {
     });
     wc.on('did-navigate', (_e, url, code) => {
       if (tab.internal) return;
+      this.draftArrived(tab, code);
       this.loginNavigated(tab);
       // Halaman mode baca (data:): bilah alamat tetap menunjukkan alamat artikel aslinya.
       if (tab.reader && url.startsWith('data:')) { changed(); return; }
@@ -868,6 +872,7 @@ class TabManager {
       if (tab.url.split('#')[0] !== url.split('#')[0]) tab.gone = false;
       tab.url = url;
       this.trailInPage(tab, url);
+      this.watchDrafts(tab, run);
       changed();
       if (moved) this.showHighlights(tab, true);
     });
@@ -1636,7 +1641,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

@@ -30,6 +30,7 @@ const COMMANDS = [
   { id: 'keep', label: 'Kunci Tab / Buka Kunci', when: (x) => !!x.activeStrip && !x.activeStrip.internal, run: (x) => x.toggleKeep(x.activeId) },
   { id: 'archive', label: 'Lihat Versi Arsip', page: true, when: (x) => x.canArchive(), run: (x) => x.openArchive() },
   { id: 'images', label: 'Unduh Semua Gambar', page: true, run: (x) => x.imagesPanel?.show() },
+  { id: 'qrRead', label: 'Baca Kode QR di Halaman', page: true, when: (x) => x.canReadQr(), run: (x) => x.readQr() },
   { id: 'copyUnlock', label: 'Izinkan Klik Kanan & Salin di Situs Ini', page: true, run: (x) => x.toggleCopy() },
   { id: 'bookmark', label: 'Simpan ke Markah', page: true, run: (x) => x.toggleBookmark() },
   { id: 'readLater', label: 'Simpan ke Daftar Baca', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },

@@ -4,7 +4,7 @@ const { EventEmitter } = require('events');
 const settings = require('./settings');
 
 const MAX_ENTRIES = 10000;
-const events = new EventEmitter(); // 'changed', 'cleared' (riwayat biasa dikosongkan)
+const events = new EventEmitter(); // 'changed', 'cleared' (riwayat biasa dikosongkan), 'removed' (alamat yang dihapus)
 let entries = null; // terbaru di depan
 let saveTimer = null;
 let emitTimer = null;
@@ -158,9 +158,11 @@ function relink(l, gone) {
 
 function remove(ids, { private: priv = false } = {}) {
   const set = new Set(ids);
+  const urls = priv ? [] : load().filter((e) => set.has(e.id)).map((e) => e.url);
   relink(list(priv), set);
   if (priv) privateEntries = privateEntries.filter((e) => !set.has(e.id));
   else entries = load().filter((e) => !set.has(e.id));
+  if (urls.length) events.emit('removed', urls);
   changed(priv);
 }
 

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 const settings = require('./settings');
+const fileRisk = require('./file-risk');
 const { t } = require('./i18n');
 
 const MAX_ITEMS = 300;
@@ -163,6 +164,7 @@ function follow(ses, item, entry) {
     entry.paused = entry.broken = false;
     entry.state = state; // completed | cancelled | interrupted
     entry.endedAt = Date.now();
+    if (state === 'completed' && fileRisk.inspectFile(entry.path, entry.filename)?.kind === 'disguise') entry.disguise = true;
 
     // Dialog "Simpan Sebagai…" dibatalkan: tidak perlu dicatat.
     if (state === 'cancelled' && !chosen) items = load().filter((d) => d.id !== entry.id);
@@ -171,7 +173,7 @@ function follow(ses, item, entry) {
     if (state === 'cancelled') return;
     if (state === 'completed') unseen++;
     changed({ now: true });
-    const n = new Notification({ title: t(state === 'completed' ? 'Download selesai' : 'Download gagal'), body: entry.filename });
+    const n = new Notification({ title: t(entry.disguise ? 'Hati-hati, file ini menyamar' : state === 'completed' ? 'Download selesai' : 'Download gagal'), body: fileRisk.shown(entry.filename) });
     if (state === 'completed') { n.on('click', () => shell.showItemInFolder(entry.path)); app.dock?.downloadFinished(entry.path); }
     n.show();
   });
@@ -260,6 +262,8 @@ function list() {
   return load().map(({ part, ...d }) => ({
     ...d,
     resumable: !!part || !!d.paused || !!d.broken,
+    filename: fileRisk.shown(d.filename),
+    disguise: d.disguise || fileRisk.inspect(d.filename)?.kind === 'disguise',
     exists: d.state === 'completed' ? fs.existsSync(d.path) : undefined,
   }));
 }
@@ -282,7 +286,7 @@ function summary() {
 
 const find = (id) => load().find((d) => d.id === id);
 
-function open(id) { const d = find(id); if (d && fs.existsSync(d.path)) shell.openPath(d.path); }
+function open(id, win = null) { const d = find(id); if (d && fs.existsSync(d.path)) fileRisk.open(win, d); } // yang berisiko ditanya dulu
 function reveal(id) { const d = find(id); if (d && fs.existsSync(d.path)) shell.showItemInFolder(d.path); }
 function cancel(id) { live.get(id)?.cancel(); }
 function retry(id) { const d = find(id); if (d) (sessions.get(id) || session.defaultSession).downloadURL(d.url); }

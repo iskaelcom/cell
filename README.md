@@ -103,6 +103,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Find in page (⌘F)** and **print or save as PDF (⌘P)**
 - **Right-click and copy:** allow them again on sites that turn them off
 - **Archived versions:** look for a copy of a missing page on the Wayback Machine
+- **Dangerous file warning:** Cell asks before opening a download that can run programs, especially one with a misleading name like `invoice.pdf.exe`
+- **Restore unsent text** *(optional)*: text you had not sent is offered again if the page reloads or closes. Stored encrypted on your device for up to 7 days
 - **Readable JSON:** JSON data is shown in color and can be collapsed
 
 ### Tools
@@ -110,6 +112,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Screenshot frames** *(optional)*: a colored background, shadow and window bar around the image
 - **Screenshot markup:** add arrows, boxes and text, change the frame, or hide private parts before sharing
 - **Copy text from an area:** drag over part of a page to copy the text in it, even inside images. Read on your device (macOS only)
+- **Read QR codes:** right-click a QR code on a page to see its address before opening it. Read on your device (macOS only)
+- **Search with an image:** right-click an image to look for its source on Google Lens or Yandex
 - **Color picker:** click any point on a page to copy its color code
 - **Save tables as CSV:** right-click a table on a page, then open it in Excel or Numbers
 - **Save pages for offline:** a single HTML file with its images included, readable in any browser without internet
@@ -176,6 +180,7 @@ Besides the sites you open, Cell makes these connections:
 - **Filter lists** for the ad blocker are downloaded from their maintainers, such as EasyList and uBlock Origin.
 - **DNS over HTTPS** is set to Automatic with Cloudflare by default. You can change the provider or turn it off in Settings.
 - **web.archive.org** receives a page's address only if you choose to view its archived version.
+- **Google Lens or Yandex** receives an image's address only if you choose to search with that image.
 
 ## Known limitations
 

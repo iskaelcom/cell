@@ -55,7 +55,7 @@ li.openable { cursor: default; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 li.missing .name { color: var(--muted); text-decoration: line-through; }
 .meta { color: var(--muted); font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-li.failed:not(.resumable) .meta { color: var(--red); }
+li.disguise:not(.missing) .meta, li.disguise:not(.missing) .name, li.failed:not(.resumable) .meta { color: var(--red); }
 .bar { display: none; height: 4px; border-radius: 2px; background: var(--line); margin-top: 5px; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width 0.25s; }
 li.progressing .bar { display: block; }

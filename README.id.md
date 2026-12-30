@@ -103,6 +103,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Cari di halaman (⌘F)** dan **cetak atau simpan sebagai PDF (⌘P)**
 - **Klik kanan dan salin:** izinkan lagi di situs yang mematikannya
 - **Versi arsip:** halaman yang sudah hilang bisa dicari salinannya di Wayback Machine
+- **Peringatan file berbahaya:** Cell bertanya dulu sebelum membuka unduhan yang bisa menjalankan program, terutama yang namanya menipu seperti `faktur.pdf.exe`
+- **Pulihkan tulisan** *(opsional)*: tulisan yang belum terkirim ditawarkan lagi kalau halamannya termuat ulang atau tertutup. Disimpan terenkripsi di perangkatmu, paling lama 7 hari
 - **JSON rapi:** data JSON ditampilkan berwarna dan bisa dilipat
 
 ### Alat
@@ -110,6 +112,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Bingkai screenshot** *(opsional)*: latar warna, bayangan, dan bilah jendela di sekeliling gambar
 - **Coret screenshot:** tambahkan panah, kotak, dan teks, ganti bingkainya, atau samarkan bagian rahasia sebelum dibagikan
 - **Salin teks dari area:** seret area untuk menyalin tulisannya, termasuk yang ada di dalam gambar. Dibaca di perangkatmu (hanya macOS)
+- **Baca kode QR:** klik kanan kode QR di halaman untuk melihat alamatnya sebelum dibuka. Dibaca di perangkatmu (hanya macOS)
+- **Cari dengan gambar:** klik kanan gambar untuk mencari sumbernya di Google Lens atau Yandex
 - **Ambil warna:** klik satu titik di halaman untuk menyalin kode warnanya
 - **Simpan tabel ke CSV:** klik kanan tabel di halaman, lalu buka di Excel atau Numbers
 - **Simpan halaman untuk offline:** satu file HTML lengkap dengan gambarnya, bisa dibuka di browser mana pun tanpa internet
@@ -176,6 +180,7 @@ Selain situs yang kamu buka, Cell membuat koneksi berikut:
 - **Daftar filter** pemblokir iklan diunduh dari pengelolanya, misalnya EasyList dan uBlock Origin.
 - **DNS over HTTPS** bawaannya Otomatis lewat Cloudflare. Penyedianya bisa diganti atau dimatikan di Pengaturan.
 - **web.archive.org** menerima alamat sebuah halaman hanya kalau kamu memilih melihat versi arsipnya.
+- **Google Lens atau Yandex** menerima alamat sebuah gambar hanya kalau kamu memilih mencari dengan gambar itu.
 
 ## Keterbatasan
 

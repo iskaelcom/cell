@@ -74,7 +74,7 @@ app.on('before-quit', (e) => {
   if (unsaved.guardQuit(app, allTabs(), e)) return; // ada perubahan belum disimpan? tanya dulu
   quitting = true;
   // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
-  for (const store of [siteNotes, highlights, require('./reading-spots'), siteLimits, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
+  for (const store of [siteNotes, highlights, require('./reading-spots'), require('./drafts'), siteLimits, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
 });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {

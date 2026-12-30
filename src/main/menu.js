@@ -10,6 +10,7 @@ const readingList = require('./reading-list');
 const poles = require('./poles');
 const shortcuts = require('./shortcuts');
 const ocr = require('./ocr');
+const imageSearch = require('./image-search');
 
 const key = (id) => shortcuts.get(id) || undefined; // kombinasi yang berlaku sekarang
 
@@ -146,6 +147,7 @@ function buildAppMenu(tabs) {
         { label: t('Screenshot Area…'), accelerator: key('shotArea'), click: () => tabs.screenshotArea() },
         { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), click: () => tabs.screenshot(true) },
         ...(ocr.available() ? [{ label: t('Salin Teks dari Area…'), accelerator: key('ocr'), click: () => tabs.copyAreaText() }] : []),
+        ...(ocr.available() ? [{ label: t('Baca Kode QR di Halaman'), click: () => tabs.readQr() }] : []),
         { label: t('Ambil Warna…'), accelerator: key('color'), click: () => tabs.pickColor() },
         ...(tabs.phoneOn() ? [{ label: t('Tampilan HP / Biasa'), click: () => tabs.togglePhone() }] : []),
         ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr() }] : []),
@@ -268,11 +270,17 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
       { label: t('Simpan Gambar'), click: () => wc.downloadURL(p.srcURL) },
       { label: t('Simpan Gambar Sebagai…'), click: () => { askWhereToSave(p.srcURL); wc.downloadURL(p.srcURL); } },
       { label: t('Salin Gambar'), click: () => wc.copyImageAt(p.x, p.y) },
+      ...(imageSearch.searchable(p.srcURL) ? [{ label: t('Cari dengan Gambar Ini'), submenu: imageSearch.items(p.srcURL, (url) => tabs.create(url, { private: tab.private, opener: tab })) }] : []),
       { label: t('Salin Alamat Gambar'), click: () => clipboard.writeText(p.srcURL) },
       { label: t('Unduh Semua Gambar…'), click: () => tabs.imagesPanel?.show(tab) },
       { label: t('Buka Gambar di Tab Baru'), click: () => tabs.create(p.srcURL, { activate: false, private: tab.private, opener: tab }) },
       { type: 'separator' },
     );
+  }
+  // Kode QR bisa berupa gambar, canvas, atau SVG: dibaca dari tampilan halamannya.
+  if ((p.mediaType === 'image' || p.mediaType === 'canvas') && tabs.canReadQr(tab)) {
+    const { width, height } = tab.view.getBounds();
+    items.push({ label: t('Baca Kode QR'), click: () => tabs.readQr(tab, { x: p.x / width, y: p.y / height }) }, { type: 'separator' });
   }
   if (p.isEditable) {
     items.push({ role: 'cut', label: t('Potong') }, { role: 'copy', label: t('Salin') }, { role: 'paste', label: t('Tempel') }, { type: 'separator' });

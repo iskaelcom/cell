@@ -37,7 +37,7 @@ class DownloadsPanel {
     const action = (fn) => (...args) => { this.keepOpenUntil = Date.now() + 1500; fn(...args); };
     on('dlp:resize', (h) => { this.height = Math.max(100, Math.ceil(h)); this.layout(); });
     on('dlp:close', () => this.hide());
-    on('dlp:open', action((id) => downloads.open(id)));
+    on('dlp:open', action((id) => downloads.open(id, win)));
     on('dlp:reveal', action((id) => downloads.reveal(id)));
     on('dlp:cancel', action((id) => downloads.cancel(id)));
     on('dlp:pause', action((id) => downloads.pause(id)));

@@ -58,8 +58,9 @@ function row(d) {
     if (d.resumable) { bar.classList.remove('indeterminate'); meta.textContent = `${t(d.paused ? 'Dijeda' : 'Terputus')} · ${meta.textContent}`; }
   } else if (d.state === 'completed') {
     li.classList.add('done');
+    li.classList.toggle('disguise', !!d.disguise);
     if (!d.exists) li.classList.add('missing');
-    meta.textContent = [d.exists ? size(d.total) : t('File sudah dihapus'), source, when(d.endedAt || d.startedAt)].filter(Boolean).join(' · ');
+    meta.textContent = [d.disguise && t('File ini menyamar'), d.exists ? size(d.total) : t('File sudah dihapus'), source, when(d.endedAt || d.startedAt)].filter(Boolean).join(' · ');
   } else {
     li.classList.add('failed');
     if (d.resumable) li.classList.add('resumable');

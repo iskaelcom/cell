@@ -51,6 +51,7 @@ const DEFAULTS = {
   readAloudRate: 1,
   highlights: false,       // stabilo
   blockPopups: true,       // popup diblokir kecuali di situs terkenal (popups.js)
+  drafts: false,           // pulihkan tulisan yang belum terkirim (drafts.js)
   jsonView: true,          // JSON ditampilkan rapi (json-view.js)
   linkStatus: true,        // alamat tautan yang disorot di kiri bawah (link-status.js)
   tabMru: false,           // ⌃Tab ke tab yang terakhir dipakai (tab-order.js)
