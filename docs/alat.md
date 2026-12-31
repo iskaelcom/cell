@@ -23,6 +23,9 @@ Kembali ke [daftar isi](README.md).
 **Unduhan**
 - [Unduhan](#unduhan)
 - [Jeda dan lanjutkan unduhan](#jeda-dan-lanjutkan-unduhan)
+- [Percepat unduhan besar](#percepat-unduhan-besar)
+- [Unduh video dari halaman](#unduh-video-dari-halaman)
+- [Antrean dan batas kecepatan](#antrean-dan-batas-kecepatan)
 - [Progres di Dock](#progres-di-dock)
 - [Folder per jenis berkas](#folder-per-jenis-berkas)
 
@@ -451,11 +454,80 @@ Electron menghapus file yang belum selesai saat aplikasi ditutup. Nama kedua mem
 
 - Unduhan privat tidak bisa dilanjutkan setelah Cell ditutup.
 - Unduhan yang ukuran totalnya tidak diketahui juga tidak bisa dilanjutkan.
-- Setelah Cell crash, unduhan diulang dari awal, karena langkah penyimpanan tadi tidak sempat berjalan.
+- Setelah Cell crash, unduhan diulang dari awal, karena langkah penyimpanan tadi tidak sempat berjalan. Pengecualiannya unduhan yang dipecah, lihat di bawah.
 - Kalau "Daftar unduhan" dipilih untuk dihapus saat Cell ditutup, sisa unduhan tidak disimpan.
 - Menghapus unduhan dari daftar ikut menghapus file `.cellpart`-nya.
 
 **Kode:** [downloads.js](../src/main/downloads.js)
+
+## Percepat unduhan besar
+
+**Bawaan:** mati (`downloadSplit: false`). Nyalakan di Pengaturan → Umum → Download.
+
+File di atas 10 MB dipecah menjadi 4 bagian yang diunduh bersamaan. Hasilnya terasa kalau server membatasi kecepatan tiap koneksi. Kalau internetnya sendiri yang sudah penuh, kecepatannya sama saja.
+
+### Cara kerja
+
+1. Unduhan dimulai dengan cara biasa. Sambil jalan, Cell meminta 1 byte dari file yang sama untuk memastikan server mendukung permintaan sebagian (`Range`), dan ukuran serta tanda versinya cocok.
+2. Kalau cocok, unduhan biasa dihentikan dan diganti 4 permintaan. Kalau tidak, unduhan biasa diteruskan.
+3. Tiap bagian ditulis langsung ke tempatnya di satu file `.cellpart`, jadi tidak ada penggabungan di akhir.
+4. Pekerja yang selesai duluan mengambil separuh sisa bagian terpanjang.
+5. Posisi tiap bagian dicatat di `downloads.json` setiap beberapa detik, jadi unduhan bisa dilanjutkan juga setelah Cell crash.
+
+Di panel unduhan, bilah progresnya terisi di beberapa tempat sekaligus, dengan keterangan seperti `4 bagian · 8,2 MB/dtk`. Kecepatan dan sisa waktu juga tampil untuk unduhan biasa.
+
+Permintaannya lewat session tab asalnya, sehingga cookie, proxy, DNS aman, dan pemeriksaan sertifikat tetap sama.
+
+### Kalau server bermasalah
+
+- **Menolak koneksi tambahan:** pekerja yang ditolak mundur, bagiannya diteruskan yang lain.
+- **Koneksi putus:** bagian itu dilanjutkan dari posisi terakhirnya, sampai 5 kali percobaan tanpa kemajuan.
+- **File di server berganti di tengah jalan:** diulang dari awal dengan cara biasa, supaya isinya tidak tercampur.
+
+### Batasan
+
+- Hanya 4 bagian, karena HTTP/1.1 membatasi 6 koneksi per server dan halamannya juga membutuhkannya.
+- Unduhan dari formulir (POST) biasanya tidak bisa dipecah.
+- Unduhan dari tab privat dipecah juga, tapi tidak bisa dilanjutkan setelah Cell ditutup.
+
+**Kode:** [split-download.js](../src/main/split-download.js), [net-stream.js](../src/main/net-stream.js), [downloads.js](../src/main/downloads.js)
+
+## Unduh video dari halaman
+
+**Bawaan:** mati (`videoGrab: false`). Nyalakan di Pengaturan → Umum → Download.
+
+Kalau halaman memutar video yang bisa diunduh, ikon video muncul di toolbar. Klik untuk memilih kualitasnya. Hasilnya masuk ke daftar unduhan. Bisa juga dari ⌘K.
+
+### Cara kerja
+
+1. Cell memperhatikan jawaban server untuk halaman itu dan mencatat alamat video: file langsung (MP4, WebM) dan daftar putar HLS (`.m3u8`). Catatannya hanya di memori, dan hilang saat halaman berganti.
+2. File langsung diunduh seperti unduhan biasa, termasuk dipecah kalau fitur itu menyala.
+3. Untuk HLS, potongannya diunduh 4 sekaligus dan ditulis menurut urutannya. Enkripsi AES-128 biasa dibuka dengan kunci yang memang dibagikan server ke setiap penonton.
+4. Potongan disusun jadi satu MP4 di thread terpisah memakai [Mediabunny](https://mediabunny.dev) (MPL-2.0). Gambar dan suara disalin apa adanya, jadi kualitasnya tidak turun. Suara yang datang terpisah digabung di sini.
+
+### Batasan
+
+- YouTube tidak didukung: alamat videonya sengaja diacak, dan ketentuannya melarang unduhan seperti ini.
+- Video yang dilindungi DRM dan siaran langsung ditolak.
+- Video DASH (`.mpd`) belum didukung.
+- Untuk HLS, jeda dan lanjut hanya bisa selama Cell terbuka. Setelah ditutup, diulang dari awal.
+- Selama disusun, dibutuhkan ruang disk sekitar dua kali ukuran videonya.
+
+**Kode:** [video-grab.js](../src/main/video-grab.js), [hls.js](../src/main/hls.js), [media-mux.js](../src/main/media-mux.js)
+
+## Antrean dan batas kecepatan
+
+**Bawaan:** tanpa batas (`downloadMax: 0`, `downloadLimit: 0`). Atur di Pengaturan → Umum → Download.
+
+- **Unduhan bersamaan:** 1, 2, 3, atau 5. Yang lain menunggu giliran, dan jalan sendiri begitu ada yang selesai, dijeda, atau terputus. Tombol lanjut di panel memulainya sekarang juga, di luar antrean.
+- **Batas kecepatan:** dibagi oleh semua unduhan. Cell membaca data lebih lambat, sehingga server ikut mengirim lebih lambat.
+
+### Batasan
+
+- Batas kecepatan memakai cara yang sama dengan unduhan dipecah, jadi tidak berlaku untuk server yang tidak mendukung permintaan sebagian, dan file di bawah 1 MB.
+- Unduhan yang masih menunggu saat Cell ditutup perlu diulang dengan tombol ulangi.
+
+**Kode:** [downloads.js](../src/main/downloads.js), [net-stream.js](../src/main/net-stream.js)
 
 ## Progres di Dock
 

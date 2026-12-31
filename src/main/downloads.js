@@ -6,6 +6,7 @@ const path = require('path');
 const { EventEmitter } = require('events');
 const settings = require('./settings');
 const fileRisk = require('./file-risk');
+const { SplitDownload, MIN_SIZE } = require('./split-download');
 const { t } = require('./i18n');
 
 const MAX_ITEMS = 300;
@@ -52,6 +53,7 @@ const reserved = new Set(); // path yang sedang dipakai download aktif
 const sessions = new Map(); // id -> session asalnya (unduhan privat diulang di session privat)
 const resuming = new Map(); // path -> catatan yang sedang dilanjutkan setelah Cell dibuka lagi
 const askFor = new Set();   // URL yang download berikutnya lewat dialog "Simpan Sebagai…"
+const whole = new Set();    // URL yang download berikutnya tidak dipecah (servernya ternyata tidak cocok)
 let saveTimer = null;
 let emitTimer = null;
 
@@ -59,11 +61,13 @@ function load() {
   if (items) return items;
   items = (settings.read('downloads.json') || []).map((d) =>
     // Download yang masih berjalan saat Cell ditutup dianggap terputus.
-    (d.state === 'progressing' ? { ...d, state: 'interrupted', paused: false, broken: false } : d));
+    (d.state === 'progressing' ? { ...d, state: 'interrupted', paused: false, broken: false, queued: false } : d));
   return items;
 }
 
+let savedAt = 0;
 function save() {
+  savedAt = Date.now();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => settings.write('downloads.json', load().filter((d) => !d.ephemeral).slice(0, MAX_ITEMS)), 500);
 }
@@ -114,6 +118,7 @@ function track(ses, { ephemeral = false } = {}) {
 
     if (askFor.delete(item.getURL()) || settings.get('askWhereToSave')) item.setSaveDialogOptions({ title: t('Simpan'), defaultPath: target });
     else item.setSavePath(target);
+    const plain = whole.delete(item.getURL());
 
     let page = null;
     try { page = webContents?.getURL() || null; } catch { /* tab sudah ditutup */ }
@@ -133,7 +138,35 @@ function track(ses, { ephemeral = false } = {}) {
     if (ephemeral) entry.ephemeral = true;
     load().unshift(entry);
     follow(ses, item, entry);
+    admit(item, entry);
+    if (!plain) maybeSplit(ses, item, entry);
   });
+}
+
+// Kecepatan tiap unduhan, dirata-ratakan supaya angkanya tidak melompat-lompat. Tidak disimpan.
+const speeds = new Map(); // id -> { at, received, rate }
+function measure(id, received) {
+  const now = Date.now();
+  const s = speeds.get(id);
+  if (!s || received < s.received) { speeds.set(id, { at: now, received, rate: null }); return; }
+  if (now - s.at < 1000) return;
+  const rate = ((received - s.received) * 1000) / (now - s.at);
+  speeds.set(id, { at: now, received, rate: s.rate === null ? rate : s.rate * 0.6 + rate * 0.4 });
+}
+const speedOf = (id) => { const s = speeds.get(id); return s && Date.now() - s.at < 4000 ? s.rate : null; }; // lama tanpa data: tidak ditampilkan
+
+// Keterangan berjalan untuk panel: kecepatan, sisa waktu, dan bagian file yang belum terisi.
+function liveInfo(d, split) {
+  if (d.state === 'completed' || d.state === 'cancelled') return {};
+  const item = live.get(d.id);
+  const total = d.total || (d.progress > 0 ? d.received / d.progress : 0);
+  const speed = item && !d.paused && !d.broken ? speedOf(d.id) : null;
+  return {
+    speed,
+    left: speed > 0 && total ? Math.max(0, total - d.received) / speed : null,
+    connections: speed !== null ? item.getConnections?.() || 0 : 0,
+    gaps: split && !split.single && split.total ? split.parts.map((p) => [p.at / split.total, p.end / split.total]).sort((a, b) => a[0] - b[0]) : null,
+  };
 }
 
 // Ikuti jalannya satu unduhan sampai selesai.
@@ -144,30 +177,41 @@ function follow(ses, item, entry) {
   changed({ persist: true, now: true });
 
   item.on('updated', (_ev, state) => {
+    if (live.get(entry.id) !== item) return; // sudah diganti unduhan yang dipecah
     entry.received = item.getReceivedBytes();
     entry.total = item.getTotalBytes();
+    if (item.isPaused() || state === 'interrupted') speeds.delete(entry.id); else measure(entry.id, entry.received);
     entry.broken = state === 'interrupted'; // koneksi putus, masih bisa dilanjutkan
     entry.paused = !entry.broken && item.isPaused();
+    if (item.getProgress) entry.progress = item.getProgress();
+    if (item.snapshot) { entry.split = item.snapshot(); if (Date.now() - savedAt > 3000) save(); } // kalau Cell crash, dilanjutkan dari sini
+    if (entry.broken) next();
     const chosen = item.getSavePath();
     if (chosen && chosen !== entry.path) { entry.path = chosen; entry.filename = path.basename(chosen); }
     changed();
   });
 
   item.once('done', (_ev, state) => {
-    if (!live.has(entry.id)) return; // Cell sedang ditutup
+    if (live.get(entry.id) !== item) return; // Cell sedang ditutup, atau diganti unduhan yang dipecah
     reserved.delete(target);
     live.delete(entry.id);
+    speeds.delete(entry.id);
     const chosen = item.getSavePath();
     if (chosen) { entry.path = chosen; entry.filename = path.basename(chosen); }
     entry.received = item.getReceivedBytes();
     entry.total = item.getTotalBytes() || entry.received;
-    entry.paused = entry.broken = false;
+    entry.paused = entry.broken = entry.queued = false;
+    delete entry.split;
+    delete entry.progress;
     entry.state = state; // completed | cancelled | interrupted
     entry.endedAt = Date.now();
     if (state === 'completed' && fileRisk.inspectFile(entry.path, entry.filename)?.kind === 'disguise') entry.disguise = true;
 
     // Dialog "Simpan Sebagai…" dibatalkan: tidak perlu dicatat.
     if (state === 'cancelled' && !chosen) items = load().filter((d) => d.id !== entry.id);
+    next();
+    // Server menolak dipecah di tengah jalan: ulangi dengan cara biasa.
+    if (item.unsplittable) { items = load().filter((d) => d.id !== entry.id); whole.add(entry.url); changed({ persist: true, now: true }); ses.downloadURL(entry.url, headersFor(entry)); return; }
     changed({ persist: true, now: true });
 
     if (state === 'cancelled') return;
@@ -195,12 +239,73 @@ function addSaved({ path: file, url, mime, ephemeral, title, size = fs.statSync(
   app.dock?.downloadFinished(file);
 }
 
+// Lewat Cell, bukan klik di halaman: alamat halamannya ikut dikirim, karena sebagian server memeriksanya.
+const headersFor = ({ page }) => { try { return { headers: { Referer: `${new URL(page).origin}/` } }; } catch { return {}; } };
+function from(ses, url, page) { ses.downloadURL(url, headersFor({ page })); }
+
+// ---- Dipecah supaya lebih cepat (split-download.js) ----
+// Unduhan biasa tetap jalan sampai server terbukti mendukungnya, baru diganti. Batas kecepatan juga butuh cara ini.
+async function maybeSplit(ses, item, entry) {
+  const split = settings.get('downloadSplit') === true;
+  const limit = settings.get('downloadLimit') > 0;
+  const total = item.getTotalBytes();
+  if (!/^https?:/.test(item.getURL()) || !((split && total >= MIN_SIZE) || (limit && total >= 1024 * 1024))) return;
+  const current = () => live.get(entry.id) === item && item.getState() === 'progressing';
+  while (current() && (entry.queued || !item.getSavePath())) await new Promise((r) => setTimeout(r, 250)); // menunggu giliran atau dialog simpan
+  if (!current()) return;
+  let plan = null;
+  try { plan = await SplitDownload.check(ses, item, entry.page); } catch { /* cara biasa saja */ }
+  if (!plan || !current() || item.isPaused()) return;
+  const target = item.getSavePath();
+  const parts = SplitDownload.split(total, split && total >= MIN_SIZE ? 4 : 1);
+  const next = new SplitDownload(ses, { ...plan, path: target, file: `${target}.cellpart`, parts, single: parts.length === 1, startedAt: entry.startedAt });
+  live.set(entry.id, next);
+  item.cancel();
+  fs.rmSync(next.s.file, { force: true });
+  follow(ses, next, entry);
+  next.resume();
+}
+
+// ---- Unduhan video HLS (hls.js), dari ikon video ----
+function startVideo(ses, source, { title, page, ephemeral }) {
+  const { HlsDownload } = require('./hls');
+  const name = String(title || '').replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80).trim() || t('Video');
+  const target = freeName(dirFor(`${name}.mp4`, 'video/mp4'), `${name}.mp4`);
+  reserved.add(target);
+  const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, url: source.url, page, filename: path.basename(target), path: target, mime: 'video/mp4', total: 0, received: 0, state: 'progressing', startedAt: Date.now(), endedAt: null, video: { ...source, title } };
+  if (ephemeral) entry.ephemeral = true;
+  load().unshift(entry);
+  const item = new HlsDownload(ses, { ...source, path: target });
+  follow(ses, item, entry);
+  admit(item, entry);
+  if (!entry.queued) item.resume();
+}
+
+// ---- Antrean ----
+const running = () => load().filter((d) => d.state === 'progressing' && live.has(d.id) && !d.paused && !d.broken && !d.queued).length;
+const room = () => { const max = settings.get('downloadMax'); return !(max > 0) || running() < max; };
+function admit(item, entry) {
+  entry.queued = true; // jangan menghitung dirinya sendiri
+  if (room()) { delete entry.queued; return; }
+  if (!item.isPaused()) item.pause();
+  entry.paused = true;
+  changed({ now: true });
+}
+// Ada tempat: yang menunggu paling lama jalan duluan.
+function next() {
+  for (const d of [...load()].reverse()) {
+    if (!room()) return;
+    if (d.queued && live.has(d.id)) resume(d.id);
+  }
+}
+
 // ---- Jeda & lanjutkan ----
 function pause(id) {
   const item = live.get(id);
   if (!item || item.isPaused()) return;
   item.pause();
   Object.assign(find(id), { paused: true, broken: false });
+  next();
   changed({ now: true });
 }
 
@@ -209,11 +314,12 @@ function resume(id) {
   const item = live.get(id);
   if (item) {
     if (!item.isPaused() && !item.canResume()) return;
+    Object.assign(d, { paused: false, broken: false, queued: false });
     item.resume();
-    Object.assign(d, { paused: false, broken: false });
     changed({ now: true });
     return;
   }
+  if (d?.split && d.state !== 'completed') { resumeSplit(d); return; }
   if (!d?.part) return;
   const { file, offset, urlChain, eTag, lastModified, startTime } = d.part;
   if (!fs.existsSync(file) || fs.statSync(file).size < offset) { dropPart(d); retry(id); return; } // filenya hilang: ulang dari awal
@@ -228,8 +334,20 @@ function resume(id) {
   session.defaultSession.createInterruptedDownload({ path: d.path, urlChain, mimeType: d.mime || undefined, offset, length: d.total, eTag, lastModified, startTime });
 }
 
+// Unduhan yang dipecah, setelah Cell dibuka lagi (juga setelah crash).
+function resumeSplit(d) {
+  if (!fs.existsSync(d.split.file)) { delete d.split; retry(d.id); return; }
+  const final = fs.existsSync(d.path) || reserved.has(d.path) ? freeName(path.dirname(d.path), d.filename) : d.path;
+  Object.assign(d, { path: final, filename: path.basename(final), state: 'progressing', paused: false, broken: false, queued: false, endedAt: null });
+  reserved.add(final);
+  const item = new SplitDownload(session.defaultSession, { ...d.split, path: final });
+  follow(session.defaultSession, item, d);
+  item.resume();
+}
+
 // File setengah jadi milik unduhan yang terputus.
 function dropPart(d) {
+  if (d?.split && !live.has(d.id)) { try { fs.rmSync(d.split.file, { force: true }); } catch { /* disknya dicabut */ } delete d.split; }
   if (!d?.part) return;
   try { fs.rmSync(d.part.file, { force: true }); } catch { /* disknya dicabut */ }
   delete d.part;
@@ -241,6 +359,13 @@ app.on('will-quit', () => {
   for (const [id, item] of live) {
     const d = find(id);
     const received = item.getReceivedBytes();
+    if (item.close) { // dipecah atau video: buatan Cell
+      const keep = !forget && d && !d.ephemeral && item.snapshot;
+      item.close({ discard: !keep });
+      if (forget) items = load().filter((x) => x.id !== id);
+      else if (d) { if (keep) d.split = item.snapshot(); else delete d.split; Object.assign(d, { received, state: 'interrupted', paused: false, broken: false, queued: false }); }
+      continue;
+    }
     if (forget) { items = load().filter((x) => x.id !== id); continue; }
     if (!d || d.ephemeral || !received || !item.getTotalBytes() || !/^https?:/.test(item.getURL())) continue;
     try {
@@ -259,9 +384,10 @@ app.on('will-quit', () => {
 
 // ---- Untuk halaman Download dan toolbar ----
 function list() {
-  return load().map(({ part, ...d }) => ({
+  return load().map(({ part, split, video, ...d }) => ({
     ...d,
-    resumable: !!part || !!d.paused || !!d.broken,
+    ...liveInfo(d, split),
+    resumable: !!part || (!!split && !live.has(d.id)) || !!d.paused || !!d.broken,
     filename: fileRisk.shown(d.filename),
     disguise: d.disguise || fileRisk.inspect(d.filename)?.kind === 'disguise',
     exists: d.state === 'completed' ? fs.existsSync(d.path) : undefined,
@@ -275,8 +401,10 @@ function markSeen() { unseen = 0; changed({ now: true }); }
 function summary() {
   const active = load().filter((d) => d.state === 'progressing' && !d.paused && !d.broken); // yang dijeda tidak dihitung berjalan
   const sized = active.filter((d) => d.total > 0); // yang ukurannya tidak diketahui tidak ikut dihitung
-  const total = sized.reduce((n, d) => n + d.total, 0);
-  const received = sized.reduce((n, d) => n + (d.received || 0), 0);
+  // Video HLS: ukurannya diperkirakan dari potongan yang sudah selesai.
+  const guessed = active.filter((d) => !d.total && d.progress > 0);
+  const total = sized.reduce((n, d) => n + d.total, 0) + guessed.reduce((n, d) => n + d.received / d.progress, 0);
+  const received = [...sized, ...guessed].reduce((n, d) => n + (d.received || 0), 0);
   return {
     active: active.length,
     progress: active.length && total ? received / total : null,
@@ -289,7 +417,11 @@ const find = (id) => load().find((d) => d.id === id);
 function open(id, win = null) { const d = find(id); if (d && fs.existsSync(d.path)) fileRisk.open(win, d); } // yang berisiko ditanya dulu
 function reveal(id) { const d = find(id); if (d && fs.existsSync(d.path)) shell.showItemInFolder(d.path); }
 function cancel(id) { live.get(id)?.cancel(); }
-function retry(id) { const d = find(id); if (d) (sessions.get(id) || session.defaultSession).downloadURL(d.url); }
+function retry(id) {
+  const d = find(id);
+  if (d?.video) { const { title, ...source } = d.video; startVideo(sessions.get(id) || session.defaultSession, source, { title, page: d.page, ephemeral: d.ephemeral }); return; }
+  if (d) (sessions.get(id) || session.defaultSession).downloadURL(d.url);
+}
 
 function remove(id) {
   live.get(id)?.cancel();
@@ -307,4 +439,4 @@ function clear() {
 
 function openFolder() { shell.openPath(downloadDir()); }
 
-module.exports = { flush, downloadDir, dirFor, kindDir, folders, setFolder, freeName, addSaved, track, askWhereToSave, events, list, summary, markSeen, open, reveal, pause, resume, cancel, retry, remove, clear, openFolder };
+module.exports = { from, startVideo, next, flush, downloadDir, dirFor, kindDir, folders, setFolder, freeName, addSaved, track, askWhereToSave, events, list, summary, markSeen, open, reveal, pause, resume, cancel, retry, remove, clear, openFolder };

@@ -52,7 +52,7 @@ Semua data Cell ada di folder `userData`, yaitu folder data aplikasi yang disedi
 | `bookmarks.json` | Markah dan folder | Tidak | Ya | Hanya isinya, saat kamu menghapus markah |
 | `session.json` | Tab yang terbuka, sematan, nama tab, belah layar, dan tab workspace lain | Tidak | Tidak | Ditimpa terus. Disisakan tab yang disematkan kalau riwayat dihapus saat Cell ditutup dan "Buka lagi tab terakhir" mati. Tab privat tidak dicatat |
 | `window.json` | Ukuran dan posisi jendela terakhir | Tidak | Tidak, karena tergantung layar komputernya | Ditimpa terus |
-| `downloads.json` | Daftar unduhan, maksimal 300 | Tidak | Tidak | Isinya dikosongkan dari panel unduhan, atau saat Cell ditutup kalau itu dipilih. Unduhan privat tidak dicatat |
+| `downloads.json` | Daftar unduhan, maksimal 300, termasuk posisi tiap bagian untuk unduhan yang dipecah | Tidak | Tidak | Isinya dikosongkan dari panel unduhan, atau saat Cell ditutup kalau itu dipilih. Unduhan privat tidak dicatat |
 | `newtab-widgets.json` | Sticky note, daftar tugas, dan posisi kartu di tab baru | Tidak | Ya | Hanya isinya, saat kamu menghapus catatan atau tugas |
 | `newtab-bg-<angka>.jpg` | Salinan gambar latar tab baru | Tidak | Ya, sebagai teks base64 | Saat gambarnya diganti atau dihapus |
 | `reading-list.json` | Daftar Baca | Tidak | Ya | Hanya isinya, saat kamu menghapus halaman dari daftar |

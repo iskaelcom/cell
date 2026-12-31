@@ -38,6 +38,7 @@ const { esc, warningUrl } = require('./page-warning');
 const { closedTabMethods } = require('./closed-tabs');
 const { tabMoveMethods } = require('./tab-move');
 const tabRecord = require('./tab-record');
+const videoGrab = require('./video-grab');
 const tabDrag = require('./tab-drag');
 const { phoneMethods } = require('./phone-view');
 const { passwordMethods } = require('./password-tabs');
@@ -1432,6 +1433,7 @@ class TabManager {
       watch: privateLock.watchState(this),
       macro: settings.get('macros') === true ? require('./macros').state(this) : null,
       record: tabRecord.state(this),
+      videos: this.locked || (this.privateLocked && this.active?.private) ? 0 : videoGrab.count(this.active),
       focusHidden: this.focusHidden(),
       poles: (() => {
         const a = this.active;
@@ -1547,6 +1549,7 @@ class TabManager {
     on('tab:move', (id, before) => this.moveTab(Number(id), before == null ? null : Number(before)));
     on('tab:dragStart', (id) => tabDrag.start(this, Number(id)));
     on('tab:dragEnd', (keep) => tabDrag.drop(!!keep));
+    on('ui:videos', async (x, y) => { const items = await this.videoMenu(); if (items.length && !this.win.isDestroyed()) popupAt(Menu.buildFromTemplate(items), x, y); });
     on('ui:recStop', () => tabRecord.stop());
     on('tab:navigate', (text) => this.navigate(text));
     on('nav:back', () => this.back());
@@ -1700,7 +1703,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, tabMoveMethods, tabRecord.recordMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, tabMoveMethods, tabRecord.recordMethods, videoGrab.videoMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

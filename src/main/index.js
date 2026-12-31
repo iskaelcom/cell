@@ -18,6 +18,7 @@ const { BookmarkBubble } = require('./bookmark-bubble');
 const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
+const videoGrab = require('./video-grab');
 const { RecordPanel } = require('./record-panel');
 const { MemoryPanel } = require('./memory-panel');
 const { ImagesPanel } = require('./images-panel');
@@ -118,6 +119,7 @@ sandboxes.configure((partition) => privacy.preparePrivateSession(partition, () =
   permissions.markTemporary(ses);
   pagePrompts.setupScreenShare(ses, pageOwner);
   downloads.track(ses, { ephemeral: true });
+  videoGrab.watch(ses);
 }));
 
 // Sandbox dilepas: hapus cookie/cache/login, riwayat privat, dan pengaturan situs sementaranya.
@@ -287,6 +289,7 @@ app.whenReady().then(async () => {
   await require('./proxy').apply(ses); // sebelum permintaan jaringan pertama
   privacy.setupSession(ses, () => currentTabs()?.win);
   downloads.track(ses);
+  videoGrab.watch(ses);
   pagePrompts.setupScreenShare(ses, pageOwner);
   const isPage = (name) => (wc) => allTabs().some((t) => t.isPage(wc, name));
   const pageContents = (name) => allTabs().flatMap((t) => t.pageContents(name));
@@ -318,6 +321,7 @@ app.whenReady().then(async () => {
   permissions.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   highlights.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   bookmarks.events.on('undo', rebuildMenu); // "Urungkan Hapus Markah" muncul/hilang
+  videoGrab.events.on('changed', (wc) => { for (const tabs of allTabs()) if (!wc || tabs.active?.view.webContents === wc) tabs.emit(); });
   tabRecord.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
   privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
   macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });

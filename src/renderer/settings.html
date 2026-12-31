@@ -110,6 +110,22 @@
             <button class="switch" id="askWhereToSave" role="switch"><span></span></button>
           </div>
           <div class="row">
+            <div class="text"><div class="label">Percepat unduhan besar</div><div class="hint">File di atas 10 MB dipecah jadi 4 bagian yang diunduh bersamaan. Terasa kalau server membatasi kecepatan tiap koneksi.</div></div>
+            <button class="switch" id="downloadSplit" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Unduh video dari halaman</div><div class="hint">Ikon video muncul di toolbar kalau halamannya memutar video yang bisa diunduh. Tidak untuk YouTube dan video yang dilindungi (DRM).</div></div>
+            <button class="switch" id="videoGrab" role="switch"><span></span></button>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Unduhan bersamaan</div><div class="hint">Yang lain menunggu giliran.</div></div>
+            <select id="downloadMax"><option value="0">Tanpa batas</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Batas kecepatan unduhan</div><div class="hint">Supaya internet tetap lancar untuk yang lain. Dibagi oleh semua unduhan; tidak berlaku kalau servernya tidak mendukung.</div></div>
+            <select id="downloadLimit"><option value="0">Tanpa batas</option><option value="512">512 KB/dtk</option><option value="1024">1 MB/dtk</option><option value="2048">2 MB/dtk</option><option value="5120">5 MB/dtk</option><option value="10240">10 MB/dtk</option></select>
+          </div>
+          <div class="row">
             <div class="text"><div class="label">Folder berbeda per jenis berkas</div><div class="hint">Gambar ke Gambar, PDF ke Dokumen, dan seterusnya. Jenis lain tetap ke folder unduhan.</div></div>
             <button class="switch" id="downloadByType" role="switch"><span></span></button>
           </div>

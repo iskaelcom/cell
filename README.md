@@ -121,6 +121,8 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Save pages for offline:** a single HTML file with its images included, readable in any browser without internet
 - **Download all images:** pick images on a page and save them to one folder at once
 - **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
+- **Faster large downloads** *(optional)*: splits a file into 4 parts, with a download queue and a speed limit
+- **Download videos from pages** *(optional)*: pick the quality and save as MP4; not for YouTube or DRM-protected videos
 - **Folder per file type** *(optional)*: images, documents, videos, and audio go to their own folders
 - **Search engines:** Brave Search, DuckDuckGo, Startpage, Google, or add your own. Right-click selected text to search for it
 - **Paste and go:** right-click the address bar to open the address on your clipboard
@@ -216,7 +218,7 @@ The source strings and code comments are in Indonesian. The technical notes ([do
 
 ## Built with
 
-[Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)
+[Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [Mediabunny](https://mediabunny.dev) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)
 
 ## License
 

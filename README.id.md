@@ -121,6 +121,8 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Simpan halaman untuk offline:** satu file HTML lengkap dengan gambarnya, bisa dibuka di browser mana pun tanpa internet
 - **Unduh semua gambar:** pilih gambar di sebuah halaman, lalu simpan sekaligus ke satu folder
 - **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
+- **Percepat unduhan besar** *(opsional)*: file dipecah jadi 4 bagian, ditambah antrean dan batas kecepatan
+- **Unduh video dari halaman** *(opsional)*: pilih kualitasnya, disimpan sebagai MP4; tidak untuk YouTube dan video yang dilindungi DRM
 - **Folder per jenis berkas** *(opsional)*: gambar, dokumen, video, dan audio masuk ke foldernya masing-masing
 - **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, Google, atau tambahkan sendiri. Klik kanan teks yang diblok untuk mencarinya
 - **Tempel & buka:** klik kanan kolom alamat untuk langsung membuka alamat di clipboard
@@ -216,7 +218,7 @@ Cara kerja tiap fitur dijelaskan di [docs](docs/README.md). Rencana fitur ada di
 
 ## Dibuat dengan
 
-[Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)
+[Electron](https://www.electronjs.org) · [Ghostery Adblocker](https://github.com/ghostery/adblocker) · [Mozilla Readability](https://github.com/mozilla/readability) · [Mediabunny](https://mediabunny.dev) · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) · [tldts](https://github.com/remusao/tldts)
 
 ## Lisensi
 

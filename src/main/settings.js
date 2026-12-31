@@ -109,6 +109,10 @@ const DEFAULTS = {
   bookmarksBar: null,      // 'always' | 'newtab' | 'never' (null = ikuti setelan lama showBookmarksBar)
   showBookmarksBar: false, // setelan lama (true/false)
   downloadDir: null,       // null = folder Downloads macOS
+  downloadSplit: false,    // unduhan besar dipecah supaya lebih cepat
+  downloadMax: 0,          // unduhan yang jalan bersamaan, 0 = tanpa batas
+  downloadLimit: 0,        // batas kecepatan unduhan (KB per detik), 0 = tanpa batas
+  videoGrab: false,        // tombol unduh video dari halaman
   downloadByType: false,   // folder berbeda per jenis berkas
   downloadFolders: {},     // { images, documents, video, audio, archives }: folder pilihan
   askWhereToSave: false,   // tanya lokasi setiap mengunduh

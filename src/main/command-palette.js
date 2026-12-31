@@ -46,6 +46,7 @@ const COMMANDS = [
   { id: 'shot', label: 'Screenshot Bagian Terlihat', page: true, run: (x) => x.screenshot(false) },
   { id: 'shotArea', label: 'Screenshot Area', page: true, run: (x) => x.screenshotArea() },
   { id: 'shotFull', label: 'Screenshot Seluruh Halaman', page: true, run: (x) => x.screenshot(true) },
+  { id: 'videoGrab', label: 'Unduh Video dari Halaman Ini', when: (x) => require('./video-grab').count(x.active) > 0, run: (x) => x.popVideoMenu() },
   { id: 'record', label: 'Rekam Tab Jadi Video / Berhenti', when: (x) => tabRecord.active() || x.canRecord(), run: (x) => x.toggleRecord() },
   { id: 'ocr', label: 'Salin Teks dari Area', page: true, when: () => ocr.available(), run: (x) => x.copyAreaText() },
   { id: 'color', label: 'Ambil Warna', page: true, run: (x) => x.pickColor() },

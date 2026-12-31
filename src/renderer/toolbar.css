@@ -467,6 +467,12 @@ svg {
 #recBtn.mic .rec-mic { display: block; }
 #recBtn:hover .rec-dot { border-radius: 2px; animation: none; }
 
+/* Ada video yang bisa diunduh di halaman ini */
+#videoBtn { flex: none; align-self: center; color: var(--accent); }
+#videoBtn[hidden] { display: none; }
+#videoBtn .play { fill: currentColor; stroke: none; }
+:root[data-tint="dark"] #videoBtn { color: #8ec2ff; }
+
 /* Tab yang sedang diseret */
 .tab.dragging { position: relative; z-index: 3; opacity: 0.92; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22); cursor: grabbing; }
 .tab.dragging.leaving { opacity: 0.35; box-shadow: none; }

@@ -89,6 +89,7 @@ function render() {
   $('shotBtn').disabled = !state.canShot;
   renderMacro(state.macro);
   renderRecord(state.record);
+  $('videoBtn').hidden = !state.videos;
   renderWatch(state.watch);
   $('dupBtn').hidden = !state.dup;
   $('dupBtn').querySelector('.dup-text').textContent = t('Sudah terbuka · Pindah');
@@ -668,6 +669,7 @@ api.onOpenDownloads(() => $('downloads').click());
 $('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);
 $('dupBtn').onclick = () => api.send('ui:dupSwitch');
 $('watchBtn').onclick = () => api.send('ui:watch');
+$('videoBtn').onclick = () => { const r = $('videoBtn').getBoundingClientRect(); api.send('ui:videos', r.left, r.bottom + 4); };
 $('recBtn').onclick = () => api.send('ui:recStop');
 $('macroBtn').onclick = () => api.send('ui:macroStop');
 $('polesBtn').onclick = () => api.send('ui:poles', $('polesBtn').getBoundingClientRect().right);

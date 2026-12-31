@@ -285,7 +285,7 @@ $('macroImport').onclick = async () => {
   try { const n = await api.macroImport(); if (n != null) { data = await api.get(); render(); toast(t('{n} macro diimpor', { n })); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
 };
 $('macroExportAll').onclick = async () => { const f = await api.macroExport(null); if (f) toast(t('Macro diekspor')); };
-for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts", "tabRecord"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
+for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts", "tabRecord", "downloadSplit", "videoGrab"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
 $('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))));
 
 // ---- Umum ----
@@ -293,6 +293,8 @@ function renderGeneral() {
   const g = data.general;
   $('language').replaceChildren(...g.languages.map((l) => new Option(l.label, l.id, false, l.id === g.language)));
   $('imageSearch').value = g.imageSearch;
+  $('downloadMax').value = String(g.downloadMax);
+  $('downloadLimit').value = String(g.downloadLimit);
   $('searchEngine').replaceChildren(...g.engines.map((e) => new Option(e.label, e.id, false, e.id === g.searchEngine)), new Option(t('Tambah mesin pencari…'), '+'));
   setSwitch($('restoreSession'), g.restoreSession);
   $('bookmarksBar').value = g.bookmarksBar;
@@ -347,6 +349,7 @@ function renderGeneral() {
   $('historyCount').textContent = g.historyCount ? t('{n} halaman tercatat', { n: g.historyCount.toLocaleString(LOCALE) }) : t('Kosong');
   $('clearHistory').disabled = !g.historyCount;
 }
+for (const k of ['downloadMax', 'downloadLimit']) $(k).onchange = () => call(api.setGeneral(k, Number($(k).value)));
 $('imageSearch').onchange = () => call(api.setGeneral('imageSearch', $('imageSearch').value), t('Mesin pencari gambar diganti'));
 $('searchEngine').onchange = async () => {
   if ($('searchEngine').value === '+') { $('searchEngine').value = data.general.searchEngine; $('engineForm').hidden = false; $('engineForm').elements.name.focus(); return; }
@@ -990,7 +993,7 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
-  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts", "tabRecord"]) setSwitch($(k), data.extras[k]);
+  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts", "tabRecord", "downloadSplit", "videoGrab"]) setSwitch($(k), data.extras[k]);
   setSwitch($('focusMode'), data.focusMode);
   // Daftar catatan per situs (hanya kalau fiturnya menyala).
   $('siteNoteList').replaceChildren(...(data.extras.siteNotes ? data.siteNotes : []).map(({ site, text }) => {

@@ -2,6 +2,7 @@
 // pemblokir iklan, privasi, dan info aplikasi. Hanya tab Settings yang boleh memanggil IPC ini.
 const { app, ipcMain, shell, session, dialog, BrowserWindow } = require('electron');
 const downloads = require('./downloads');
+const { RATES } = require('./net-stream');
 const settings = require('./settings');
 const adblock = require('./adblock');
 const history = require('./history');
@@ -27,6 +28,7 @@ const shortcuts = require('./shortcuts');
 const autoplay = require('./autoplay');
 const thirdPartyCookies = require('./third-party-cookies');
 const tabRecord = require('./tab-record');
+const videoGrab = require('./video-grab');
 const proxy = require('./proxy');
 const path = require('path');
 const fs = require('fs');
@@ -80,6 +82,8 @@ function snapshot() {
       },
       downloads: downloads.downloadDir(),
       downloadFolders: downloads.folders(),
+      downloadMax: settings.get('downloadMax'),
+      downloadLimit: settings.get('downloadLimit'),
       downloadsCustom: !!settings.get('downloadDir'),
       askWhereToSave: !!settings.get('askWhereToSave'),
     },
@@ -102,7 +106,7 @@ function snapshot() {
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
     passwords: settings.get('passwords') === true,
-    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord', 'downloadSplit', 'videoGrab'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -190,8 +194,11 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
-    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord'].includes(key)) settings.set(key, !!value);
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord', 'downloadSplit', 'videoGrab'].includes(key)) settings.set(key, !!value);
     if (key === 'drafts' && !value) require('./drafts').clear(); // dimatikan: simpanannya ikut dihapus
+    if (key === 'videoGrab') videoGrab.applyAll();
+    if (key === 'downloadMax' && [0, 1, 2, 3, 5].includes(Number(value))) { settings.set('downloadMax', Number(value)); downloads.next(); }
+    if (key === 'downloadLimit' && RATES.includes(Number(value))) settings.set('downloadLimit', Number(value));
     if (key === 'tabRecord' && !value) tabRecord.stop();
     if (key === 'hideWebrtcIp') privacy.applyWebrtc();
     if (key === 'proxyMode' && proxy.MODES.includes(value)) settings.set('proxyMode', value);
