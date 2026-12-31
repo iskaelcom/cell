@@ -108,12 +108,12 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Readable JSON:** JSON data is shown in color and can be collapsed
 
 ### Tools
-- **Screenshots:** the visible area, a selected area, or the full page
+- **Screenshots:** the visible area, a selected area, or the full page, from the toolbar icon or a shortcut
 - **Screenshot frames** *(optional)*: a colored background, shadow and window bar around the image
 - **Screenshot markup:** add arrows, boxes and text, change the frame, or hide private parts before sharing
 - **Copy text from an area:** drag over part of a page to copy the text in it, even inside images. Read on your device (macOS only)
 - **Read QR codes:** right-click a QR code on a page to see its address before opening it. Read on your device (macOS only)
-- **Search with an image:** right-click an image to look for its source on Google Lens or Yandex
+- **Search with an image:** right-click an image to look for its source on Google Lens, or crop any part of a page to search it right away. Screenshots can be searched too. You can choose Yandex, or both, in Settings
 - **Color picker:** click any point on a page to copy its color code
 - **Save tables as CSV:** right-click a table on a page, then open it in Excel or Numbers
 - **Save pages for offline:** a single HTML file with its images included, readable in any browser without internet
@@ -180,7 +180,7 @@ Besides the sites you open, Cell makes these connections:
 - **Filter lists** for the ad blocker are downloaded from their maintainers, such as EasyList and uBlock Origin.
 - **DNS over HTTPS** is set to Automatic with Cloudflare by default. You can change the provider or turn it off in Settings.
 - **web.archive.org** receives a page's address only if you choose to view its archived version.
-- **Google Lens or Yandex** receives an image's address only if you choose to search with that image.
+- **Google Lens or Yandex** receives an image's address only if you choose to search with that image. If you crop part of a page or search from a screenshot, that picture is sent to the engine you chose.
 
 ## Known limitations
 
@@ -208,8 +208,9 @@ Reports from Windows and Linux are especially useful, since Cell has not been te
 | `src/preload` | Bridges between pages and the main process |
 | `src/renderer` | Toolbar, panels, and Cell's own pages |
 | `src/locales` | Translations |
+| `docs` | Technical notes on how each feature works |
 
-The source strings and code comments are in Indonesian. The plan ([TODO.md](TODO.md)) and the product document ([PRD.md](PRD.md)) are in Indonesian too.
+The source strings and code comments are in Indonesian. The technical notes ([docs](docs/README.md)), the plan ([TODO.md](TODO.md)) and the product document ([PRD.md](PRD.md)) are in Indonesian too.
 
 ## Built with
 

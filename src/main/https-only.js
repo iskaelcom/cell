@@ -11,6 +11,12 @@ const upgraded = new Map(); // webContents id → alamat http asli (menunggu has
 function isLocal(host) {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase();
   if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.home.arpa') || h === '::1') return true;
+  if (h.includes(':')) {
+    // IPv6: hanya alamat jaringan lokal (fc00::/7, fe80::/10) dan alamat IPv4 lokal yang ditulis sebagai IPv6 (::ffff:c0a8:101).
+    const v4 = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (v4) { const [a, b] = [parseInt(v4[1], 16), parseInt(v4[2], 16)]; return isLocal(`${a >> 8}.${a & 255}.${b >> 8}.${b & 255}`); }
+    return /^f[cd][0-9a-f]{2}:/.test(h) || /^fe[89ab][0-9a-f]:/.test(h);
+  }
   const ip = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
   if (!ip) return !h.includes('.'); // nama tanpa titik (mis. "router") = jaringan lokal
   const [a, b] = [Number(ip[1]), Number(ip[2])];

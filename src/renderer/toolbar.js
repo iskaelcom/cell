@@ -42,9 +42,8 @@ function renderDisplay(tab) {
   insecureEl.lastElementChild.textContent = !fake ? t('Tidak aman') : fake.like ? t('Mirip {site}', { site: fake.like }) : t('Alamat mencurigakan');
   insecureEl.title = fake ? t('Alamat ini memakai huruf yang dimiripkan dengan situs lain. Pastikan ini benar situs yang kamu tuju sebelum memasukkan data.') : '';
   lockEl.classList.toggle('hidden', blank || !!warn || !tab.url.startsWith('https:'));
-  // Situs tanpa HTTPS: tanda "Tidak aman" (kecuali alamat lokal untuk pengembangan).
-  const local = /^http:\/\/(localhost|127\.|\[::1\]|192\.168\.|10\.)/i.test(tab?.url || '');
-  insecureEl.classList.toggle('hidden', !warn && (blank || !String(tab?.url).startsWith('http:') || local));
+  // Situs tanpa HTTPS: tanda "Tidak aman" (kecuali alamat di jaringan lokal).
+  insecureEl.classList.toggle('hidden', !warn && (blank || !String(tab?.url).startsWith('http:') || state.local));
   url.placeholder = blank ? t('Cari atau ketik alamat') : '';
 }
 
@@ -87,6 +86,7 @@ function render() {
   renderSplit(state.split);
   renderSplitTools();
   renderLayout(state.toolbarLayout);
+  $('shotBtn').disabled = !state.canShot;
   renderMacro(state.macro);
   renderWatch(state.watch);
   $('dupBtn').hidden = !state.dup;
@@ -551,6 +551,7 @@ $('dupBtn').onclick = () => api.send('ui:dupSwitch');
 $('watchBtn').onclick = () => api.send('ui:watch');
 $('macroBtn').onclick = () => api.send('ui:macroStop');
 $('polesBtn').onclick = () => api.send('ui:poles', $('polesBtn').getBoundingClientRect().right);
+$('shotBtn').onclick = () => { const r = $('shotBtn').getBoundingClientRect(); api.send('ui:shot', r.left, r.bottom + 4); };
 $('menu').onclick = () => {
   // Buka dari tepi kanan tombol: macOS membalik menu yang tidak muat ke kanan,
   // jadi tepi kanan menu sejajar dengan tepi kanan tombol ☰.

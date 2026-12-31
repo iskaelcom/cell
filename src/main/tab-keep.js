@@ -6,7 +6,7 @@ const clean = (name) => String(name || '').replace(/\s+/g, ' ').trim().slice(0, 
 
 const tabKeepMethods = {
   // Data tab untuk disimpan (workspace).
-  tabData: ({ url, title, favicon, customName, keep }) => ({ url, title, favicon, ...(customName ? { name: customName } : {}), ...(keep ? { keep: true } : {}) }),
+  tabData: ({ url, title, favicon, customName, keep, pinned }) => ({ url, title, favicon, ...(customName ? { name: customName } : {}), ...(keep ? { keep: true } : {}), ...(pinned ? { pinned: true } : {}) }),
 
   async renameTab(id) {
     const strip = this.tabs.find((s) => s.id === id);

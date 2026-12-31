@@ -199,6 +199,12 @@ async function stopRecording(keep = true) {
 let playing = null; // { tabs, wc, macro, index, total, row, rows, paused, resume, stop }
 const lastRuns = {}; // hasil putaran CSV terakhir per macro: { ok, failed: [{ row, error }], headers, file }
 
+// Jeda yang langsung berakhir kalau macro dihentikan.
+async function nap(ms) {
+  const end = Date.now() + ms;
+  while (!playing.stop && Date.now() < end) await sleep(Math.min(200, end - Date.now()));
+}
+
 function waitLoad(wc, ms = 20000) {
   return new Promise((resolve) => {
     if (!wc.isLoading()) return resolve();
@@ -251,7 +257,7 @@ async function runOnce(wc, macro, vars) {
       if (wc.getURL() !== url || i === 0) { wc.loadURL(url).catch(() => {}); await sleep(100); await waitLoad(wc); }
       continue;
     }
-    if (s.type === 'wait') { await sleep(Math.min(Number(s.ms) || 1000, 60000)); continue; }
+    if (s.type === 'wait') { await nap(Math.min(Number(s.ms) || 1000, 60000)); continue; }
     if (s.type === 'type' && s.secret && !s.value) continue; // kata sandi tidak direkam
     if (s.type === 'type') s.value = fill(s.value, vars);
     // Captcha: jeda sampai pengguna menyelesaikannya lalu menekan "Lanjutkan".
@@ -297,6 +303,9 @@ async function play(tabs, id, csv = null) {
   const wc = tab.view.webContents;
   const rows = csv ? csv.rows : [null];
   playing = { tabs, wc, macro, index: 0, total: macro.steps.length, row: 0, rows: csv ? rows.length : 0, paused: null, resume: null, stop: false };
+  const current = playing;
+  const gone = () => { if (playing === current) { current.stop = true; resume(); } };
+  wc.once('destroyed', gone); // tab ditutup, juga saat dijeda
   events.emit('changed');
   events.emit('progress');
   const failed = [];
@@ -314,9 +323,10 @@ async function play(tabs, id, csv = null) {
       failed.push({ row: rows[r], line: r + 2, error: e.message });
       if (!csv) break;
     }
-    if (csv && r < rows.length - 1 && !playing.stop) await sleep(Math.max(0, Math.min(Number(csv.delay) || 0, 600)) * 1000);
+    if (csv && r < rows.length - 1 && !playing.stop) await nap(Math.max(0, Math.min(Number(csv.delay) || 0, 600)) * 1000);
   }
   const stopped = playing.stop;
+  if (!wc.isDestroyed()) wc.off('destroyed', gone);
   playing = null;
   if (csv || results.length) {
     const inCols = csv ? csv.headers : [];
@@ -324,6 +334,7 @@ async function play(tabs, id, csv = null) {
   }
   events.emit('changed');
   events.emit('progress');
+  if (tabs.win.isDestroyed()) return;
   if (!csv) {
     if (failed.length) tabs.flash(failed[0].error, true);
     else if (results.length) tabs.flash(t('Macro selesai · hasil bisa disimpan ke CSV'));
@@ -384,7 +395,9 @@ function toCsv(headers, rows) {
 
 function resultsCsv(id) {
   const run = lastRuns[id];
-  return run?.results?.length ? toCsv(run.resultHeaders, run.results) : null;
+  if (!run?.results?.length) return null;
+  const { safe } = require('./table-csv'); // teks dari situs jangan sampai dijalankan Excel sebagai rumus
+  return toCsv(run.resultHeaders, run.results.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, safe(String(v ?? ''))]))));
 }
 
 // Macro terakhir yang punya hasil (untuk menu "Simpan Hasil Macro ke CSV…").

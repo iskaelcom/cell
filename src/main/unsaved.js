@@ -30,7 +30,7 @@ async function unsavedOf(panes) {
   return panes.filter((_p, i) => flags[i]);
 }
 
-// true = boleh ditutup. what: 'tab' | 'window' | 'quit' | 'sleep'. masked: jangan tampilkan judul (jendela privat terkunci).
+// true = boleh ditutup. what: 'tab' | 'window' | 'quit' | 'sleep' | 'workspace' | 'move'. masked: jangan tampilkan judul (jendela privat terkunci).
 async function confirmClose(win, panes, what, masked = () => false, onDirty = null) {
   const dirty = await unsavedOf(panes);
   if (!dirty.length) return true;
@@ -38,8 +38,8 @@ async function confirmClose(win, panes, what, masked = () => false, onDirty = nu
   const titles = dirty.filter((p) => !masked(p)).map((p) => `• ${String(p.title || p.url).slice(0, 70)}`);
   const list = titles.length > 5 ? [...titles.slice(0, 5), '…'] : titles;
   const opts = {
-    type: 'warning', buttons: [t({ quit: 'Keluar', sleep: 'Tidurkan' }[what] || 'Tutup'), t('Batal')], defaultId: 1, cancelId: 1,
-    message: t({ tab: dirty.length > 1 ? 'Tutup {n} tab yang belum disimpan?' : 'Tutup tab ini?', window: 'Tutup jendela ini?', quit: 'Keluar dari Cell?', sleep: 'Tidurkan tab ini?' }[what], { n: dirty.length }),
+    type: 'warning', buttons: [t({ quit: 'Keluar', sleep: 'Tidurkan', workspace: 'Pindah', move: 'Pindahkan' }[what] || 'Tutup'), t('Batal')], defaultId: 1, cancelId: 1,
+    message: t({ tab: dirty.length > 1 ? 'Tutup {n} tab yang belum disimpan?' : 'Tutup tab ini?', window: 'Tutup jendela ini?', quit: 'Keluar dari Cell?', sleep: 'Tidurkan tab ini?', workspace: 'Pindah workspace?', move: 'Pindahkan ke workspace lain?' }[what], { n: dirty.length }),
     detail: [t('Perubahan yang belum disimpan mungkin hilang.'), ...list].join('\n'),
   };
   const { response } = await (win && !win.isDestroyed() ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
@@ -101,4 +101,4 @@ function guardQuit(app, all, e) {
   return true;
 }
 
-module.exports = { closeTabs, guardWindow, guardQuit, watchShutdown };
+module.exports = { closeTabs, unsavedOf, guardWindow, guardQuit, watchShutdown };

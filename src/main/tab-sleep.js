@@ -4,21 +4,29 @@
 const { WebContentsView } = require('electron');
 const settings = require('./settings');
 const mediaUse = require('./media-use');
+const unsaved = require('./unsaved');
 
 const CHOICES = [0, 5, 15, 30, 60, 120]; // menit; 0 = mati
 const minutes = () => (CHOICES.includes(Number(settings.get('tabSleep'))) ? Number(settings.get('tabSleep')) : 0);
 
 const methods = {
   // Dipanggil berkala dan saat pengaturan berubah.
-  sleepIdleTabs() {
+  async sleepIdleTabs() {
     const limit = minutes() * 60_000;
     if (!limit) return;
     const now = Date.now();
+    const idle = (strip) => strip.id !== this.activeId && now - (strip.lastActive || strip.createdAt || now) >= limit;
+    const panesOf = (strip) => [strip, strip.pane2].filter((p) => p && this.canSleep(p));
+    const waiting = this.tabs.filter(idle);
+    if (!waiting.some((s) => panesOf(s).length)) return;
+    // Ada perubahan yang belum disimpan: tidak ditidurkan, diperiksa lagi setelah batas waktu berikutnya.
+    const dirty = new Set(await unsaved.unsavedOf(waiting.flatMap(panesOf)));
+    if (this.win.isDestroyed()) return;
     let changed = false;
-    for (const strip of this.tabs) {
-      if (strip.id === this.activeId) continue;
-      if (now - (strip.lastActive || strip.createdAt || now) < limit) continue;
-      for (const pane of [strip, strip.pane2].filter(Boolean)) if (this.canSleep(pane)) { this.sleepTab(pane); changed = true; }
+    for (const strip of waiting) {
+      if (!this.tabs.includes(strip) || !idle(strip)) continue; // ditutup atau dibuka selama diperiksa
+      if (dirty.has(strip) || dirty.has(strip.pane2)) { strip.lastActive = now; continue; }
+      for (const pane of panesOf(strip)) { this.sleepTab(pane); changed = true; }
     }
     if (changed) this.emit();
   },

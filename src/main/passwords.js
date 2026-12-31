@@ -217,13 +217,17 @@ async function importCsv(text) {
   if (fresh.length) { load().items.push(...fresh); changed(); }
   return result;
 }
-async function exportCsv() {
+// skipped: diisi situs yang akunnya tidak bisa dibuka (misalnya kunci di Keychain berganti); yang lain tetap diekspor.
+async function exportCsv(skipped = []) {
   const rows = [];
+  let last = null;
   for (const i of load().items) {
-    const s = await secret(i.id);
+    let s;
+    try { s = await secret(i.id); } catch (e) { last = e; skipped.push(i.host); continue; }
     const local = siteOfHost(i.host) === null;
     rows.push({ name: i.host, url: `${local ? 'http' : 'https'}://${i.host}/`, username: s.user, password: s.password });
   }
+  if (last && !rows.length) throw last;
   return require('./macros').toCsv(['name', 'url', 'username', 'password'], rows);
 }
 

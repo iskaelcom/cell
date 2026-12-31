@@ -95,6 +95,7 @@ const TB_ICONS = {
   forward: ['Maju', '<path d="m6 3 5 5-5 5"/>'],
   reload: ['Muat ulang', '<path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M12 2v3H9"/>'],
   downloads: ['Download', '<path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M3 13.5h10"/>'],
+  shotBtn: ['Screenshot', '<path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/><circle cx="8" cy="8" r="2.4"/>'],
   polesBtn: ['Poles', '<path d="M8 2.2A5.8 5.8 0 0 0 8 13.8c.9 0 1.2-.7.9-1.4-.4-.9.2-1.9 1.2-1.9H12a1.9 1.9 0 0 0 1.8-2A6 6 0 0 0 8 2.2z"/><circle cx="5.4" cy="7.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="8" cy="5.1" r="1.15" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.6" r="1.15" fill="currentColor" stroke="none"/>'],
   shield: ['Pemblokir iklan', '<path d="M8 1.8 2.8 3.6v4c0 3.1 2.2 5.4 5.2 6.6 3-1.2 5.2-3.5 5.2-6.6v-4z"/>'],
   new: ['Tab Baru', '<path d="M8 3v10M3 8h10"/>'],
@@ -291,6 +292,7 @@ $('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))
 function renderGeneral() {
   const g = data.general;
   $('language').replaceChildren(...g.languages.map((l) => new Option(l.label, l.id, false, l.id === g.language)));
+  $('imageSearch').value = g.imageSearch;
   $('searchEngine').replaceChildren(...g.engines.map((e) => new Option(e.label, e.id, false, e.id === g.searchEngine)));
   setSwitch($('restoreSession'), g.restoreSession);
   $('bookmarksBar').value = g.bookmarksBar;
@@ -298,6 +300,8 @@ function renderGeneral() {
   setSwitch($('prayerTimes'), g.prayer.enabled);
   setSwitch($('newtabNotes'), g.newtabNotes);
   setSwitch($('newtabSites'), g.newtabSites);
+  $('newtabHiddenRow').hidden = !g.newTabHidden;
+  $('newtabHiddenHint').textContent = t('{n} situs', { n: g.newTabHidden });
   $('clockMode').value = !g.clock.on ? 'off' : g.clock.format + (g.clock.seconds ? 's' : '');
   setSwitch($('newtabTodo'), g.newtabTodo);
   setSwitch($('readingList'), g.readingList);
@@ -343,6 +347,7 @@ function renderGeneral() {
   $('historyCount').textContent = g.historyCount ? t('{n} halaman tercatat', { n: g.historyCount.toLocaleString(LOCALE) }) : t('Kosong');
   $('clearHistory').disabled = !g.historyCount;
 }
+$('imageSearch').onchange = () => call(api.setGeneral('imageSearch', $('imageSearch').value), t('Mesin pencari gambar diganti'));
 $('searchEngine').onchange = async () => {
   const dohBefore = data.general.doh.mode;
   await call(api.setGeneral('searchEngine', $('searchEngine').value), t('Search engine diganti'));
@@ -354,6 +359,7 @@ $('themeUi').onclick = () => call(api.setGeneral('themeUi', !isOn($('themeUi')))
 $('pullRefresh').onclick = () => call(api.setGeneral('pullRefresh', !isOn($('pullRefresh'))));
 $('swipeNavigation').onclick = () => call(api.setGeneral('swipeNavigation', !isOn($('swipeNavigation'))));
 $('pipButton').onclick = () => call(api.setGeneral('pipButton', !isOn($('pipButton'))));
+$('newtabUnhide').onclick = () => call(api.setGeneral('newTabHidden', []), t('Situs favorit ditampilkan lagi'));
 $('tintToolbar').onclick = () => call(api.setGeneral('tintToolbar', !isOn($('tintToolbar'))));
 // Widget halaman tab baru: menyalakannya sekalian mengubah tab baru dari "Kosong" ke "Jam & situs favorit".
 for (const key of ['newtabSites', 'prayerTimes', 'newtabNotes', 'newtabTodo', 'readingList']) {
@@ -663,7 +669,9 @@ function renderDoh() {
   $('dohProviderRow').hidden = off;
   $('dohCustomRow').hidden = off || d.provider !== 'custom';
   if (document.activeElement !== $('dohCustom')) $('dohCustom').value = d.custom;
-  $('dohHint').textContent = t(d.mode === 'secure'
+  const broken = !off && d.provider === 'custom' && !/^https:\/\/\S+$/i.test(d.custom);
+  $('dohHint').classList.toggle('bad', broken);
+  $('dohHint').textContent = t(broken ? 'DNS aman sedang mati: alamat servernya belum diisi atau salah. Alamat harus diawali https://.' : d.mode === 'secure'
     ? 'Ketat: kalau penyedia tidak bisa dihubungi, situs tidak dibuka.'
     : 'Otomatis: kalau penyedia gagal, kembali ke DNS biasa supaya internet tetap jalan.');
 }
@@ -862,9 +870,17 @@ function renderPrivateLock() {
     : t('Buat password dulu di bawah untuk memakai kunci.');
 }
 $('revealPrivate').onclick = () => call(api.revealPrivate(), t('Jendela privat ditampilkan'));
-$('privateLockScreen').onclick = () => call(api.setGeneral('privateLockScreen', !isOn($('privateLockScreen'))));
-$('privateLockIdle').onchange = () => call(api.setGeneral('privateLockIdle', Number($('privateLockIdle').value)));
-$('privateLock').onchange = () => call(api.setPrivateLock($('privateLock').value), t('Kunci jendela privat diperbarui'));
+// Mematikan kunci butuh password yang diketik di kolom "Password lama". Gagal: pilihannya kembali seperti semula.
+async function setLock(off, send, done) {
+  const pw = $('lockOld').value;
+  if (off && !pw) { renderPrivateLock(); toast(t('Ketik password lama di bawah dulu untuk mematikan kunci'), 4000); $('lockOld').focus(); return; }
+  await call(send(off ? pw : undefined), done);
+  renderPrivateLock();
+  if (off) $('lockOld').value = '';
+}
+$('privateLockScreen').onclick = () => { const on = !isOn($('privateLockScreen')); setLock(!on, (pw) => api.setGeneral('privateLockScreen', on, pw)); };
+$('privateLockIdle').onchange = () => { const n = Number($('privateLockIdle').value); setLock(!n, (pw) => api.setGeneral('privateLockIdle', n, pw)); };
+$('privateLock').onchange = () => { const m = $('privateLock').value; setLock(m === 'off', (pw) => api.setPrivateLock(m, pw), t('Kunci jendela privat diperbarui')); };
 $('lockForm').onsubmit = (e) => {
   e.preventDefault();
   const had = data.privateLock.hasPassword;

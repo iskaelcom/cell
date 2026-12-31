@@ -77,9 +77,11 @@ function registerPasswordIpc({ raw, handle, winFor, stamp }) {
       title: t('Ekspor kata sandi'), defaultPath: path.join(app.getPath('downloads'), `Kata Sandi Cell ${stamp()}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }],
     });
     if (canceled || !filePath) return null;
-    const text = await passwords.exportCsv();
+    const skipped = [];
+    const text = await passwords.exportCsv(skipped);
     fs.rmSync(filePath, { force: true }); // izin file lama tidak ikut terpakai
     fs.writeFileSync(filePath, text, { mode: 0o600 });
+    if (skipped.length) await dialog.showMessageBox(winFor(), { type: 'warning', message: t('{n} akun tidak ikut diekspor', { n: skipped.length }), detail: [t('Kata sandinya tidak bisa dibuka. Akun lain tetap tersimpan di file.'), ...skipped.slice(0, 10).map((h) => `• ${h}`), ...(skipped.length > 10 ? ['…'] : [])].join('\n') });
     return filePath;
   }));
 }

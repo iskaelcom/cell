@@ -34,6 +34,7 @@ function write(name, data) {
 const DEFAULTS = {
   language: null,         // null = ikuti bahasa macOS; 'id' atau 'en'
   searchEngine: 'brave',
+  imageSearch: 'google',   // cari dengan gambar: 'google' | 'yandex' | 'both'
   restoreSession: true,
   saveHistory: true,
   newtabClock: true,       // jam & tanggal di tab baru
@@ -108,6 +109,7 @@ const DEFAULTS = {
   askWhereToSave: false,   // tanya lokasi setiap mengunduh
   adblockLevel: 'medium', // soft | medium | hard | custom (lihat adblock.js)
   siteLevels: {},         // tingkat per situs: { 'youtube.com': 'soft', 'bing.com': 'off' }
+  siteLevelsBefore: {},   // tingkat khusus situs sebelum pemblokirnya dimatikan dari perisai
   adblockOff: [],         // versi lama, dipindah ke siteLevels saat start
   filterLists: null,      // khusus mode Custom; null = daftar Medium
   customCss: true,        // khusus mode Custom
@@ -137,7 +139,7 @@ function set(key, value) {
 // Tombol toolbar yang bisa diatur (urutan & tampil/sembunyi). Menu ☰ selalu ada di ujung kanan.
 const TOOLBAR_ITEMS = {
   left: ['back', 'forward', 'reload'],
-  right: ['downloads', 'polesBtn', 'shield', 'new'],
+  right: ['downloads', 'shotBtn', 'polesBtn', 'shield', 'new'],
 };
 
 // Susunan toolbar tersimpan, dibersihkan: id tak dikenal dibuang, tombol yang belum tercatat ditambahkan.
@@ -148,8 +150,15 @@ function toolbarLayout() {
   const clean = (list) => (Array.isArray(list) ? list : []).filter((id) => known.includes(id) && !seen.has(id) && seen.add(id));
   const left = clean(saved.left || TOOLBAR_ITEMS.left);
   const right = clean(saved.right || TOOLBAR_ITEMS.right);
-  for (const id of TOOLBAR_ITEMS.left) if (!seen.has(id)) left.push(id);
-  for (const id of TOOLBAR_ITEMS.right) if (!seen.has(id)) right.push(id);
+  // Tombol baru: di sebelah tombol yang mendahuluinya di susunan bawaan, atau di ujung.
+  const add = (list, items) => items.forEach((id, i) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const at = list.indexOf(items[i - 1]);
+    list.splice(at < 0 ? list.length : at + 1, 0, id);
+  });
+  add(left, TOOLBAR_ITEMS.left);
+  add(right, TOOLBAR_ITEMS.right);
   const hidden = (Array.isArray(saved.hidden) ? saved.hidden : []).filter((id) => known.includes(id));
   return { left, right, hidden };
 }

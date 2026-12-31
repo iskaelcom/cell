@@ -12,8 +12,9 @@ const MIN_RATIO = 0.15;
 
 const enabled = () => settings.get('splitView') === true;
 
-// Nama dan kunci milik tab di deretan, bukan halamannya: ikut pindah kalau halaman kirinya berganti.
-const moveMarks = (from, to) => { to.customName = from.customName; to.keep = from.keep; from.customName = ''; from.keep = false; };
+// Nama, kunci, dan sematan milik tab di deretan, bukan halamannya: ikut pindah kalau halaman kirinya berganti.
+// Tab privat tidak bisa disematkan.
+const moveMarks = (from, to) => { to.customName = from.customName; to.keep = from.keep; to.pinned = !!from.pinned && !to.private; from.customName = ''; from.keep = false; from.pinned = false; };
 
 const methods = {
   splitOn() { return enabled(); },
@@ -240,7 +241,7 @@ const methods = {
         { label: t('Tutup Halaman Kanan'), click: () => this.askClosePane(strip, 2) },
       ];
     }
-    const others = this.tabs.filter((x) => x !== strip && !x.pane2);
+    const others = this.tabs.filter((x) => x !== strip && !x.pane2 && !this.isSecret(x));
     return [
       { type: 'separator' },
       {

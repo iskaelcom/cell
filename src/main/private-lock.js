@@ -157,12 +157,20 @@ function attach(tabs) {
   hookPower();
   win.on('closed', () => { attached.delete(tabs); syncIdleWatch(); });
   const hasPrivate = () => tabs.privateWindow || tabs.panes.some((p) => p.private);
-  win.on('blur', () => {
+  // Jendela popup dari tab privat (misalnya login) dihitung sebagai bagian jendela ini: pindah ke sana bukan "pergi".
+  const popups = (tabs.privatePopups = new Set());
+  const away = () => !win.isDestroyed() && !win.isFocused() && ![...popups].some((p) => !p.isDestroyed() && p.isFocused());
+  const left = () => {
     clearTimeout(timer);
-    if (!active() || isLocked(tabs) || !hasPrivate()) return;
-    if (mode() === 'blur') lock(tabs);
-    else timer = setTimeout(() => { if (!win.isDestroyed() && !win.isFocused() && hasPrivate()) lock(tabs); }, Number(mode()) * 60_000);
-  });
+    if (win.isDestroyed() || !active() || isLocked(tabs) || !hasPrivate()) return;
+    const check = () => { if (away() && hasPrivate()) lock(tabs); };
+    if (mode() !== 'blur') timer = setTimeout(check, Number(mode()) * 60_000);
+    else if (popups.size || Date.now() - (tabs.popupOpenedAt || 0) < 1000) timer = setTimeout(check, 250); // fokusnya baru berpindah
+    else lock(tabs);
+  };
+  tabs.lockTimer = { left, back: () => clearTimeout(timer) };
+  win.on('blur', left);
+  win.on('closed', () => closePopups(tabs));
   win.on('focus', () => {
     clearTimeout(timer);
     if (covers(tabs) && tabs.lockView) setImmediate(() => tabs.lockView?.webContents.focus());
@@ -170,6 +178,23 @@ function attach(tabs) {
   win.on('closed', () => clearTimeout(timer));
   win.on('resize', () => sync(tabs));
 }
+
+// Popup dari tab privat: disembunyikan dan dibisukan selama terkunci, ditutup bersama jendela privatnya.
+function watchPopup(tabs, popup) {
+  tabs.privatePopups.add(popup);
+  popup.on('closed', () => tabs.privatePopups.delete(popup));
+  popup.on('blur', () => tabs.lockTimer.left());
+  popup.on('focus', () => tabs.lockTimer.back());
+  if (isLocked(tabs)) hidePopup(popup);
+}
+function hidePopup(popup) {
+  const wc = popup.webContents;
+  wc.setAudioMuted(true);
+  for (const f of wc.mainFrame.framesInSubtree) f.executeJavaScript(PAUSE_MEDIA).catch(() => {});
+  popup.hide();
+}
+const openPopups = (tabs) => [...tabs.privatePopups].filter((p) => !p.isDestroyed());
+const closePopups = (tabs) => openPopups(tabs).forEach((p) => p.destroy());
 
 const isLocked = (tabs) => !!(tabs.locked || tabs.privateLocked);
 // Apakah yang sedang tampil harus ditutup layar kunci?
@@ -222,6 +247,7 @@ function lock(tabs) {
   }
   tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close(); tabs.peek?.close(); tabs.qrPanel?.hide(); tabs.memoryPanel?.hide(); tabs.notesPanel?.hide(); tabs.passwordPanel?.hide(); require('./ask').cancelFor(tabs.win);
   silencePrivate(tabs);
+  openPopups(tabs).forEach(hidePopup);
   // Halaman privat disembunyikan, bukan hanya ditutup layar kunci: tidak ada yang bisa tembus saat
   // layar kunci belum tergambar (misalnya sesaat setelah jendela tersembunyi dimunculkan lagi).
   for (const p of tabs.panes) if (p.private || tabs.privateWindow) p.view.setVisible(false);
@@ -256,6 +282,7 @@ function unsilencePrivate(tabs) {
 
 function unlock(tabs) {
   unsilencePrivate(tabs);
+  for (const p of openPopups(tabs)) { p.webContents.setAudioMuted(false); p.showInactive(); }
   for (const p of tabs.panes) p.view.setVisible(true);
   const view = tabs.lockView;
   tabs.locked = false;
@@ -295,6 +322,7 @@ function registerLockIpc(findTabs, closeAllPrivate) {
 }
 
 function closePrivateTabs(tabs) {
+  closePopups(tabs);
   for (const strip of [...tabs.tabs]) {
     if (strip.pane2?.private && !strip.private) tabs.closePane(strip, 2);
     else if (strip.private && strip.pane2 && !strip.pane2.private) tabs.closePane(strip, 1);
@@ -307,4 +335,4 @@ function forgot(closeAllPrivate) {
   removePassword();
 }
 
-module.exports = { events, lockOrHide, hiddenCount, revealHidden, IDLE_CHOICES, idleMinutes, lockAll, watchState, setWatching, watching, syncIdleWatch, MODES, mode, hasPassword, setPassword, verify, removePassword, attach, raise, sync, isLocked, blocksInput, unlock, closePrivateTabs, forgot, registerLockIpc };
+module.exports = { watchPopup, events, lockOrHide, hiddenCount, revealHidden, IDLE_CHOICES, idleMinutes, lockAll, watchState, setWatching, watching, syncIdleWatch, MODES, mode, hasPassword, setPassword, verify, removePassword, attach, raise, sync, isLocked, blocksInput, unlock, closePrivateTabs, forgot, registerLockIpc };

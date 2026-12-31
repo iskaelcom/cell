@@ -1,5 +1,5 @@
 // Alat untuk mengambil sesuatu dari halaman: teks di area, warna, tabel; dan Tempel & Buka. Dipasang ke TabManager (tabs.js).
-const { app, clipboard, dialog, Menu } = require('electron');
+const { clipboard, dialog, Menu } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const settings = require('./settings');
@@ -54,7 +54,7 @@ const grabMethods = {
     if (!data?.rows.length) { this.flash(t('Tabelnya sudah tidak ada'), true); return; }
     const name = (data.name || t('Tabel')).replace(/[\\/:*?"<>|\r\n]+/g, '-').slice(0, 80).trim();
     const { canceled, filePath } = await dialog.showSaveDialog(this.win, {
-      title: t('Simpan tabel'), defaultPath: path.join(settings.get('downloadDir') || app.getPath('downloads'), `${name}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }],
+      title: t('Simpan tabel'), defaultPath: path.join(require('./downloads').downloadDir(), `${name}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }],
     });
     if (canceled || !filePath) return;
     try { fs.writeFileSync(filePath, tableCsv.toCsv(data.rows)); } catch (e) { this.flash(t('Gagal menyimpan: {error}', { error: e.message }), true); return; }

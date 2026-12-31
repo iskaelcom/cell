@@ -17,7 +17,8 @@ const anyChosen = () => KINDS.some((k) => choices()[k]);
 const siteOfHost = (host) => site(String(host || '').replace(/^\./, '').toLowerCase());
 const kept = (host, keep) => keep.includes(siteOfHost(host));
 
-async function clearCookiesAndData(ses) {
+// visited: alamat dari riwayat, diambil sebelum riwayatnya ikut dihapus.
+async function clearCookiesAndData(ses, visited) {
   const keep = keepList();
   if (!keep.length) {
     await ses.clearStorageData(); // tidak ada pengecualian: hapus semuanya
@@ -34,8 +35,8 @@ async function clearCookiesAndData(ses) {
     return ses.cookies.remove(url, c.name).catch(() => {});
   }));
   // Penyimpanan situs lain (localStorage, IndexedDB, …): per origin yang diketahui (cookie + riwayat).
-  for (const e of history.search('', { limit: 5000 })) {
-    try { origins.add(new URL(e.url).origin); } catch { /* abaikan */ }
+  for (const url of visited) {
+    try { origins.add(new URL(url).origin); } catch { /* abaikan */ }
   }
   for (const origin of origins) {
     let host;
@@ -50,7 +51,7 @@ async function run() {
   const c = choices();
   const ses = session.defaultSession;
   const jobs = [];
-  if (c.cookies) jobs.push(clearCookiesAndData(ses));
+  if (c.cookies) jobs.push(clearCookiesAndData(ses, history.search('', { limit: 5000 }).map((e) => e.url)));
   if (c.cache) jobs.push(ses.clearCache());
   if (c.history) { history.clear(); history.flush(); }      // langsung ke disk: Cell akan segera keluar
   if (c.downloads) { downloads.clear(); downloads.flush(); }
@@ -58,9 +59,23 @@ async function run() {
   await ses.cookies.flushStore().catch(() => {});
 }
 
+// Riwayat dihapus saat keluar dan "Buka lagi tab terakhir" mati: alamat tab tidak perlu tertinggal di session.json.
+// Tab yang disematkan tetap, karena memang dibuka lagi.
+function trimSession() {
+  if (!choices().history || settings.get('restoreSession')) return;
+  const s = settings.read('session.json');
+  if (!s) return;
+  const keep = (s.pinned || []).filter((i) => s.urls?.[i]);
+  settings.write('session.json', {
+    urls: keep.map((i) => s.urls[i]), active: 0, pinned: keep.map((_i, n) => n),
+    names: Object.fromEntries(keep.map((i, n) => [n, s.names?.[i]]).filter(([, v]) => v)), kept: keep.map((i, n) => (s.kept?.includes(i) ? n : -1)).filter((n) => n >= 0),
+  });
+}
+
 // Saat Cell ditutup: tahan sebentar sampai pembersihan selesai (maksimal 5 detik), lalu keluar.
 function install() {
   let done = false;
+  app.on('will-quit', trimSession); // setelah semua jendela menyimpan sesinya
   app.on('before-quit', (e) => {
     if (e.defaultPrevented || done || !anyChosen()) return; // defaultPrevented: masih menunggu jawaban "belum disimpan"
     e.preventDefault();

@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('cellTheme', {
 
 contextBridge.exposeInMainWorld('cs', {
   get: () => ipcRenderer.invoke('cs:get'),
-  setGeneral: (key, value) => ipcRenderer.invoke('cs:setGeneral', key, value),
+  setGeneral: (key, value, password) => ipcRenderer.invoke('cs:setGeneral', key, value, password),
   bg: {
     set: (patch) => ipcRenderer.invoke('cs:bgSet', patch),
     pick: () => ipcRenderer.invoke('cs:bgPick'),
@@ -58,7 +58,7 @@ contextBridge.exposeInMainWorld('cs', {
   updateLists: () => ipcRenderer.invoke('cs:updateLists'),
   setCustom: (text) => ipcRenderer.invoke('cs:setCustom', text),
   workspace: (action, id, value) => ipcRenderer.invoke('cs:workspace', action, id, value),
-  setPrivateLock: (mode) => ipcRenderer.invoke('cs:setPrivateLock', mode),
+  setPrivateLock: (mode, password) => ipcRenderer.invoke('cs:setPrivateLock', mode, password),
   setLockPassword: (oldPw, newPw) => ipcRenderer.invoke('cs:setLockPassword', oldPw, newPw),
   removeLockPassword: (oldPw) => ipcRenderer.invoke('cs:removeLockPassword', oldPw),
   forgotLockPassword: () => ipcRenderer.invoke('cs:forgotLockPassword'),

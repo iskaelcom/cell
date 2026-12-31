@@ -25,13 +25,17 @@
     const T = (angle) => deg(Math.acos((-Math.sin(rad(angle)) - Math.sin(rad(decl)) * Math.sin(rad(lat))) / (Math.cos(rad(decl)) * Math.cos(rad(lat))))) / 15;
     const asrAngle = -deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(lat - decl))))));
     const ih = 2 / 60;
+    // Lintang tinggi di musim panas: matahari tidak turun sampai 18–20° di bawah ufuk, jadi Subuh & Isya dihitung sebagai
+    // bagian dari panjang malam (sudut/60, metode "angle-based" praytimes.org). Di Indonesia batas ini tidak pernah tercapai.
+    const night = 24 - 2 * T(0.833);
+    const beyond = (angle) => { const limit = T(0.833) + (angle / 60) * night; const t = T(angle); return t <= limit ? t : limit; };
     return {
-      fajr: noon - T(20) + ih,
+      fajr: noon - beyond(20) + ih,
       sunrise: noon - T(0.833) - ih,
       dhuhr: noon + ih,
       asr: noon + T(asrAngle) + ih,
       maghrib: noon + T(0.833) + ih,
-      isha: noon + T(18) + ih,
+      isha: noon + beyond(18) + ih,
     };
   }
 

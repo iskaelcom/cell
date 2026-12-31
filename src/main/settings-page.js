@@ -22,6 +22,7 @@ const siteLimits = require('./site-limits');
 const highlights = require('./highlights');
 const readAloud = require('./read-aloud');
 const shotFrame = require('./shot-frame');
+const imageSearch = require('./image-search');
 const shortcuts = require('./shortcuts');
 const autoplay = require('./autoplay');
 const proxy = require('./proxy');
@@ -38,6 +39,7 @@ function snapshot() {
       language: i18n.lang(),
       languages: Object.entries(i18n.LANGUAGES).map(([id, label]) => ({ id, label })),
       searchEngine: settings.get('searchEngine'),
+      imageSearch: imageSearch.choice(),
       engines: Object.entries(settings.SEARCH_ENGINES).map(([id, e]) => ({ id, label: e.label })),
       restoreSession: settings.get('restoreSession'),
       saveHistory: settings.get('saveHistory') !== false,
@@ -50,6 +52,7 @@ function snapshot() {
       newtabNotes: !!settings.get('newtabNotes'),
       readingList: settings.get('readingList') === true,
       newtabSites: settings.get('newtabSites') !== false,
+      newTabHidden: (settings.get('newTabHidden') || []).length,
       clock: { on: settings.get('newtabClock') !== false, format: settings.get('clockFormat') === '12' ? '12' : '24', seconds: !!settings.get('clockSeconds') },
       newtabTodo: !!settings.get('newtabTodo'),
       newtabBg: newtabBg.get(),
@@ -135,7 +138,11 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
   });
 
   handle('cs:get', () => {});
-  handle('cs:setGeneral', (key, value) => {
+  handle('cs:setGeneral', (key, value, pw) => {
+    if (key === 'privateLockScreen' && !value) needLockPassword(settings.get('privateLockScreen') === true, pw);
+    if (key === 'privateLockIdle' && !Number(value)) needLockPassword(privateLock.idleMinutes() > 0, pw);
+    if (key === 'newTabHidden') settings.set('newTabHidden', []); // tampilkan lagi semua situs favorit yang disembunyikan
+    if (key === 'imageSearch' && imageSearch.CHOICES.includes(value)) settings.set('imageSearch', value);
     if (key === 'searchEngine' && settings.SEARCH_ENGINES[value]) {
       settings.set('searchEngine', value);
       // DuckDuckGo sering diblokir lewat DNS oleh ISP di Indonesia: setiap kali dipilih, nyalakan DNS aman
@@ -373,6 +380,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     });
     if (response !== 0) return null;
     importer.restoreData(data);
+    try { fs.unlinkSync(path.join(app.getPath('userData'), 'running.lock')); } catch { /* sudah tidak ada */ } // app.exit tidak lewat will-quit: jangan dikira crash
     app.relaunch();
     app.exit(0); // tanpa menyimpan ulang data lama di memori
     return true;
@@ -425,8 +433,11 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (action === 'remove') workspaces.remove(String(id));
   });
   // Kunci jendela privat. Mengganti/menghapus password butuh password lama.
-  handle('cs:setPrivateLock', (mode) => {
+  // Mematikan salah satu kuncinya juga butuh password, supaya tidak bisa dimatikan orang lain.
+  const needLockPassword = (on, pw) => { if (on && privateLock.hasPassword() && !privateLock.verify(String(pw || ''))) throw new Error('password salah'); };
+  handle('cs:setPrivateLock', (mode, pw) => {
     if (!privateLock.MODES.includes(String(mode))) return;
+    if (mode === 'off') needLockPassword(privateLock.mode() !== 'off', pw);
     if (mode !== 'off' && !privateLock.hasPassword()) throw new Error('buat password dulu');
     settings.set('privateLock', String(mode));
   });

@@ -108,12 +108,12 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **JSON rapi:** data JSON ditampilkan berwarna dan bisa dilipat
 
 ### Alat
-- **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman
+- **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman, dari ikon di toolbar atau shortcut
 - **Bingkai screenshot** *(opsional)*: latar warna, bayangan, dan bilah jendela di sekeliling gambar
 - **Coret screenshot:** tambahkan panah, kotak, dan teks, ganti bingkainya, atau samarkan bagian rahasia sebelum dibagikan
 - **Salin teks dari area:** seret area untuk menyalin tulisannya, termasuk yang ada di dalam gambar. Dibaca di perangkatmu (hanya macOS)
 - **Baca kode QR:** klik kanan kode QR di halaman untuk melihat alamatnya sebelum dibuka. Dibaca di perangkatmu (hanya macOS)
-- **Cari dengan gambar:** klik kanan gambar untuk mencari sumbernya di Google Lens atau Yandex
+- **Cari dengan gambar:** klik kanan gambar untuk mencari sumbernya di Google Lens, atau klik gambar maupun potong bagian mana pun dari halaman supaya langsung dicari. Hasil screenshot juga bisa dicari. Yandex, atau keduanya, bisa dipilih di Pengaturan
 - **Ambil warna:** klik satu titik di halaman untuk menyalin kode warnanya
 - **Simpan tabel ke CSV:** klik kanan tabel di halaman, lalu buka di Excel atau Numbers
 - **Simpan halaman untuk offline:** satu file HTML lengkap dengan gambarnya, bisa dibuka di browser mana pun tanpa internet
@@ -180,7 +180,7 @@ Selain situs yang kamu buka, Cell membuat koneksi berikut:
 - **Daftar filter** pemblokir iklan diunduh dari pengelolanya, misalnya EasyList dan uBlock Origin.
 - **DNS over HTTPS** bawaannya Otomatis lewat Cloudflare. Penyedianya bisa diganti atau dimatikan di Pengaturan.
 - **web.archive.org** menerima alamat sebuah halaman hanya kalau kamu memilih melihat versi arsipnya.
-- **Google Lens atau Yandex** menerima alamat sebuah gambar hanya kalau kamu memilih mencari dengan gambar itu.
+- **Google Lens atau Yandex** menerima alamat sebuah gambar hanya kalau kamu memilih mencari dengan gambar itu. Kalau kamu memotong bagian halaman atau mencari dari screenshot, gambarnya yang dikirim ke mesin yang kamu pilih.
 
 ## Keterbatasan
 
@@ -208,8 +208,9 @@ Laporan dari Windows dan Linux sangat membantu, karena Cell belum diuji di sana.
 | `src/preload` | Jembatan antara halaman dan proses utama |
 | `src/renderer` | Toolbar, panel, dan halaman milik Cell |
 | `src/locales` | Terjemahan |
+| `docs` | Penjelasan teknis cara kerja tiap fitur |
 
-Rencana fitur ada di [TODO.md](TODO.md), dan dokumen produknya di [PRD.md](PRD.md).
+Cara kerja tiap fitur dijelaskan di [docs](docs/README.md). Rencana fitur ada di [TODO.md](TODO.md), dan dokumen produknya di [PRD.md](PRD.md).
 
 ## Dibuat dengan
 

@@ -53,4 +53,4 @@ function toCsv(rows, sep = separator()) {
   return '\ufeff' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n'; // BOM: huruf khusus terbaca benar di Excel
 }
 
-module.exports = { find, EXTRACT, separator, toCsv };
+module.exports = { find, EXTRACT, separator, safe, toCsv };

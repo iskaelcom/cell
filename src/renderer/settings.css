@@ -80,6 +80,8 @@ h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
 .row .text { flex: 1; min-width: 0; }
 .label { font-weight: 500; }
 .hint { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.hint.bad { color: #d70015; }
+@media (prefers-color-scheme: dark) { .hint.bad { color: #ff6961; } }
 .mono { font-family: ui-monospace, Menlo, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .age { color: var(--muted); font-size: 11px; white-space: nowrap; }
 

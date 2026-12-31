@@ -143,6 +143,7 @@ class ImagesPanel {
     let done = 0;
     let dir = downloads.dirFor('x.jpg');
     const files = [];
+    let size = 0;
     try {
       if (chosen.length > 1) {
         const name = String(source.title || '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').replace(/^\.+/, '').slice(0, 80).trim() || t('Gambar');
@@ -157,11 +158,12 @@ class ImagesPanel {
             const file = downloads.freeName(dir, fileName(c.x.url, type, c.i));
             fs.writeFileSync(file, data, { flag: 'wx' });
             files.push(file);
+            size += data.length;
           } catch { /* dihitung sebagai gagal */ }
           this.lv.send('img:progress', { done: ++done, total: chosen.length });
         }
       }));
-      if (files.length) downloads.addSaved({ path: chosen.length > 1 ? dir : files[0], url: source.page, mime: 'image/*', ephemeral: source.private, title: t('{n} gambar disimpan', { n: files.length }) });
+      if (files.length) downloads.addSaved({ path: chosen.length > 1 ? dir : files[0], url: source.page, mime: 'image/*', size, ephemeral: source.private, title: t('{n} gambar disimpan', { n: files.length }) });
       else if (chosen.length > 1) fs.rmdirSync(dir);
       const failed = chosen.length - files.length;
       this.tabs.flash(failed ? t('{n} gambar disimpan, {m} gagal', { n: files.length, m: failed }) : t('{n} gambar disimpan', { n: files.length }), failed > 0);

@@ -150,6 +150,32 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **121. Peringatan file berbahaya** — bertanya sebelum membuka unduhan yang bisa menjalankan program; nama yang menipu (`faktur.pdf.exe`, huruf tersembunyi, program yang diberi nama .pdf) ditandai merah di daftar unduhan. Hanya untuk file yang dibuka dari Cell, bukan dari Finder.
 - [x] **122. Baca kode QR di halaman** — klik kanan gambarnya, menu ☰, atau ⌘K. Alamatnya ditampilkan dulu, alamat tiruan diberi peringatan. Dibaca Vision di perangkat (hanya macOS), dari bagian halaman yang terlihat.
 - [x] **123. Cari dengan gambar** — klik kanan gambar: Google Lens atau Yandex. Hanya alamat gambarnya yang dikirim, setelah diklik; gambar tanpa alamat publik tidak ditawarkan.
+- [x] **124. Cari area halaman dengan Google Lens** — menu ☰, menu aplikasi, atau ⌘K: klik gambarnya (atau seret sebagian halaman), lalu potongannya (maksimal 1500 px) langsung dicari di Google Lens di tab baru. Klik kanan gambar yang tidak punya alamat publik langsung mencarinya tanpa memilih.
+- [x] **125. Jadwal sholat di lintang tinggi** — di London, Berlin, dan sekitarnya, Subuh atau Isya tidak bisa dihitung saat musim panas karena matahari tidak turun cukup jauh (`renderer/prayer.js`). Perlu aturan pengganti untuk lintang tinggi.
+- [x] **126. Setelah memulihkan backup, Cell mengira dirinya crash** — `app.exit(0)` tidak menghapus `running.lock` (`settings-page.js`). Perlu dicoba dulu.
+- [x] **127. Sematan tab hilang** — saat pindah workspace (`tab-keep.js`), dan saat menukar atau menutup halaman kiri di tab terbelah (`split.js`).
+- [x] **128. Pindah workspace tidak menanyakan perubahan yang belum disimpan** — begitu juga saat tab ditidurkan otomatis.
+- [x] **129. Posisi baca tidak ikut terhapus** — saat satu halaman dihapus dari riwayat atau data situsnya dihapus (`reading-spots.js`); baru terhapus kalau seluruh riwayat dikosongkan.
+- [x] **130. Alamat tab terakhir tetap di `session.json`** — walaupun "hapus riwayat saat Cell ditutup" menyala.
+- [x] **131. Tingkat pemblokir khusus situs hilang** — setelah pemblokir dimatikan lalu dinyalakan lagi dari perisai (`toggleSite`).
+- [x] **132. Daftar filter hanya diperiksa saat Cell dibuka** — jadi tidak diperbarui kalau Cell dibiarkan terbuka berhari-hari.
+- [x] **133. Teks "Tutup banner cookie otomatis"** — menyebut semua tingkat, padahal di Ringan hanya sebagian yang bekerja.
+- [x] **134. JavaScript yang dimatikan dari tab biasa** — tidak bisa dinyalakan lagi dari tab privat (`adblock.js`).
+- [x] **135. DNS mode Ketat dengan server sendiri yang salah tulis** — diam-diam menjadi mati; perlu peringatan (`privacy.js`).
+- [x] **136. Mematikan kunci privat tidak meminta password** — dan jendela popup dari tab privat tidak ikut terkunci.
+- [x] **137. Tanda "Tidak aman"** — tetap muncul di alamat lokal `172.16.*` dan `.local`.
+- [x] **138. File unduhan tanpa akhiran nama** — dibuka tanpa pertanyaan, termasuk program Unix (`file-risk.js`).
+- [x] **139. Ekspor kata sandi gagal seluruhnya** — kalau satu akun tidak bisa dibuka.
+- [x] **140. Bilah markah "Hanya di tab baru"** — tidak muncul di halaman tab baru Cell. Perlu dicoba dulu.
+- [x] **141. Situs favorit yang disembunyikan di tab baru** — tidak bisa dimunculkan lagi.
+- [x] **142. Screenshot halaman di atas 16.000 px terpotong** — tanpa pemberitahuan (`screenshot.js`).
+- [x] **143. CSV hasil macro** — belum dilindungi dari rumus Excel seperti simpan tabel ke CSV; macro yang tabnya ditutup saat dijeda juga dianggap masih berjalan (`macros.js`).
+- [x] **144. Ukuran di daftar unduhan salah** — untuk unduh semua gambar, dan simpan tabel tidak kembali ke folder Downloads kalau folder pilihan sudah hilang.
+- [x] **145. Picture-in-Picture lewat klik kanan** — bisa memilih video yang salah saat halaman di-zoom (`tabs.js`).
+- [x] **146. Petunjuk shortcut workspace di Windows** — tertulis Ctrl+angka, seharusnya Alt+angka (`tabs.js`).
+- [x] **147. Cari di Google dari screenshot** — tombol di thumbnail setelah screenshot (area, bagian terlihat, atau seluruh halaman); gambarnya baru dikirim ke Google Lens setelah tombolnya ditekan.
+- [x] **148. Ikon screenshot di toolbar** — klik membuka menu bagian terlihat, area, seluruh halaman, dan bingkai; bisa digeser atau disembunyikan di Pengaturan → Tampilan → Toolbar.
+- [x] **149. Pilih mesin pencari gambar** — Google Lens (bawaan), Yandex, atau keduanya, di Pengaturan → Umum → Pencarian; berlaku untuk klik kanan, area halaman, dan screenshot.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

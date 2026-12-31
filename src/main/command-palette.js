@@ -14,6 +14,7 @@ const { run: runIn } = require('./page-tools');
 const WIDTH = 600;
 
 // Perintah: label (dicari), run(tabs). Petunjuk shortcut diambil dari shortcuts.js lewat id (keys: yang tidak bisa diubah). `when` = hanya tampil kalau tersedia.
+const imageSearch = require('./image-search');
 const COMMANDS = [
   { id: 'newTab', label: 'Tab Baru', run: (x) => x.create() },
   { id: 'newWindow', label: 'Jendela Baru', run: (x) => x.newWindow() },
@@ -30,10 +31,12 @@ const COMMANDS = [
   { id: 'keep', label: 'Kunci Tab / Buka Kunci', when: (x) => !!x.activeStrip && !x.activeStrip.internal, run: (x) => x.toggleKeep(x.activeId) },
   { id: 'archive', label: 'Lihat Versi Arsip', page: true, when: (x) => x.canArchive(), run: (x) => x.openArchive() },
   { id: 'images', label: 'Unduh Semua Gambar', page: true, run: (x) => x.imagesPanel?.show() },
+  { id: 'searchArea', label: 'Cari Area dengan Google Lens', page: true, when: (x) => x.canSearchArea() && imageSearch.chosen().includes('google'), run: (x) => x.searchArea(undefined, null, 'google') },
+  { id: 'searchAreaYandex', label: 'Cari Area dengan Yandex', page: true, when: (x) => x.canSearchArea() && imageSearch.chosen().includes('yandex'), run: (x) => x.searchArea(undefined, null, 'yandex') },
   { id: 'qrRead', label: 'Baca Kode QR di Halaman', page: true, when: (x) => x.canReadQr(), run: (x) => x.readQr() },
   { id: 'copyUnlock', label: 'Izinkan Klik Kanan & Salin di Situs Ini', page: true, run: (x) => x.toggleCopy() },
   { id: 'bookmark', label: 'Simpan ke Markah', page: true, run: (x) => x.toggleBookmark() },
-  { id: 'readLater', label: 'Simpan ke Daftar Baca', page: true, when: () => require('./reading-list').enabled(), run: (x) => x.saveToReadingList() },
+  { id: 'readLater', label: 'Simpan ke Daftar Baca', page: true, when: (x) => require('./reading-list').enabled() && !x.active?.private, run: (x) => x.saveToReadingList() },
   { id: 'poles', label: 'Poles Situs Ini', page: true, when: () => require('./poles').enabled(), run: (x) => x.openPoles() },
   { id: 'reader', label: 'Mode Baca', page: true, run: (x) => x.toggleReader() },
   { id: 'speak', label: 'Bacakan Halaman / Berhenti', page: true, when: () => settings.get('readAloud') === true, run: (x) => x.readAloud() },
@@ -156,7 +159,7 @@ class CommandPalette {
       const engine = keyword?.name || settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web';
       items.push({ kind: isSearch ? 'search' : 'open', title: q, sub: isSearch ? t('Cari di {engine}', { engine }) : t('Buka alamat'), url });
     }
-    const tabs = x.panes.filter((p) => !ws.length || matches(`${p.customName || ''} ${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);
+    const tabs = x.panes.filter((p) => !x.isSecret(p)).filter((p) => !ws.length || matches(`${p.customName || ''} ${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);
     for (const p of tabs) items.push({ kind: 'tab', title: p.customName || p.title || p.url || t('Tab Baru'), sub: p.url, favicon: p.favicon, pane: p, active: p === x.active });
     const cmds = COMMANDS.filter((c) => (!c.page || page) && (!c.when || c.when(x)) && (!ws.length || matches(t(c.label) + ' ' + c.label, ws)));
     for (const c of cmds.slice(0, q ? 8 : 6)) items.push({ kind: 'command', title: t(c.label), keys: shortcuts.has(c.id) ? shortcuts.symbols(shortcuts.get(c.id)) : c.keys, cmd: c });
@@ -192,7 +195,7 @@ class CommandPalette {
     const q = text.trim();
     const turn = (this.turn = (this.turn || 0) + 1);
     if (q.length < 2) { this.sendItems(text, []); return; }
-    const panes = x.locked ? [] : x.panes.filter((p) => !p.internal && /^(https?|file):/.test(p.url || '') && !x.stripOf(p)?.lockHidden && !(x.privateLocked && p.private));
+    const panes = x.panes.filter((p) => !p.internal && /^(https?|file):/.test(p.url || '') && !x.isSecret(p));
     const awake = panes.filter((p) => !p.sleeping && !p.slept);
     const found = await Promise.all(awake.map((p) => Promise.race([runIn(p.view.webContents, SEARCH(q)), new Promise((r) => setTimeout(r, 2000, null))])));
     if (turn !== this.turn || !this.visible || this.mode !== 'text') return;

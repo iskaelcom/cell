@@ -54,6 +54,14 @@
             <select id="searchEngine"></select>
           </div>
           <div class="row">
+            <div class="text"><div class="label">Cari dengan gambar</div><div class="hint">Dipakai saat mencari dari klik kanan gambar, area halaman, atau screenshot.</div></div>
+            <select id="imageSearch">
+              <option value="google">Google Lens</option>
+              <option value="yandex">Yandex</option>
+              <option value="both">Keduanya</option>
+            </select>
+          </div>
+          <div class="row">
             <div class="text"><div class="label">Hitung di kolom alamat</div><div class="hint">Ketik hitungan, misalnya 250000*12 atau 200.000-10%, dan hasilnya langsung muncul. Enter untuk menyalin.</div></div>
             <button class="switch" id="addressCalc" role="switch"><span></span></button>
           </div>
@@ -226,6 +234,10 @@
           <div class="row">
             <div class="text"><div class="label">Situs favorit di tab baru</div><div class="hint">Situs yang paling sering kamu buka.</div></div>
             <button class="switch" id="newtabSites" role="switch"><span></span></button>
+          </div>
+          <div class="row" id="newtabHiddenRow" hidden>
+            <div class="text"><div class="label">Situs favorit yang disembunyikan</div><div class="hint" id="newtabHiddenHint"></div></div>
+            <button class="btn" id="newtabUnhide">Tampilkan Lagi</button>
           </div>
           <div class="row">
             <div class="text"><div class="label">Latar belakang</div><div class="hint">Warna, gradasi, atau gambar dari komputermu. Gambar disalin dan dikecilkan supaya ringan.</div></div>
@@ -463,7 +475,7 @@
         <h2>Tambahan</h2>
         <div class="card">
           <div class="row">
-            <div class="text"><div class="label">Tutup banner cookie otomatis</div><div class="hint">Sembunyikan banner "Terima cookie?" di semua tingkat (daftar EasyList Cookie).</div></div>
+            <div class="text"><div class="label">Tutup banner cookie otomatis</div><div class="hint">Sembunyikan banner "Terima cookie?" (daftar EasyList Cookie). Di tingkat Ringan hanya sebagian yang tersembunyi.</div></div>
             <button class="switch" id="hideCookieBanners" role="switch"><span></span></button>
           </div>
         </div>

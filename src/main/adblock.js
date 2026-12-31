@@ -159,7 +159,8 @@ function normalizeSite(input) {
 // Tidak pernah disimpan ke pengaturan; hilang saat sandbox ditutup.
 const privateOverrides = new Map();
 function markPrivate(ses) { if (!privateOverrides.has(ses)) privateOverrides.set(ses, new Map()); }
-function forgetPrivate(ses) { privateOverrides.delete(ses); }
+function forgetPrivate(ses) { privateOverrides.delete(ses); privateHides.delete(ses); }
+const privateHides = new WeakMap(); // session privat -> aturan "host##selector" dari pemilih elemen, hanya di memori
 
 // Tingkat yang tersimpan khusus untuk situs ini (null = ikuti global). ses: session tab (untuk sandbox privat).
 function ownLevel(s, ses) {
@@ -315,12 +316,32 @@ function attachBasic(ses) {
   });
 }
 
+// CSS mesin pemblokir sedang berlaku di halaman ini?
+function cssOn(url, ses) {
+  const level = levelFor(url, ses);
+  return !!engineFor(url, ses) && !!configFor(engines.has(level) ? level : globalLevel()).css;
+}
+
+// Elemen yang diblokir pengguna sendiri dan tidak dipasang oleh mesin pemblokir: aturan sandbox privat, dan aturan
+// "host##selector" di Filter Saya saat lapisan CSS mati (tingkat Ringan, Mati, atau Kustom tanpa CSS).
+function ownCss(url, ses) {
+  let host;
+  try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) return ''; host = u.hostname; } catch { return ''; }
+  const rules = [...((ses && privateHides.get(ses)) || []), ...(cssOn(url, ses) ? [] : (settings.get('customFilters') || '').split('\n'))];
+  const css = new Set();
+  for (const line of rules) {
+    const m = line.trim().match(/^([a-z0-9.,-]+)##(?!\+js\(|\^)([^{}]+)$/i);
+    if (m && m[1].toLowerCase().split(',').some((h) => h && (host === h || host.endsWith('.' + h)))) css.add(`${m[2]} { display: none !important; }`);
+  }
+  return [...css].join('\n');
+}
+
 // Aturan "sembunyikan elemen" yang sedang berlaku di halaman ini, sebagai teks CSS (untuk halaman yang disimpan).
 async function hiddenCss(url, { classes = [], ids = [], hrefs = [] }, ses) {
   const engine = engineFor(url, ses);
-  const level = levelFor(url, ses);
-  if (!engine || !configFor(engines.has(level) ? level : globalLevel()).css) return '';
-  const found = [];
+  const own = ownCss(url, ses);
+  if (!cssOn(url, ses)) return own;
+  const found = own ? [own] : [];
   const event = { frameId: 0, processId: 0, sender: { insertCSS: async (css) => { found.push(css); }, executeJavaScript: async () => {}, getURL: () => url } };
   try {
     await engine.onInjectCosmeticFilters(event, url);
@@ -430,6 +451,7 @@ function setSiteLevel(siteOrUrl, level, ses) {
   if (!s) return Promise.resolve();
   // Dari sandbox privat: hanya sementara, tidak disimpan ke pengaturan.
   const temp = ses && privateOverrides.get(ses);
+  keepBefore(s, null, temp && ses); // dipilih sendiri: tingkat lama tidak berlaku lagi
   if (temp) {
     temp.set(s, level && SITE_LEVELS.includes(level) ? level : null);
     return build();
@@ -441,8 +463,24 @@ function setSiteLevel(siteOrUrl, level, ses) {
   return build(); // muat engine untuk tingkat yang baru dipakai, buang yang tidak dipakai
 }
 
+// Sakelar perisai. Tingkat khusus situs itu diingat, supaya kembali setelah dinyalakan lagi.
+const levelsBefore = new WeakMap(); // session privat -> { situs: tingkat }
+const beforeOf = (ses) => (ses ? levelsBefore.get(ses) : settings.get('siteLevelsBefore')) || {};
+function keepBefore(s, level, ses) {
+  const map = { ...beforeOf(ses) };
+  if (!level && !map[s]) return;
+  if (level) map[s] = level; else delete map[s];
+  if (ses) levelsBefore.set(ses, map); else settings.set('siteLevelsBefore', map);
+}
 function toggleSite(pageUrl, ses) {
-  return setSiteLevel(pageUrl, isTrusted(pageUrl, ses) ? null : 'off', ses);
+  const s = siteOf(pageUrl);
+  if (!s) return Promise.resolve();
+  const temp = ses && privateOverrides.has(ses) ? ses : null;
+  if (isTrusted(pageUrl, ses)) return setSiteLevel(pageUrl, beforeOf(temp)[s] || null, ses);
+  const own = ownLevel(s, ses);
+  const done = setSiteLevel(pageUrl, 'off', ses);
+  keepBefore(s, own, temp);
+  return done;
 }
 
 function siteRules() {
@@ -452,19 +490,19 @@ function siteRules() {
 // ---- JavaScript mati per situs ----
 // Situs di daftar ini mendapat CSP "script-src 'none'" pada dokumennya, jadi semua skrip (termasuk
 // skrip di dalam halaman) tidak dijalankan. Sandbox privat: hanya sementara (di memori).
-const jsOffPrivate = new WeakMap(); // session privat → Set situs
+const jsOffPrivate = new WeakMap(); // session privat → Map(situs → mati?), mengalahkan pengaturan tersimpan
 function jsOff(siteKey, ses) {
   if (!siteKey) return false;
-  if (ses && jsOffPrivate.has(ses)) return jsOffPrivate.get(ses).has(siteKey) || (settings.get('jsOffSites') || []).includes(siteKey);
+  const temp = ses && jsOffPrivate.get(ses);
+  if (temp?.has(siteKey)) return temp.get(siteKey);
   return (settings.get('jsOffSites') || []).includes(siteKey);
 }
 function setJsOff(pageUrl, off, ses) {
   const s = siteOf(pageUrl);
   if (!s) return;
   if (ses && privateOverrides.has(ses)) {
-    if (!jsOffPrivate.has(ses)) jsOffPrivate.set(ses, new Set());
-    const set = jsOffPrivate.get(ses);
-    if (off) set.add(s); else set.delete(s);
+    if (!jsOffPrivate.has(ses)) jsOffPrivate.set(ses, new Map());
+    jsOffPrivate.get(ses).set(s, !!off);
     return;
   }
   const list = new Set(settings.get('jsOffSites') || []);
@@ -529,8 +567,12 @@ function setCustomFilters(text) {
   return build();
 }
 
-// Dari pemilih elemen: sembunyikan elemen ini di host tersebut.
-function addElementFilter(host, selector) {
+// Dari pemilih elemen: sembunyikan elemen ini di host tersebut. Di sandbox privat hanya sampai sandbox-nya ditutup.
+function addElementFilter(host, selector, ses) {
+  if (ses && privateOverrides.has(ses)) {
+    privateHides.set(ses, [...(privateHides.get(ses) || []), `${host}##${selector}`]);
+    return Promise.resolve();
+  }
   const current = (settings.get('customFilters') || '').replace(/\s+$/, '');
   settings.set('customFilters', (current ? current + '\n' : '') + `${host}##${selector}`);
   return build();
@@ -549,11 +591,19 @@ async function init(ses) {
   if (process.env.CELL_ADBLOCK === '0') { attachBasic(ses); return; } // saklar pengembangan untuk debugging
   ({ ElectronBlocker, Request } = await import('@ghostery/adblocker-electron'));
   attach(ses);
+  setInterval(refreshIfOld, 6 * 60 * 60 * 1000).unref(); // Cell yang dibiarkan terbuka berhari-hari
   await build();
 }
 
+// Ada daftar yang sudah lewat umurnya: susun ulang, yang lama diunduh lagi (cached()).
+function refreshIfOld() {
+  const ids = new Set(levelsInUse().flatMap((l) => configFor(l).lists));
+  const old = [...ids].some((id) => { try { return Date.now() - fs.statSync(fileOf(id + '.txt')).mtimeMs >= MAX_AGE; } catch { return true; } });
+  return old ? build() : null;
+}
+
 module.exports = {
-  usable, hiddenCss, isPopupAd,
+  usable, hiddenCss, ownCss, isPopupAd, refreshIfOld,
   init, attachSession, build, events, statusOf: () => status,
   catalog, levels, setLevel, setCustomFilters, addElementFilter,
   customFilters: () => settings.get('customFilters') || '',

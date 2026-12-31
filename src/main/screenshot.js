@@ -64,7 +64,7 @@ const flash = (wc) => wc.executeJavaScriptInIsolatedWorld(999, [{ code: FLASH }]
 
 // win/top: jendela & tinggi toolbar, untuk thumbnail melayang di kanan atas.
 // rect: hanya bagian ini (koordinat view).
-async function take(tab, { full = false, rect = null, win = null, top = 40 } = {}) {
+async function take(tab, { full = false, rect = null, win = null, top = 40, onCut = null, onSearch = null } = {}) {
   const wc = tab?.view.webContents;
   if (!wc || wc.isDestroyed()) return;
   // Alamat tautan yang sedang disorot jangan ikut terfoto (tunggu satu gambar layar, paling lama 150 ms).
@@ -75,7 +75,7 @@ async function take(tab, { full = false, rect = null, win = null, top = 40 } = {
   try {
     if (full) {
       // Seluruh halaman butuh beberapa detik: thumbnail langsung tampil (dari bagian terlihat) dengan "Menyimpan…".
-      if (showThumb) thumb.show(win, { file: null, image: await wc.capturePage(), top, full: true, pending: true });
+      if (showThumb) thumb.show(win, { file: null, image: await wc.capturePage(), top, full: true, pending: true, onSearch });
       ({ buffer, cut } = await captureFull(wc));
     }
     else buffer = (await wc.capturePage(rect || undefined)).toPNG();
@@ -94,10 +94,11 @@ async function take(tab, { full = false, rect = null, win = null, top = 40 } = {
   const name = `Cell ${hostOf(tab.url)} ${stamp()}${full ? ' (penuh)' : rect ? ' (area)' : ''}.png`.replace(/[/\\:]/g, '-');
   const file = path.join(dir, name);
   fs.writeFileSync(file, buffer);
+  if (cut && showThumb && !win.isDestroyed()) onCut?.(MAX_HEIGHT); // thumbnail tidak memuat pesan
   if (showThumb) {
     // Thumbnail melayang (seperti iPhone): klik buka, seret kirim, × tutup.
     if (win.isDestroyed()) { /* jendela ditutup selagi menyimpan */ } else if (full) thumb.ready(win, file, original);
-    else thumb.show(win, { file, original, image: nativeImage.createFromBuffer(buffer), top, full });
+    else thumb.show(win, { file, original, image: nativeImage.createFromBuffer(buffer), top, full, onSearch });
   } else {
     const n = new Notification({
       title: t(full ? 'Screenshot seluruh halaman disimpan' : 'Screenshot disimpan'),

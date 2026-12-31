@@ -3,6 +3,7 @@
 const settings = require('./settings');
 const history = require('./history');
 const highlights = require('./highlights');
+const { siteOf } = require('./site-data');
 
 const MAX = 500;
 const KEEP = 90 * 24 * 3600 * 1000;
@@ -37,6 +38,14 @@ function set(url, spot) {
   saveSoon();
 }
 
+function forget(match) {
+  const keys = Object.keys(load()).filter(match);
+  if (!keys.length) return;
+  for (const k of keys) delete spots[k];
+  flush();
+}
+const removeSite = (site) => forget((k) => siteOf(k) === site);
+history.events.on('removed', (urls) => { const gone = new Set(urls.map(keyOf)); forget((k) => gone.has(k)); });
 history.events.on('cleared', () => { if (Object.keys(load()).length) { spots = {}; flush(); } });
 
 // ---- Di dalam halaman (dunia terisolasi) ----
@@ -92,4 +101,4 @@ function pageScript(spot, words) {
 }
 const script = (spot, words) => `(${pageScript})(${JSON.stringify(spot)}, ${JSON.stringify(words)})`;
 
-module.exports = { enabled, get, set, flush, script };
+module.exports = { enabled, get, set, flush, removeSite, script };

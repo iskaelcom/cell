@@ -1,5 +1,5 @@
 // Manajemen tab: satu WebContentsView per tab, ditempatkan di bawah toolbar.
-const { WebContentsView, ipcMain, Menu, nativeTheme, screen } = require('electron');
+const { WebContentsView, ipcMain, Menu, nativeImage, nativeTheme, screen } = require('electron');
 const { windowScope } = require('./window-scope');
 const path = require('path');
 const settings = require('./settings');
@@ -25,6 +25,7 @@ const archive = require('./archive');
 const jsonView = require('./json-view');
 const drafts = require('./drafts');
 const { qrReadMethods } = require('./qr-read');
+const { imageSearchMethods } = require('./image-search');
 const { tabKeepMethods, clean: cleanName } = require('./tab-keep');
 const { linkStatusMethods } = require('./link-status');
 const { tabOrderMethods } = require('./tab-order');
@@ -49,10 +50,10 @@ const downloads = require('./downloads');
 const history = require('./history');
 const { trailMethods, nodeOf } = require('./trails');
 const bookmarks = require('./bookmarks');
-const { t } = require('./i18n');
+const { t, lang: i18nLang } = require('./i18n');
 const { SECTIONS } = require('./settings-page');
 const { pickElement } = require('./picker');
-const { hamburgerMenu, pageContextMenu } = require('./menu');
+const { hamburgerMenu, screenshotMenu, canShot, pageContextMenu } = require('./menu');
 
 const TOOLBAR_HEIGHT = 40;
 const BOOKMARKS_BAR_HEIGHT = 30;
@@ -71,6 +72,7 @@ const PAGES = {
   bookmarks: { file: 'bookmarks.html', preload: 'bookmarks.js', title: 'Markah' },
   newtab: { file: 'newtab.html', preload: 'newtab.js', title: 'Tab Baru' },
 };
+const isLocalUrl = (url) => { try { return require('./https-only').isLocal(new URL(url).hostname); } catch { return false; } };
 const isInternal = (url) => String(url || '').startsWith('cell://');
 const pageOf = (url) => {
   const m = String(url || '').match(/^cell:\/\/([a-z]+)/);
@@ -183,14 +185,15 @@ class TabManager {
 
   // Pemilih elemen: blokir elemen yang dipilih di halaman aktif.
   async pickElement() {
-    const wc = this.active?.view.webContents;
-    if (!wc || this.active.internal || isBlank(wc.getURL())) return;
+    const tab = this.active;
+    const wc = tab?.view.webContents;
+    if (!wc || tab.internal || isBlank(wc.getURL())) return;
     const selector = await pickElement(wc);
     if (!selector) return;
     let host;
     try { host = new URL(wc.getURL()).hostname; } catch { return; }
     wc.insertCSS(`${selector} { display: none !important; }`).catch(() => {});
-    adblock.addElementFilter(host, selector);
+    adblock.addElementFilter(host, selector, wc.session);
   }
 
   // Buka (atau pindah ke) halaman internal, misalnya Pengaturan di bagian tertentu.
@@ -225,7 +228,7 @@ class TabManager {
     const mode = this.bookmarksBarMode();
     // Di tab berisi halaman, bilah hanya muncul saat kursor di toolbar/bilah (tidak menutupi header situs).
     if (mode === 'always') return this.bookmarksBarFloating() ? !!this.barRevealed : true;
-    if (mode === 'newtab') return !!this.active && !this.active.internal && isBlank(this.active.url);
+    if (mode === 'newtab') return !!this.active && isBlank(this.active.url); // kosong atau halaman tab baru Cell
     return false;
   }
 
@@ -333,7 +336,7 @@ class TabManager {
     if (response !== 0 || tab.view.webContents.isDestroyed()) return;
     const visited = history.search('', { limit: Infinity, private: !!tab.private, sandboxes: tab.private ? [tab.sandbox] : null }).map((e) => e.url);
     await siteData.clear(tab.view.webContents.session, tab.url, visited);
-    if (!tab.private) drafts.removeSite(site);
+    if (!tab.private) { drafts.removeSite(site); require('./reading-spots').removeSite(site); }
     if (!tab.slept && !tab.sleeping && !tab.view.webContents.isDestroyed()) tab.view.webContents.reload(); // tab tidur dimuat saat dibuka
     this.flash(t('Data {site} dihapus', { site }));
   }
@@ -378,6 +381,12 @@ class TabManager {
       if (next) this.activate(next.id); else this.create();
     }
     this.emit();
+  }
+
+  // Isinya sedang dikunci atau disembunyikan: jangan tampilkan judul & alamatnya di menu mana pun.
+  isSecret(pane) {
+    const strip = this.stripOf(pane) || pane;
+    return !!this.locked || !!strip.lockHidden || (!!this.privateLocked && !!(strip.private || strip.pane2?.private));
   }
 
   visibleStrips() {
@@ -639,7 +648,8 @@ class TabManager {
   togglePictureInPicture(x, y) {
     const wc = this.active?.view.webContents;
     if (!wc || this.active.internal) return;
-    const at = Number.isFinite(x) ? `document.elementsFromPoint(${Math.round(x)}, ${Math.round(y)}).find((e) => e.tagName === 'VIDEO')` : 'null';
+    const z = wc.getZoomFactor() || 1; // titik klik dalam koordinat jendela, halaman dalam koordinat CSS
+    const at = Number.isFinite(x) ? `document.elementsFromPoint(${Math.round(x / z)}, ${Math.round(y / z)}).find((e) => e.tagName === 'VIDEO')` : 'null';
     wc.executeJavaScript(`(async () => {
       if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return 'keluar'; }
       const videos = [...document.querySelectorAll('video')].filter((v) => v.readyState > 0);
@@ -788,6 +798,7 @@ class TabManager {
       tab.favicon = sleep.favicon || null;
       tab.customName = cleanName(sleep.name);
       tab.keep = sleep.keep === true;
+      tab.pinned = sleep.pinned === true;
     } else if (url) {
       view.webContents.loadURL(url).catch(() => {});
     }
@@ -838,6 +849,8 @@ class TabManager {
     });
     wc.on('did-navigate', (_e, url, code) => {
       if (tab.internal) return;
+      const own = adblock.ownCss(url, wc.session); // elemen yang diblokir sendiri
+      if (own) wc.insertCSS(own).catch(() => {});
       this.draftArrived(tab, code);
       this.loginNavigated(tab);
       // Halaman mode baca (data:): bilah alamat tetap menunjukkan alamat artikel aslinya.
@@ -955,6 +968,7 @@ class TabManager {
         return { action: 'deny' };
       }
       if (disposition === 'new-window' && !tab.internal) {
+        this.popupOpenedAt = Date.now();
         // Popup dari tab privat ikut memakai session privat (cookie login tidak bocor ke session biasa).
         return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 680, webPreferences: this.popupPrefs(tab) } };
       }
@@ -975,6 +989,7 @@ class TabManager {
     });
     // Jendela popup yang diizinkan (misalnya login) tidak boleh membuka popup lain begitu saja.
     const guard = (popup) => {
+      if (tab.private) privateLock.watchPopup(this, popup); // ikut terkunci bersama tab privatnya
       autoplay.watch(popup.webContents);
       popups.watch(popup.webContents);
       popup.webContents.setWindowOpenHandler(({ url }) => (this.popupAllowed(tab, popup.webContents, url)
@@ -1016,17 +1031,24 @@ class TabManager {
     const saved = this.stash[id];
     delete this.stash[id];
     const created = (saved?.tabs || []).map((d) => this.create(d.url, { activate: false, sleep: d, private: false }));
+    if (created.some((s) => s.pinned)) this.tabs.sort((a, b) => !!b.pinned - !!a.pinned); // yang disematkan tetap di depan
     return created[saved?.active] || created[0] || null;
   }
 
   switchWorkspace(id) {
     if (!this.workspacesOn() || id === this.workspace || !workspaces.list().some((w) => w.id === id)) return;
-    this.stashCurrent();
-    this.workspace = id;
-    const tab = this.unstash(id);
-    if (tab) this.activate(tab.id);
-    else this.create();
-    this.saveSoon();
+    const go = () => {
+      if (!this.workspacesOn() || id === this.workspace || !workspaces.list().some((w) => w.id === id)) return; // bisa berubah selama bertanya
+      this.stashCurrent();
+      this.workspace = id;
+      const tab = this.unstash(id);
+      if (tab) this.activate(tab.id);
+      else this.create();
+      this.saveSoon();
+    };
+    // Halamannya ditutup saat pindah: tanya dulu kalau ada perubahan yang belum disimpan.
+    const panes = this.panes.filter((p) => !p.private);
+    if (panes.length) unsaved.closeTabs(this, panes, go, null, 'workspace'); else go();
   }
 
   switchWorkspaceIndex(i) {
@@ -1042,6 +1064,13 @@ class TabManager {
 
   // Tab terbelah dipindah sebagai dua tab biasa. Tab aktif ditutup terakhir, supaya tab lain tidak ikut dibuka sebentar.
   stashTabs(strips, id) {
+    unsaved.closeTabs(this, strips.flatMap((s) => [s, s.pane2]).filter((p) => p && !p.private), () => this.stashNow(strips.filter((s) => this.tabs.includes(s)), id), null, 'move');
+  }
+
+  stashNow(strips, id) {
+    if (id === this.workspace || !workspaces.list().some((w) => w.id === id)) return; // bisa berubah selama bertanya
+    // Halaman privat di belahan kanan tidak ikut disimpan: tetap di jendela ini sebagai tab sendiri.
+    for (const s of strips) if (s.pane2?.private) this.unsplit(s.id);
     const entry = (this.stash[id] ||= { tabs: [], active: 0 });
     entry.tabs.push(...strips.flatMap((s) => (s.pane2 ? [s, s.pane2] : [s])).map((s) => this.tabData(s)));
     for (const s of [...strips].sort((a, b) => (a.id === this.activeId) - (b.id === this.activeId))) this.close(s.id, { quiet: true, keepWindow: true });
@@ -1073,7 +1102,7 @@ class TabManager {
     Menu.buildFromTemplate([
       ...list.map((w, i) => ({
         label: w.name, type: 'radio', checked: w.id === this.workspace,
-        accelerator: i < 9 ? `Ctrl+${i + 1}` : undefined, registerAccelerator: false,
+        accelerator: i < 9 ? `${process.platform === 'darwin' ? 'Ctrl' : 'Alt'}+${i + 1}` : undefined, registerAccelerator: false,
         click: () => this.switchWorkspace(w.id),
       })),
       { type: 'separator' },
@@ -1274,6 +1303,7 @@ class TabManager {
   // Simpan ke Daftar Baca (⇧⌘D, klik kanan halaman/tautan, ⌘K). Hanya kalau fiturnya aktif.
   saveToReadingList(url = this.active?.url, title = this.active?.title, favicon = this.active?.favicon) {
     if (!readingList.enabled() || !readingList.savable(url)) return;
+    if (this.active?.private) { this.flash(t('Daftar Baca tidak tersedia di tab privat'), true); return; } // daftarnya tersimpan di disk
     readingList.add(url, url === this.active?.url ? title : title || url, url === this.active?.url ? favicon : null);
     new (require('electron').Notification)({ title: t('Disimpan ke Daftar Baca'), body: title || url, silent: true }).show();
   }
@@ -1309,16 +1339,19 @@ class TabManager {
   }
 
   screenshot(full) { this.screenshotTab(this.active, full); }
+  // Tombol "Cari di …" di thumbnail: baru dikirim setelah ditekan.
+  searchShot(tab) { return (png, engine) => { if (!this.win.isDestroyed()) this.searchImage(nativeImage.createFromBuffer(png), tab, engine); }; }
+
   screenshotTab(tab, full) {
     if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
-    screenshot.take(tab, { full, win: this.win, top: this.toolbarHeight() }).then(() => { if (full && tab.phone) this.applyPhone(tab); });
+    screenshot.take(tab, { full, win: this.win, top: this.toolbarHeight(), onSearch: this.searchShot(tab), onCut: (px) => this.flash(t('Halaman terlalu panjang: hanya {n} piksel pertama yang tersimpan', { n: px.toLocaleString(i18nLang() === 'en' ? 'en-US' : 'id-ID') }), true) }).then(() => { if (full && tab.phone) this.applyPhone(tab); });
   }
 
   // ⌥⌘S: seret kotak di halaman, hanya bagian itu yang disimpan.
   async screenshotArea(tab = this.active) {
     if (!tab || tab.internal || !/^(https?|data|file):/.test(tab.view.webContents.getURL())) return;
     const rect = await areaShot.pick(tab, run);
-    if (rect && !this.win.isDestroyed()) screenshot.take(tab, { rect, win: this.win, top: this.toolbarHeight() });
+    if (rect && !this.win.isDestroyed()) screenshot.take(tab, { rect, win: this.win, top: this.toolbarHeight(), onSearch: this.searchShot(tab) });
   }
 
   // Huruf yang terlanjur masuk ke halaman tab baru: pindahkan ke kolom alamat.
@@ -1372,10 +1405,12 @@ class TabManager {
       bookmarked: !!this.active && !this.active.internal && bookmarks.has(this.active.url),
       // Peringatan di kolom alamat: alamat tiruan, atau sertifikat bermasalah yang tetap dibuka.
       lookalike: this.active && !this.active.internal ? lookalike.check(this.active.url) : null,
+      local: isLocalUrl(this.active?.url), // router, NAS, localhost: tanpa tanda "Tidak aman"
       certBad: !!this.active && !this.active.internal && certificates.isException(this.active.view.webContents, this.active.url),
       siteNote: this.siteNoteState(),
       password: this.passwordState(),
       toolbarLayout: settings.toolbarLayout(),
+      canShot: canShot(this),
       dup: this.dupOffer && this.dupOffer.tabId === this.active?.id ? true : null,
       locked: !!this.locked, // jendela privat terkunci: isi toolbar disamarkan
       watch: privateLock.watchState(this),
@@ -1524,7 +1559,7 @@ class TabManager {
     on('ui:split', (x, y) => {
       const strip = this.activeStrip;
       if (!strip || strip.pane2 || !this.splitOn()) return;
-      const others = this.tabs.filter((o) => o !== strip && !o.pane2);
+      const others = this.tabs.filter((o) => o !== strip && !o.pane2 && !this.isSecret(o));
       popupAt(Menu.buildFromTemplate([
         { label: t('Belah dengan Tab Baru'), click: () => this.splitNew() },
         ...(others.length ? [
@@ -1596,6 +1631,7 @@ class TabManager {
     });
     on('ui:toolbarHover', (inside) => this.setBarHover('toolbar', inside));
     on('ui:editing', (editing) => { this.editingAddress = !!editing; if (this.focusMode()) { if (!editing) this.focusAway = 0; this.syncFocusChrome(); } });
+    on('ui:shot', (x, y) => { if (canShot(this)) popupAt(screenshotMenu(this), x, y); });
     on('ui:menu', (x, y) => popupAt(hamburgerMenu(this), x, y));
     on('ui:tabMenu', (id, x, y) => {
       const i = this.tabs.findIndex((t) => t.id === id);
@@ -1632,8 +1668,8 @@ class TabManager {
         ] : []),
       ]), x, y);
     });
-    on('ui:overflow', (x, y) => popupAt(Menu.buildFromTemplate(this.tabs.map((tab) => ({
-      label: tab.customName || tab.title || tab.url || t('Tab Baru'),
+    on('ui:overflow', (x, y) => popupAt(Menu.buildFromTemplate(this.visibleStrips().map((tab) => ({
+      label: this.isSecret(tab) ? t('Tab privat terkunci') : tab.customName || tab.title || tab.url || t('Tab Baru'),
       type: 'checkbox',
       checked: tab.id === this.activeId,
       click: () => this.activate(tab.id),
@@ -1641,7 +1677,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

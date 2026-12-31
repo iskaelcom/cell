@@ -27,16 +27,17 @@ function inspect(name) {
   return PROGRAM.has(ext) ? { kind: 'program', ext } : MACRO.has(ext) ? { kind: 'macro', ext } : null;
 }
 
-// Isi file: program yang diberi nama seperti dokumen atau gambar.
+// Isi file: program yang diberi nama seperti dokumen atau gambar, atau yang namanya tidak menunjukkan jenisnya.
 function inspectFile(file, name = path.basename(file)) {
   const risk = inspect(name);
   const ext = extOf(name);
-  if (risk || !BINARY.test(ext)) return risk;
+  if (risk || (HARMLESS.test(ext) && !BINARY.test(ext))) return risk; // teks biasa: tidak perlu dilihat isinya
   let head;
   try { const fd = fs.openSync(file, 'r'); try { head = Buffer.alloc(4); fs.readSync(fd, head, 0, 4, 0); } finally { fs.closeSync(fd); } } catch { return null; }
   const magic = head.toString('hex');
   const program = magic.startsWith('4d5a') || magic === '7f454c46' || ['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe'].includes(magic) || magic.startsWith('2321');
-  return program ? { kind: 'disguise', ext: null, as: ext } : null;
+  if (!program) return null;
+  return BINARY.test(ext) ? { kind: 'disguise', ext: null, as: ext } : { kind: 'program', ext: null }; // tanpa akhiran nama, atau akhiran yang tidak dikenal
 }
 
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
@@ -50,7 +51,7 @@ async function open(win, { path: file, filename, page, url }) {
       disguise: risk.ext === null ? t('File ini bernama .{as}, tapi isinya sebuah program. Ini cara yang sering dipakai untuk menipu.', { as: risk.as })
         : risk.as ? t('Namanya dibuat mirip file .{as}, padahal ini file .{ext} yang bisa menjalankan program. Ini cara yang sering dipakai untuk menipu.', { as: risk.as, ext: risk.ext })
           : t('Nama file ini berisi huruf atau spasi tersembunyi supaya jenis aslinya tidak kelihatan. Ini cara yang sering dipakai untuk menipu.'),
-      program: t('File .{ext} bisa menjalankan program di komputermu. Buka hanya kalau kamu percaya sumbernya.', { ext: risk.ext }),
+      program: risk.ext === null ? t('File ini sebuah program dan bisa berjalan di komputermu. Buka hanya kalau kamu percaya sumbernya.') : t('File .{ext} bisa menjalankan program di komputermu. Buka hanya kalau kamu percaya sumbernya.', { ext: risk.ext }),
       macro: t('File .{ext} bisa berisi macro, yaitu program kecil di dalam dokumen. Buka hanya kalau kamu percaya sumbernya.', { ext: risk.ext }),
     }[risk.kind];
     const options = {

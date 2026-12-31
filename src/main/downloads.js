@@ -180,8 +180,8 @@ function follow(ses, item, entry) {
 }
 
 // File yang dibuat Cell sendiri (halaman untuk offline): masuk daftar unduhan sebagai selesai.
-function addSaved({ path: file, url, mime, ephemeral, title }) {
-  const size = fs.statSync(file).size;
+// size: untuk folder (unduh semua gambar), jumlah ukuran isinya.
+function addSaved({ path: file, url, mime, ephemeral, title, size = fs.statSync(file).size }) {
   const now = Date.now();
   load().unshift({
     id: `${now}-${Math.random().toString(36).slice(2, 8)}`, url, page: url, filename: path.basename(file), path: file, mime,

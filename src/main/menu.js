@@ -148,6 +148,7 @@ function buildAppMenu(tabs) {
         { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), click: () => tabs.screenshot(true) },
         ...(ocr.available() ? [{ label: t('Salin Teks dari Area…'), accelerator: key('ocr'), click: () => tabs.copyAreaText() }] : []),
         ...(ocr.available() ? [{ label: t('Baca Kode QR di Halaman'), click: () => tabs.readQr() }] : []),
+        ...imageSearch.areaItems(tabs),
         { label: t('Ambil Warna…'), accelerator: key('color'), click: () => tabs.pickColor() },
         ...(tabs.phoneOn() ? [{ label: t('Tampilan HP / Biasa'), click: () => tabs.togglePhone() }] : []),
         ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr() }] : []),
@@ -203,6 +204,19 @@ function frameMenu(tabs) {
   ];
 }
 
+// Halaman yang bisa difoto; halaman privat yang terkunci tidak.
+function canShot(tabs) {
+  const page = tabs.active;
+  return !!page && !page.internal && /^(https?|data|file):/.test(page.url || '') && !tabs.locked && !(tabs.privateLocked && page.private);
+}
+const shotItems = (tabs) => [
+    { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), enabled: canShot(tabs), click: () => tabs.screenshot(false) },
+    { label: t('Screenshot Area…'), accelerator: key('shotArea'), enabled: canShot(tabs), click: () => tabs.screenshotArea() },
+    { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), enabled: canShot(tabs), click: () => tabs.screenshot(true) },
+    { label: t('Bingkai Screenshot'), submenu: frameMenu(tabs) },
+];
+const screenshotMenu = (tabs) => Menu.buildFromTemplate(shotItems(tabs)); // ikon di toolbar
+
 function hamburgerMenu(tabs) {
   const page = tabs.active;
   const canPick = !!page && !page.internal && /^https?:/.test(page.url);
@@ -218,11 +232,10 @@ function hamburgerMenu(tabs) {
     { label: t('Unduh Semua Gambar…'), enabled: canPick, click: () => tabs.imagesPanel?.show() },
     { label: t('Izinkan Klik Kanan & Salin').replace(/&/g, '&&'), type: 'checkbox', enabled: tabs.canUnlockCopy(page), checked: tabs.copyUnlocked(page), click: () => tabs.toggleCopy() },
     { label: t('Cetak…'), accelerator: key('print'), enabled: !!page && !page.internal, click: () => tabs.printPage() },
-    { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), enabled: canPick, click: () => tabs.screenshot(false) },
-    { label: t('Screenshot Area…'), accelerator: key('shotArea'), enabled: canPick, click: () => tabs.screenshotArea() },
-    { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), enabled: canPick, click: () => tabs.screenshot(true) },
-    { label: t('Bingkai Screenshot'), submenu: frameMenu(tabs) },
+    ...shotItems(tabs),
     ...(ocr.available() ? [{ label: t('Salin Teks dari Area…'), accelerator: key('ocr'), enabled: canPick, click: () => tabs.copyAreaText() }] : []),
+    ...(ocr.available() ? [{ label: t('Baca Kode QR di Halaman'), enabled: canPick, click: () => tabs.readQr() }] : []),
+    ...imageSearch.areaItems(tabs, canPick),
     { label: t('Ambil Warna…'), accelerator: key('color'), enabled: canPick, click: () => tabs.pickColor() },
     { label: t('Markah'), accelerator: key('bookmarks'), click: () => tabs.openBookmarks() },
     { label: t('Riwayat'), accelerator: key('history'), click: () => tabs.openHistory() },
@@ -252,7 +265,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
     items.push(
       { label: t('Buka Link di Tab Baru'), click: () => tabs.create(p.linkURL, { activate: false, private: tab.private, opener: tab }) },
       ...(tabs.splitOn() ? [{ label: t('Buka di Samping'), click: () => tabs.openBeside(tab, p.linkURL) }] : []),
-      ...(readingList.enabled() ? [{ label: t('Simpan Tautan ke Daftar Baca'), click: () => tabs.saveToReadingList(p.linkURL, p.linkText) }] : []),
+      ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan Tautan ke Daftar Baca'), click: () => tabs.saveToReadingList(p.linkURL, p.linkText) }] : []),
       ...(settings.get('qrShare') !== false && /^https?:/.test(p.linkURL) ? [{ label: t('Kirim Tautan ke HP (QR)…'), click: () => tabs.showQr(p.linkURL, p.linkText || '') }] : []),
       { label: t('Download File dari Link'), click: () => wc.downloadURL(p.linkURL) },
       { label: t('Salin Alamat Link'), click: () => clipboard.writeText(urlCleaner.forCopy(p.linkURL)) },
@@ -270,7 +283,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
       { label: t('Simpan Gambar'), click: () => wc.downloadURL(p.srcURL) },
       { label: t('Simpan Gambar Sebagai…'), click: () => { askWhereToSave(p.srcURL); wc.downloadURL(p.srcURL); } },
       { label: t('Salin Gambar'), click: () => wc.copyImageAt(p.x, p.y) },
-      ...(imageSearch.searchable(p.srcURL) ? [{ label: t('Cari dengan Gambar Ini'), submenu: imageSearch.items(p.srcURL, (url) => tabs.create(url, { private: tab.private, opener: tab })) }] : []),
+      ...imageSearch.contextItems(tabs, tab, p),
       { label: t('Salin Alamat Gambar'), click: () => clipboard.writeText(p.srcURL) },
       { label: t('Unduh Semua Gambar…'), click: () => tabs.imagesPanel?.show(tab) },
       { label: t('Buka Gambar di Tab Baru'), click: () => tabs.create(p.srcURL, { activate: false, private: tab.private, opener: tab }) },
@@ -327,4 +340,4 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
   Menu.buildFromTemplate(items).popup({ window: tabs.win });
 }
 
-module.exports = { buildAppMenu, hamburgerMenu, pageContextMenu };
+module.exports = { buildAppMenu, hamburgerMenu, screenshotMenu, canShot, pageContextMenu };

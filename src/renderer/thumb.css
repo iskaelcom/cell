@@ -14,11 +14,11 @@ html, body { height: 100%; background: transparent; overflow: hidden; font: 11px
 #img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: top; cursor: pointer; display: block; }
 #badge { position: absolute; top: 6px; left: 6px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.6); color: #fff; font-size: 10px; }
 #badge[hidden] { display: none; }
-.bar { height: 30px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: rgba(245,245,247,.96); border-top: .5px solid rgba(0,0,0,.1); color: #6e6e73; }
+.bar { height: 30px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 5px; background: rgba(245,245,247,.96); border-top: .5px solid rgba(0,0,0,.1); color: #6e6e73; }
 .gap { flex: 1; }
-button { border: 0; background: none; color: #1d1d1f; font: inherit; padding: 3px 6px; border-radius: 6px; }
+button { border: 0; background: none; color: #1d1d1f; font: inherit; padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
 button:hover { background: rgba(0,0,0,.07); }
-#close { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; }
+#close { flex: none; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; }
 #close svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
 @media (prefers-color-scheme: dark) {
   #card { background: #2c2c2e; }
