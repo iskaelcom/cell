@@ -18,6 +18,7 @@ const { BookmarkBubble } = require('./bookmark-bubble');
 const { CommandPalette } = require('./command-palette');
 const { PolesPanel } = require('./poles-panel');
 const { QrPanel } = require('./qr-panel');
+const { RecordPanel } = require('./record-panel');
 const { MemoryPanel } = require('./memory-panel');
 const { ImagesPanel } = require('./images-panel');
 const { NotesPanel } = require('./notes-panel');
@@ -189,6 +190,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false, a
   tabs.polesPanel = new PolesPanel(win, tabs);
   tabs.memoryPanel = new MemoryPanel(win, tabs, allTabs);
   tabs.imagesPanel = new ImagesPanel(win, tabs); // unduh semua gambar di halaman
+  tabs.recordPanel = new RecordPanel(win, tabs); // opsi rekam tab jadi video (opsional)
   tabs.qrPanel = new QrPanel(win, tabs); // kirim ke HP lewat QR (opsional)
   tabs.notesPanel = new NotesPanel(win, tabs); // catatan per situs (opsional)
   tabs.passwordPanel = new PasswordPanel(win, tabs); // isi & simpan kata sandi (opsional)

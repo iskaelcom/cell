@@ -112,7 +112,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Screenshots:** the visible area, a selected area, or the full page, from the toolbar icon or a shortcut
 - **Screenshot frames** *(optional)*: a colored background, shadow and window bar around the image
 - **Screenshot markup:** add arrows, boxes and text, change the frame, or hide private parts before sharing
-- **Record a tab as video** *(optional)*: the picture and sound of one tab, saved as MP4
+- **Record a tab as video** *(optional)*: the picture and sound of one tab, optionally with your microphone or with no sound, saved as MP4
 - **Copy text from an area:** drag over part of a page to copy the text in it, even inside images. Read on your device (macOS only)
 - **Read QR codes:** right-click a QR code on a page to see its address before opening it. Read on your device (macOS only)
 - **Search with an image:** right-click an image to look for its source on Google Lens, or crop any part of a page to search it right away. Screenshots can be searched too. You can choose Yandex, or both, in Settings

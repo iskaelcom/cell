@@ -19,7 +19,7 @@ const key = (id) => shortcuts.get(id) || undefined; // kombinasi yang berlaku se
 const undoItems = (tabs) => (bookmarks.canUndo() ? [{ label: t('Urungkan Hapus Markah'), click: () => tabs.undoBookmark() }] : []);
 // Rekam tab (opsional). Selama merekam, di tab mana pun: Berhenti.
 const recordItems = (tabs, ready = true) => (tabRecord.active() ? [{ label: t('Berhenti Merekam Tab'), click: () => tabRecord.stop() }]
-  : tabRecord.enabled() ? [{ label: t('Rekam Tab Jadi Video'), enabled: ready, click: () => tabs.toggleRecord() }] : []);
+  : tabRecord.enabled() ? [{ label: t('Rekam Tab Jadi Video…'), enabled: ready, click: () => tabs.toggleRecord() }] : []);
 
 // Menu Macro: hanya kalau fiturnya dinyalakan (Pengaturan → Macro).
 function macroMenu(tabs) {

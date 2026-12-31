@@ -134,7 +134,8 @@ function renderRecord(r) {
   clearInterval(recTimer);
   if (!r) return;
   btn.disabled = r.saving;
-  btn.title = t('Tab sedang direkam. Klik untuk berhenti dan menyimpan.');
+  btn.classList.toggle('mic', !!r.mic);
+  btn.title = r.mic ? t('Tab dan mikrofonmu sedang direkam. Klik untuk berhenti dan menyimpan.') : r.silent ? t('Tab sedang direkam tanpa suara. Klik untuk berhenti dan menyimpan.') : t('Tab sedang direkam. Klik untuk berhenti dan menyimpan.');
   const tick = () => {
     const s = Math.max(0, Math.floor((Date.now() - r.startedAt) / 1000));
     const two = (n) => String(n).padStart(2, '0');

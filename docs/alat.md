@@ -181,24 +181,31 @@ Saat disimpan, gambar dan coretan disatukan di canvas dengan ukuran asli. Area y
 
 Merekam gambar dan suara satu tab menjadi MP4 di folder unduhan. Mulai dari ikon Screenshot, menu ☰, menu Tampilan, atau ⌘K. Selama merekam, tanda merah di toolbar menunjukkan lamanya; klik untuk berhenti.
 
+Menunya membuka panel kecil berisi tombol **Mulai Merekam** (atau tekan Enter) dan dua opsi yang diingat untuk rekaman berikutnya:
+
+- **Suara Tab** (`recordTabSound`, bawaan menyala): kalau dimatikan, videonya tanpa suara tab. Tabnya sendiri tetap berbunyi.
+- **Mikrofon** (`recordMic`, bawaan mati): suaramu ikut direkam, misalnya untuk tutorial atau rapat. macOS meminta izin saat pertama kali dipakai, dan tanda merahnya diberi gambar mikrofon.
+
 ### Cara kerja
 
 1. Cell membuat halaman perekam yang tidak ditampilkan, dengan session sendiri di memori.
 2. Halaman itu meminta `getDisplayMedia()`, dan Cell menjawabnya dengan tab yang direkam. Karena yang diambil tab, bukan layar, macOS tidak meminta izin Perekaman Layar.
-3. `MediaRecorder` menyusun MP4 (H.264 dan AAC), atau WebM kalau MP4 tidak didukung.
+3. `MediaRecorder` menyusun MP4 (H.264 dan AAC stereo), atau WebM kalau MP4 tidak didukung.
+   Suara tab direkam apa adanya. Peredam bising, penghilang gema, dan pengatur volume otomatis hanya dipakai untuk mikrofon, karena ketiganya akan mengecilkan musik atau suara video. Penghilang gema membuang suara tab yang keluar dari speaker, lalu suara tab dan mikrofon digabung jadi satu jalur.
 4. Potongannya langsung ditulis ke file `.part`, lalu file itu diganti namanya setelah selesai.
 
 Rekaman tetap berjalan saat kamu pindah ke tab lain atau halamannya berganti. Tab yang direkam tidak ditidurkan. Rekaman berhenti dan disimpan sendiri kalau tabnya ditutup, tab privatnya terkunci, atau Cell ditutup.
 
 ### Batasan
 
-- Mikrofon, kursor, toolbar, dan popup Cell tidak ikut terekam.
+- Kursor, toolbar, dan popup Cell tidak ikut terekam. Mikrofon hanya ikut kalau dipilih, dan yang dipakai mikrofon bawaan sistem.
+- Suara tab dan mikrofon tidak bisa dipisah lagi setelah direkam.
 - Hanya satu rekaman pada satu waktu.
 - Ukuran video ditetapkan saat mulai, paling panjang 2560 piksel. Kalau jendela diubah ukurannya, gambarnya disesuaikan ke ukuran itu.
 - Video yang dilindungi DRM bisa tampil hitam.
 - File bisa besar, sampai sekitar 80 MB per menit untuk halaman penuh gerakan.
 
-**Kode:** [tab-record.js](../src/main/tab-record.js), [renderer/record.js](../src/renderer/record.js), [preload/record.js](../src/preload/record.js)
+**Kode:** [tab-record.js](../src/main/tab-record.js), [record-panel.js](../src/main/record-panel.js), [renderer/recpanel.js](../src/renderer/recpanel.js), [renderer/record.js](../src/renderer/record.js), [preload/record.js](../src/preload/record.js)
 
 ## Salin teks dari area
 

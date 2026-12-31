@@ -245,7 +245,7 @@ function lock(tabs) {
     tabs.privateLocked = true;
     if (tabs.active?.private) tabs.win.setTitle('Cell'); // judul halaman privat jangan terlihat
   }
-  tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close(); tabs.peek?.close(); tabs.qrPanel?.hide(); tabs.memoryPanel?.hide(); tabs.notesPanel?.hide(); tabs.passwordPanel?.hide(); require('./ask').cancelFor(tabs.win);
+  tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close(); tabs.peek?.close(); tabs.qrPanel?.hide(); tabs.recordPanel?.hide(); tabs.memoryPanel?.hide(); tabs.notesPanel?.hide(); tabs.passwordPanel?.hide(); require('./ask').cancelFor(tabs.win);
   silencePrivate(tabs);
   openPopups(tabs).forEach(hidePopup);
   // Halaman privat disembunyikan, bukan hanya ditutup layar kunci: tidak ada yang bisa tembus saat

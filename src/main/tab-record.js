@@ -1,7 +1,7 @@
 // Rekam tab jadi video (opsional, Pengaturan → Tampilan → Screenshot). Gambar & suara tab diambil Chromium langsung dari
-// halamannya, jadi toolbar, jendela lain, dan mikrofon tidak ikut. Perekamnya halaman Cell yang tidak ditampilkan; hasilnya
+// halamannya, jadi toolbar dan jendela lain tidak ikut, mikrofon hanya kalau dipilih. Perekamnya halaman Cell yang tidak ditampilkan; hasilnya
 // ditulis sedikit demi sedikit ke folder unduhan supaya rekaman panjang tidak memenuhi memori. Satu rekaman pada satu waktu.
-const { WebContentsView, session, app, screen } = require('electron');
+const { WebContentsView, session, app, screen, systemPreferences } = require('electron');
 const { EventEmitter } = require('events');
 const fs = require('fs');
 const path = require('path');
@@ -13,20 +13,20 @@ const PARTITION = 'cell-rekam'; // di memori saja
 const MAX_SIDE = 2560;
 const FPS = 30;
 const events = new EventEmitter(); // 'changed'
-let now = null; // { tabs, tab, wc, view, file, part, fd, size, startedAt, ephemeral }
+let now = null; // { tabs, tab, wc, silent, mic, view, file, part, fd, size, startedAt, ephemeral }
 
 const enabled = () => settings.get('tabRecord') === true;
 const active = () => !!now;
 const isTab = (tab) => !!now && now.tab === tab;
 // Untuk toolbar jendela yang tabnya sedang direkam.
-const state = (tabs) => (now && now.tabs === tabs ? { startedAt: now.startedAt, saving: !!now.stopping } : null);
+const state = (tabs) => (now && now.tabs === tabs ? { startedAt: now.startedAt, saving: !!now.stopping, silent: now.silent, mic: now.mic } : null);
 
 function recorderSession() {
   const ses = session.fromPartition(PARTITION);
   // Hanya halaman perekam yang memakai session ini. enableLocalEcho: suara tab tetap terdengar selama direkam.
   ses.setDisplayMediaRequestHandler((_request, callback) => {
     const frame = now && !now.wc.isDestroyed() ? now.wc.mainFrame : null;
-    try { callback(frame ? { video: frame, audio: frame, enableLocalEcho: true } : null); } catch { /* Electron melempar error saat ditolak */ }
+    try { callback(!frame ? null : now.silent ? { video: frame } : { video: frame, audio: frame, enableLocalEcho: true }); } catch { /* Electron melempar error saat ditolak */ }
   });
   return ses;
 }
@@ -40,10 +40,18 @@ function sizeOf(tabs, tab) {
   return { width: even(width), height: even(height) };
 }
 
-async function start(tabs, tab) {
+const micAllowed = async () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone').catch(() => false);
+
+// silent: videonya tanpa suara, tabnya sendiri tetap berbunyi seperti biasa. mic: suara mikrofon ikut direkam.
+async function start(tabs, tab, { silent = settings.get('recordTabSound') === false, mic = settings.get('recordMic') === true } = {}) {
   if (now || !enabled()) return;
   const wc = tab.view.webContents;
-  const rec = now = { tabs, tab, wc, view: null, fd: null, size: 0, startedAt: Date.now(), ephemeral: !!tab.private };
+  if (mic) {
+    const allowed = await micAllowed(); // macOS bertanya sekali; tabnya bisa ditutup atau dikunci selagi menunggu
+    if (now || tabs.win.isDestroyed() || wc.isDestroyed() || !tabs.canRecord(tab)) return;
+    if (!allowed) { tabs.flash(t('Mikrofon belum diizinkan. Buka Pengaturan Sistem → Privasi & Keamanan → Mikrofon.'), true); return; }
+  }
+  const rec = now = { tabs, tab, wc, silent, mic, view: null, fd: null, size: 0, startedAt: Date.now(), ephemeral: !!tab.private };
   rec.gone = () => stop();
   wc.once('destroyed', rec.gone); // tab ditutup: yang sudah terekam disimpan
   try {
@@ -54,7 +62,7 @@ async function start(tabs, tab) {
     page.ipc.on('rec:end', () => finish(rec));
     page.on('render-process-gone', () => finish(rec));
     await page.loadFile(path.join(__dirname, '../renderer/record.html'));
-    const mime = await page.executeJavaScript(`window.record(${JSON.stringify({ width, height, fps: FPS, bitrate: Math.round(width * height * FPS * 0.09) })})`, true);
+    const mime = await page.executeJavaScript(`window.record(${JSON.stringify({ width, height, silent, mic, fps: FPS, bitrate: Math.round(width * height * FPS * 0.09) })})`, true);
     if (now !== rec) return;
     const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
     rec.mime = `video/${ext}`;
@@ -70,7 +78,7 @@ async function start(tabs, tab) {
   } catch (err) {
     console.error('[rekam tab]', err?.message || err);
     cleanup(rec, true);
-    if (!tabs.win.isDestroyed()) tabs.flash(t('Tab ini tidak bisa direkam'), true);
+    if (!tabs.win.isDestroyed()) tabs.flash(t(/MIC_FAILED/.test(err?.message) ? 'Mikrofon tidak bisa dipakai. Periksa apakah sudah tersambung.' : 'Tab ini tidak bisa direkam'), true);
   }
 }
 
@@ -130,7 +138,9 @@ const recordMethods = {
   canRecord(tab = this.active) {
     return enabled() && !!tab && !tab.internal && /^(https?|file):/.test(tab.url || '') && !this.locked && !(this.privateLocked && tab.private);
   },
-  toggleRecord() { if (now) stop(); else if (this.canRecord()) start(this, this.active); },
+  // Menu & ⌘K: berhenti, atau buka panel opsinya dulu (record-panel.js).
+  toggleRecord() { if (now) stop(); else if (this.canRecord()) this.recordPanel?.show(); },
+  startRecord() { if (this.canRecord()) start(this, this.active); },
 };
 
 module.exports = { enabled, active, isTab, state, start, stop, check, moved, events, recordMethods };

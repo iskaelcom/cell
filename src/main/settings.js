@@ -87,6 +87,8 @@ const DEFAULTS = {
   siteZoom: {},            // zoom per situs { host: persen }
   cookieSites: [],         // situs yang boleh memakai cookie pihak ketiga
   tabRecord: false,        // rekam tab jadi video
+  recordTabSound: true,    // opsi rekam: suara tab ikut
+  recordMic: false,        // opsi rekam: mikrofon ikut
   stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link
   // Gestur trackpad (opsional, bawaan mati)
   swipeNavigation: false,  // geser dua jari kiri/kanan untuk mundur/maju

@@ -112,7 +112,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman, dari ikon di toolbar atau shortcut
 - **Bingkai screenshot** *(opsional)*: latar warna, bayangan, dan bilah jendela di sekeliling gambar
 - **Coret screenshot:** tambahkan panah, kotak, dan teks, ganti bingkainya, atau samarkan bagian rahasia sebelum dibagikan
-- **Rekam tab jadi video** *(opsional)*: gambar dan suara satu tab, disimpan sebagai MP4
+- **Rekam tab jadi video** *(opsional)*: gambar dan suara satu tab, bisa ditambah mikrofon atau tanpa suara, disimpan sebagai MP4
 - **Salin teks dari area:** seret area untuk menyalin tulisannya, termasuk yang ada di dalam gambar. Dibaca di perangkatmu (hanya macOS)
 - **Baca kode QR:** klik kanan kode QR di halaman untuk melihat alamatnya sebelum dibuka. Dibaca di perangkatmu (hanya macOS)
 - **Cari dengan gambar:** klik kanan gambar untuk mencari sumbernya di Google Lens, atau klik gambar maupun potong bagian mana pun dari halaman supaya langsung dicari. Hasil screenshot juga bisa dicari. Yandex, atau keduanya, bisa dipilih di Pengaturan

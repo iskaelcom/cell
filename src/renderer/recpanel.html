@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+  <link rel="stylesheet" href="recpanel.css">
+</head>
+<body>
+  <div id="panel">
+    <h1>Rekam Tab Jadi Video</h1>
+    <div class="row">
+      <div><div id="soundLabel">Suara Tab</div><div class="hint">Musik, video, dan suara lain dari tab ini.</div></div>
+      <button class="switch" id="recordTabSound" role="switch" aria-labelledby="soundLabel"><span></span></button>
+    </div>
+    <div class="row">
+      <div><div id="micLabel">Mikrofon</div><div class="hint">Suaramu ikut direkam.</div></div>
+      <button class="switch" id="recordMic" role="switch" aria-labelledby="micLabel"><span></span></button>
+    </div>
+    <button id="start"><span class="dot"></span><span>Mulai Merekam</span></button>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="recpanel.js"></script>
+</body>
+</html>

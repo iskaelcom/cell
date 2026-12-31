@@ -182,7 +182,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **153. Urungkan hapus markah, dan edit alamatnya** — di halaman Markah (tombol Urungkan atau ⌘Z), menu ☰, dan ⌘K.
 - [x] **154. Izinkan cookie pihak ketiga per situs** — dari popup perisai, supaya login atau komentar tertanam bisa jalan; daftarnya di Pengaturan → Per Situs.
 - [x] **155. Tambah mesin pencari sendiri** — Pengaturan → Umum → Pencarian → Tambah mesin pencari…
-- [x] **156. Rekam tab jadi video** *(opsional)* — MP4 dengan suara tab, tanpa mikrofon; dinyalakan di Pengaturan → Tampilan → Screenshot.
+- [x] **156. Rekam tab jadi video** *(opsional)* — MP4 dengan suara tab (bisa ditambah mikrofon, atau tanpa suara); dinyalakan di Pengaturan → Tampilan → Screenshot.
 - [ ] **157. Terjemahkan halaman atau teks terpilih** *(opsional)* — teksnya dikirim ke layanan luar, dan hanya setelah diklik.
 - [ ] **158. Cari dengan gambar dari file atau clipboard** — sekarang baru dari halaman dan screenshot.
 - [ ] **159. Pantau perubahan halaman** *(opsional)* — beri tahu kalau isi halaman berubah, misalnya harga atau pengumuman.

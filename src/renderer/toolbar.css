@@ -463,6 +463,8 @@ svg {
 #recBtn[hidden] { display: none; }
 #recBtn:hover:not(:disabled) { background: #b42318; }
 #recBtn .rec-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); animation: rec-pulse 1.6s ease-out infinite; }
+#recBtn .rec-mic { display: none; flex: none; width: 13px; height: 13px; margin: 0 -2px; }
+#recBtn.mic .rec-mic { display: block; }
 #recBtn:hover .rec-dot { border-radius: 2px; animation: none; }
 
 /* Tab yang sedang diseret */
