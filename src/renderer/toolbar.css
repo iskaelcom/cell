@@ -451,6 +451,25 @@ svg {
   70%, 100% { box-shadow: 0 0 0 5px transparent; }
 }
 
+/* Tab sedang direkam jadi video: merah penuh supaya jelas di toolbar berwarna apa pun */
+#recBtn {
+  --c: #fff;
+  flex: none; align-self: center; width: auto; height: 24px; margin: 0 4px; padding: 0 9px 0 8px; line-height: 1;
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 12px;
+  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff;
+  background: #d92d20;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+#recBtn[hidden] { display: none; }
+#recBtn:hover:not(:disabled) { background: #b42318; }
+#recBtn .rec-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); animation: rec-pulse 1.6s ease-out infinite; }
+#recBtn:hover .rec-dot { border-radius: 2px; animation: none; }
+
+/* Tab yang sedang diseret */
+.tab.dragging { position: relative; z-index: 3; opacity: 0.92; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22); cursor: grabbing; }
+.tab.dragging.leaving { opacity: 0.35; box-shadow: none; }
+.tab.dragging:not(.active) { background: var(--bar-solid, var(--hover)); }
+
 /* Tombol "sedang menonton" (kunci privat saat diam ditahan) */
 #watchBtn { flex: none; align-self: center; }
 #watchBtn[hidden] { display: none; }

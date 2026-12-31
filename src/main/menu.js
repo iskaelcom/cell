@@ -11,8 +11,15 @@ const poles = require('./poles');
 const shortcuts = require('./shortcuts');
 const ocr = require('./ocr');
 const imageSearch = require('./image-search');
+const tabRecord = require('./tab-record');
+const bookmarks = require('./bookmarks');
 
 const key = (id) => shortcuts.get(id) || undefined; // kombinasi yang berlaku sekarang
+
+const undoItems = (tabs) => (bookmarks.canUndo() ? [{ label: t('Urungkan Hapus Markah'), click: () => tabs.undoBookmark() }] : []);
+// Rekam tab (opsional). Selama merekam, di tab mana pun: Berhenti.
+const recordItems = (tabs, ready = true) => (tabRecord.active() ? [{ label: t('Berhenti Merekam Tab'), click: () => tabRecord.stop() }]
+  : tabRecord.enabled() ? [{ label: t('Rekam Tab Jadi Video'), enabled: ready, click: () => tabs.toggleRecord() }] : []);
 
 // Menu Macro: hanya kalau fiturnya dinyalakan (Pengaturan → Macro).
 function macroMenu(tabs) {
@@ -123,6 +130,7 @@ function buildAppMenu(tabs) {
         { label: t('Simpan ke Markah'), accelerator: key('bookmark'), click: () => tabs.toggleBookmark() },
         ...(readingList.enabled() ? [{ label: t('Simpan ke Daftar Baca'), accelerator: key('readLater'), click: () => tabs.saveToReadingList() }] : []),
         { label: t('Markah'), accelerator: key('bookmarks'), click: () => tabs.openBookmarks() },
+        ...undoItems(tabs),
         {
           label: t('Bilah Markah'),
           submenu: [
@@ -146,6 +154,7 @@ function buildAppMenu(tabs) {
         { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), click: () => tabs.screenshot(false) },
         { label: t('Screenshot Area…'), accelerator: key('shotArea'), click: () => tabs.screenshotArea() },
         { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), click: () => tabs.screenshot(true) },
+        ...recordItems(tabs),
         ...(ocr.available() ? [{ label: t('Salin Teks dari Area…'), accelerator: key('ocr'), click: () => tabs.copyAreaText() }] : []),
         ...(ocr.available() ? [{ label: t('Baca Kode QR di Halaman'), click: () => tabs.readQr() }] : []),
         ...imageSearch.areaItems(tabs),
@@ -214,6 +223,7 @@ const shotItems = (tabs) => [
     { label: t('Screenshot Area…'), accelerator: key('shotArea'), enabled: canShot(tabs), click: () => tabs.screenshotArea() },
     { label: t('Screenshot Seluruh Halaman'), accelerator: key('shotFull'), enabled: canShot(tabs), click: () => tabs.screenshot(true) },
     { label: t('Bingkai Screenshot'), submenu: frameMenu(tabs) },
+    ...recordItems(tabs, tabs.canRecord()),
 ];
 const screenshotMenu = (tabs) => Menu.buildFromTemplate(shotItems(tabs)); // ikon di toolbar
 
@@ -238,6 +248,7 @@ function hamburgerMenu(tabs) {
     ...imageSearch.areaItems(tabs, canPick),
     { label: t('Ambil Warna…'), accelerator: key('color'), enabled: canPick, click: () => tabs.pickColor() },
     { label: t('Markah'), accelerator: key('bookmarks'), click: () => tabs.openBookmarks() },
+    ...undoItems(tabs),
     { label: t('Riwayat'), accelerator: key('history'), click: () => tabs.openHistory() },
     { label: t('Download'), accelerator: key('downloads'), click: () => tabs.showDownloads() },
     { type: 'separator' },
@@ -304,7 +315,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
     items.push(
       { role: 'copy', label: t('Salin') },
       ...(!tab.internal && /^https?:/.test(tab.reader?.url || tab.url || '') ? [{ label: t('Salin Tautan ke Teks Ini'), click: () => tabs.copyTextLink(tab) }] : []),
-      { label: t('Cari "{q}" di {engine}', { q: short, engine: settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web' }), click: () => tabs.create(settings.searchUrl(q), { private: tab.private, opener: tab }) },
+      { label: t('Cari "{q}" di {engine}', { q: short, engine: settings.engine().label }), click: () => tabs.create(settings.searchUrl(q), { private: tab.private, opener: tab }) },
       ...(settings.get('readAloud') === true ? [{ label: t('Bacakan Teks Ini'), click: () => tabs.readAloud(tab) }] : []),
       ...(tabs.canHighlight(tab) ? [{ label: t('Stabilo'), submenu: Object.entries(highlights.COLORS).map(([color, name]) => ({ label: t(name), click: () => tabs.highlightSelection(tab, color) })) }] : []),
       { type: 'separator' },

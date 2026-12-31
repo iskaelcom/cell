@@ -523,13 +523,15 @@ File `.dmg`, `.zip`, dan `.iso` tidak ditanyakan karena membukanya hanya menampi
 
 ## Cookie pihak ketiga
 
-**Bawaan:** selalu menyala, tidak ada sakelarnya.
+**Bawaan:** diblokir di semua situs. Bisa diizinkan per situs dari popup perisai.
 
 Situs yang ditanam di halaman lain tidak menerima cookie-nya, jadi lebih sulit mengenalimu.
 
 ### Cara kerja
 
 `webRequest.onBeforeSendHeaders` memeriksa setiap permintaan selain halaman utama. Kalau domain tujuannya berbeda dari domain halaman yang terbuka, header `Cookie` dihapus sebelum permintaan dikirim.
+
+Kalau login atau komentar tertanam tidak jalan, nyalakan "Cookie pihak ketiga di situs ini" di popup perisai. Izinnya milik situs yang sedang kamu buka, disimpan di `cookieSites`, dan bisa dicabut di Pengaturan → Per Situs. Tab privat tidak memakai izin tersimpan; izin yang diberikan di sana hilang bersama sandbox-nya.
 
 Domain utama diperkirakan oleh `site.js` dari daftar pendek akhiran seperti `co.id`, bukan dari daftar akhiran domain yang lengkap.
 
@@ -539,9 +541,9 @@ Domain utama diperkirakan oleh `site.js` dari daftar pendek akhiran seperti `co.
 - Permintaan yang tidak terkait dengan sebuah tab, misalnya dari *service worker* (skrip latar milik situs), bisa lolos karena halaman utamanya tidak diketahui.
 - Alamat di layanan hosting bersama, misalnya dua situs `github.io`, dianggap satu situs.
 - Pelacakan lewat alamat IP dan *fingerprinting* (ciri perangkat) tidak dicegah oleh fitur ini.
-- Login atau komentar yang ditanam dari situs lain bisa tidak berfungsi, dan belum ada pengecualian per situs.
+- Izin berlaku untuk semua situs yang ditanam di halaman itu, termasuk pelacak yang tidak tertangkap pemblokir iklan.
 
-**Kode:** [privacy.js](../src/main/privacy.js), [site.js](../src/main/site.js)
+**Kode:** [privacy.js](../src/main/privacy.js), [third-party-cookies.js](../src/main/third-party-cookies.js), [site.js](../src/main/site.js)
 
 ## Identitas browser (user-agent)
 

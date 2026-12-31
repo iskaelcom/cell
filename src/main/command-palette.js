@@ -3,6 +3,7 @@
 const { lazyView } = require('./lazy-view');
 const { windowScope } = require('./window-scope');
 const settings = require('./settings');
+const tabRecord = require('./tab-record');
 const bookmarks = require('./bookmarks');
 const history = require('./history');
 const searchKeywords = require('./search-keywords');
@@ -21,6 +22,7 @@ const COMMANDS = [
   { id: 'private', label: 'Jendela Privat Baru', run: (x) => x.newPrivateTab() },
   { id: 'reopen', label: 'Buka Kembali Tab Tertutup', run: (x) => x.reopen() },
   { id: 'duplicate', label: 'Gandakan Tab', page: true, run: (x) => x.duplicateTab() },
+  { id: 'moveWindow', label: 'Pindahkan Tab ke Jendela Baru', page: true, when: (x) => x.tabs.length > 1 && !!x.activeStrip, run: (x) => x.moveToWindow([x.activeStrip]) },
   { id: 'close', label: 'Tutup Tab', run: (x) => x.closeActive() },
   { id: 'clearSite', label: 'Hapus Data Situs Ini', page: true, run: (x) => x.clearSiteData() },
   { id: 'copyLink', label: 'Salin Tautan Bersih', page: true, run: (x) => x.copyCleanLink() },
@@ -44,6 +46,7 @@ const COMMANDS = [
   { id: 'shot', label: 'Screenshot Bagian Terlihat', page: true, run: (x) => x.screenshot(false) },
   { id: 'shotArea', label: 'Screenshot Area', page: true, run: (x) => x.screenshotArea() },
   { id: 'shotFull', label: 'Screenshot Seluruh Halaman', page: true, run: (x) => x.screenshot(true) },
+  { id: 'record', label: 'Rekam Tab Jadi Video / Berhenti', when: (x) => tabRecord.active() || x.canRecord(), run: (x) => x.toggleRecord() },
   { id: 'ocr', label: 'Salin Teks dari Area', page: true, when: () => ocr.available(), run: (x) => x.copyAreaText() },
   { id: 'color', label: 'Ambil Warna', page: true, run: (x) => x.pickColor() },
   { id: 'pasteGo', label: 'Tempel & Buka', run: (x) => x.pasteAndGo() },
@@ -57,6 +60,7 @@ const COMMANDS = [
   { id: 'block', label: 'Blokir Elemen di Halaman', page: true, run: (x) => x.pickElement() },
   { id: 'bar', label: 'Tampilkan/Sembunyikan Bilah Markah', run: (x) => x.toggleBookmarksBar() },
   { id: 'bookmarks', label: 'Kelola Markah', run: (x) => x.openBookmarks() },
+  { id: 'bookmarkUndo', label: 'Urungkan Hapus Markah', when: () => bookmarks.canUndo(), run: (x) => x.undoBookmark() },
   { id: 'history', label: 'Riwayat', run: (x) => x.openHistory() },
   { id: 'downloads', label: 'Download', run: (x) => x.showDownloads() },
   { id: 'macroRec', label: 'Rekam Macro', page: true, when: () => settings.get('macros') === true && !require('./macros').recording(), run: (x) => require('./macros').startRecording(x) },
@@ -155,8 +159,8 @@ class CommandPalette {
     if (q) {
       const keyword = searchKeywords.match(q);
       const url = keyword?.url || settings.toUrl(q);
-      const isSearch = !!keyword || (url && url.startsWith(settings.searchUrl('')));
-      const engine = keyword?.name || settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'web';
+      const isSearch = !!keyword || settings.isSearch(q);
+      const engine = keyword?.name || settings.engine().label;
       items.push({ kind: isSearch ? 'search' : 'open', title: q, sub: isSearch ? t('Cari di {engine}', { engine }) : t('Buka alamat'), url });
     }
     const tabs = x.panes.filter((p) => !x.isSecret(p)).filter((p) => !ws.length || matches(`${p.customName || ''} ${p.title} ${p.url}`, ws)).slice(0, q ? 6 : 8);

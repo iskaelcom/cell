@@ -14,10 +14,7 @@ const { clipboard } = require('electron');
 const TOOLBAR_HEIGHT = 40;
 const MIN_WIDTH = 420;
 
-const looksLikeUrl = (text) => {
-  const url = settings.toUrl(text);
-  return !!url && !url.startsWith(settings.searchUrl(''));
-};
+const looksLikeUrl = (text) => !!settings.toUrl(text) && !settings.isSearch(text);
 
 class SuggestPanel {
   get view() { return this.lv.view; }
@@ -73,7 +70,7 @@ class SuggestPanel {
     const completion = deleting || words || sum ? null : history.complete(typed, ctx);
     if (completion) this.win.webContents.send('suggest:inline', { typed: text, completion });
 
-    const engine = settings.SEARCH_ENGINES[settings.get('searchEngine')]?.label || 'search engine';
+    const engine = settings.engine().label;
     const items = [];
     const target = completion || typed;
     const matches = history.suggest(typed, 6, ctx);

@@ -34,3 +34,15 @@
 .move svg { width: 14px; height: 14px; }
 .row.dragging { opacity: .45; }
 .row.drop, #crumbs a.drop { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
+
+/* Kolom alamat saat mengubah markah, dan pesan Urungkan setelah menghapus */
+.url .title-input { margin-top: 3px; font-weight: 400; }
+.title-input.bad { border-color: var(--red, #ff3b30); }
+.undo {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 5;
+  display: flex; align-items: center; gap: 14px; max-width: min(520px, 90vw); padding: 9px 16px;
+  border-radius: 10px; background: #1c1c1e; color: #f2f2f7; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.undo[hidden], .undo button[hidden] { display: none; }
+.undo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo button { flex: none; border: 0; padding: 0; background: none; color: #64a8ff; font: inherit; font-weight: 600; cursor: pointer; }

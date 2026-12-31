@@ -53,6 +53,12 @@
             <div class="text"><div class="label">Search engine</div><div class="hint">Dipakai saat kamu mengetik kata di address bar.</div></div>
             <select id="searchEngine"></select>
           </div>
+          <div id="engineList"></div>
+          <form class="row kw-row" id="engineForm" hidden>
+            <input class="kw-name" name="name" placeholder="Nama mesin pencari" spellcheck="false" autocomplete="off" maxlength="40">
+            <input class="kw-url" name="url" placeholder="Alamat pencarian, %s = yang dicari" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Tambah</button>
+          </form>
           <div class="row">
             <div class="text"><div class="label">Cari dengan gambar</div><div class="hint">Dipakai saat mencari dari klik kanan gambar, area halaman, atau screenshot.</div></div>
             <select id="imageSearch">
@@ -185,6 +191,10 @@
           <div class="row" id="shotFrameSizeRow">
             <div class="text"><div class="label">Lebar bingkai</div></div>
             <select id="shotFrameSize"><option value="small">Tipis</option><option value="medium">Sedang</option><option value="large">Lebar</option></select>
+          </div>
+          <div class="row">
+            <div class="text"><div class="label">Rekam tab jadi video</div><div class="hint">Merekam gambar dan suara satu tab ke folder unduhan, tanpa toolbar dan tanpa mikrofon. Mulai dari ikon screenshot atau menu ☰, berhenti dari tanda merah di toolbar.</div></div>
+            <button class="switch" id="tabRecord" role="switch"><span></span></button>
           </div>
           <div class="row" id="shotFrameBarRow">
             <div class="text"><div class="label">Bilah jendela</div><div class="hint">Tiga titik merah, kuning, dan hijau di atas gambar.</div></div>
@@ -530,6 +540,15 @@ example.com##.banner-iklan
           <div id="jsOffSites"></div>
         </div>
       </div>
+      <div class="group">
+        <h2>Cookie pihak ketiga</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text"><div class="label">Cookie pihak ketiga diizinkan di situs</div><div class="hint">Untuk situs yang login atau komentar tertanamnya tidak jalan. Izinkan dari popup perisai. Hapus dari daftar untuk memblokir lagi.</div></div>
+          </div>
+          <div id="cookieSites"></div>
+        </div>
+      </div>
     </section>
 
     <!-- Privasi -->
@@ -590,7 +609,7 @@ example.com##.banner-iklan
         <h2>Selalu aktif</h2>
         <div class="card checks">
           <div class="row"><span class="ok"></span><div class="text"><div class="label">Tanpa telemetry</div><div class="hint">Cell tidak mengirim data pemakaian atau laporan crash ke mana pun.</div></div></div>
-          <div class="row"><span class="ok"></span><div class="text"><div class="label">Cookie pihak ketiga tidak dikirim</div><div class="hint">Situs lain yang ditanam di halaman tidak bisa melacakmu lewat cookie.</div></div></div>
+          <div class="row"><span class="ok"></span><div class="text"><div class="label">Cookie pihak ketiga tidak dikirim</div><div class="hint">Situs lain yang ditanam di halaman tidak bisa melacakmu lewat cookie. Bisa diizinkan per situs dari popup perisai.</div></div></div>
           <div class="row"><span class="ok"></span><div class="text"><div class="label">Tanpa prefetch dan ping</div><div class="hint">Tidak ada koneksi ke situs yang belum kamu buka.</div></div></div>
           <div class="row"><span class="ok"></span><div class="text"><div class="label">HTTPS diutamakan</div><div class="hint">Alamat dibuka lewat koneksi aman bila tersedia.</div></div></div>
           <div class="row"><span class="ok"></span><div class="text"><div class="label">Izin situs selalu ditanyakan</div><div class="hint">Kamera, mikrofon, lokasi, dan notifikasi butuh persetujuanmu.</div></div></div>

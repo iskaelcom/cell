@@ -61,7 +61,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Camera and microphone indicator:** a red icon on any tab using them, with a click to stop it
 - **Link address:** point at a link to see where it leads
 - **Certificate warning:** explains what is wrong, and lets you continue to your own router or local server
-- **Third-party cookies** are not sent, so sites embedded in a page cannot follow you with them
+- **Third-party cookies** are not sent, so sites embedded in a page cannot follow you with them. You can allow them per site
 - **Address bar suggestions** come from your own history and bookmarks. What you type is not sent to a search engine until you press Enter
 - **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, or your own server
 - **Proxy** *(optional)*: use an HTTP or SOCKS5 proxy for Cell only
@@ -74,13 +74,14 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Command palette (⌘K):** search open tabs, commands, bookmarks and history in one box
 - **Pinned tabs** that come back when Cell starts
 - **Tab sound icon:** see which tab is playing audio and mute it with a click
+- **Drag tabs** to reorder them, or drag one out to move it to another window
 - **Select several tabs:** ⌘-click or ⇧-click, then close, pin, or move them to a workspace together
 - **Rename and lock tabs:** give a tab your own name, or lock it so it cannot be closed by accident
 - **Search all tabs (⌥⌘F):** find text inside every open tab
 - **Back button history:** right-click or hold the button to jump to a specific page
 - **⌃Tab to the most recently used tab** *(optional)*
 - **Recently closed and duplicate:** reopen any recently closed tab from a list, or copy a tab together with its back history
-- **Session restore,** including after a crash
+- **Session restore,** including after a crash, plus window size and position
 - **Unsaved changes warning** before closing a tab, a window or Cell
 - **Split view** *(optional)*: two pages side by side in one tab
 - **Workspaces** *(optional)*: separate sets of tabs, for example Work and Personal
@@ -111,6 +112,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Screenshots:** the visible area, a selected area, or the full page, from the toolbar icon or a shortcut
 - **Screenshot frames** *(optional)*: a colored background, shadow and window bar around the image
 - **Screenshot markup:** add arrows, boxes and text, change the frame, or hide private parts before sharing
+- **Record a tab as video** *(optional)*: the picture and sound of one tab, saved as MP4
 - **Copy text from an area:** drag over part of a page to copy the text in it, even inside images. Read on your device (macOS only)
 - **Read QR codes:** right-click a QR code on a page to see its address before opening it. Read on your device (macOS only)
 - **Search with an image:** right-click an image to look for its source on Google Lens, or crop any part of a page to search it right away. Screenshots can be searched too. You can choose Yandex, or both, in Settings
@@ -120,7 +122,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Download all images:** pick images on a page and save them to one folder at once
 - **Downloads:** pause and resume, even after reopening Cell, with progress and history in one panel
 - **Folder per file type** *(optional)*: images, documents, videos, and audio go to their own folders
-- **Search engines:** Brave Search, DuckDuckGo, Startpage or Google. Right-click selected text to search for it
+- **Search engines:** Brave Search, DuckDuckGo, Startpage, Google, or add your own. Right-click selected text to search for it
 - **Paste and go:** right-click the address bar to open the address on your clipboard
 - **Send to phone:** a QR code created on your device
 - **Screen sharing and HTTP login:** share your screen in video calls, and sign in to routers, NAS devices and office sites
@@ -140,7 +142,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Trackpad gestures** *(optional)*: swipe to go back or forward, pull down to reload
 
 ### Bookmarks and data
-- **Bookmarks:** nested folders, drag and drop, and a bookmarks bar
+- **Bookmarks:** nested folders, drag and drop, a bookmarks bar, and undo after deleting
 - **History:** search and remove past pages (⌘Y)
 - **Trails** *(optional)*: see which page led you to each page, shown as a tree, and continue from any point. Name a trail, pin it, or reopen all of its pages
 - **Import** bookmarks and history from Chrome, Edge, Brave, Arc or Safari, or bookmarks from an HTML file

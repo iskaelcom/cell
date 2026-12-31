@@ -61,6 +61,7 @@ const tabPickMethods = {
         label: t('Pindahkan {n} Tab ke Workspace', { n: web.length }),
         submenu: others.map((w) => ({ label: w.name, click: () => this.stashTabs(web, w.id) })),
       }] : []),
+      ...this.moveWindowItems(strips),
       { type: 'separator' },
       { label: t('Batal Pilih'), click: () => this.unpick() },
     ]).popup({ window: this.win, x: Math.round(x), y: Math.round(y) });

@@ -84,7 +84,7 @@ const grabMethods = {
   async addressMenu(p) {
     const text = this.pasteText(await clipboard.readText().catch(() => ''));
     if (this.win.isDestroyed()) return;
-    const isSearch = !!text && (settings.toUrl(text) || '').startsWith(settings.searchUrl(''));
+    const isSearch = !!text && settings.isSearch(text);
     Menu.buildFromTemplate([
       { role: 'cut', label: t('Potong'), enabled: p.editFlags.canCut },
       { role: 'copy', label: t('Salin'), enabled: p.editFlags.canCopy },

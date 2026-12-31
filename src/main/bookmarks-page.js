@@ -46,7 +46,8 @@ function registerBookmarksIpc({ isBookmarks, bookmarksContents, openUrl }) {
     ]).popup(popupAt(sender, x, y));
   });
   handle('bm:remove', (id) => { bookmarks.remove(String(id)); });
-  handle('bm:update', (id, patch) => { bookmarks.update(String(id), patch || {}); });
+  handle('bm:undo', () => bookmarks.undo());
+  handle('bm:update', (id, patch) => bookmarks.update(String(id), patch || {}));
   handle('bm:open', (url, background, sender) => { if (bookmarks.bookmarkable(String(url))) openUrl(String(url), !!background, sender); });
 
   bookmarks.events.on('changed', () => {

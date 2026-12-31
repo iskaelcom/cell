@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('bm', {
   move: (id, folderId) => ipcRenderer.invoke('bm:move', id, folderId),
   moveMenu: (id, x, y) => ipcRenderer.invoke('bm:moveMenu', id, x, y),
   remove: (id) => ipcRenderer.invoke('bm:remove', id),
+  undo: () => ipcRenderer.invoke('bm:undo'),
   update: (id, patch) => ipcRenderer.invoke('bm:update', id, patch),
   open: (url, background) => ipcRenderer.invoke('bm:open', url, background),
   onChanged: (cb) => ipcRenderer.on('bm:changed', () => cb()),

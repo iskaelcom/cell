@@ -47,6 +47,9 @@ const { registerBookmarksIpc } = require('./bookmarks-page');
 const { registerNewTabIpc } = require('./newtab-page');
 const privateLock = require('./private-lock');
 const dockProgress = require('./dock-progress');
+const windowBounds = require('./window-bounds');
+const tabRecord = require('./tab-record');
+const bookmarks = require('./bookmarks');
 require('./screenshot-thumb').registerThumbIpc();
 
 // Ikon aplikasi (sumber: assets/icon.svg → icon.png 1024 px & icon.icns).
@@ -74,7 +77,7 @@ app.on('before-quit', (e) => {
   if (unsaved.guardQuit(app, allTabs(), e)) return; // ada perubahan belum disimpan? tanya dulu
   quitting = true;
   // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
-  for (const store of [siteNotes, highlights, require('./reading-spots'), require('./drafts'), siteLimits, history, downloads, require('./bookmarks'), require('./reading-list')]) store.flush();
+  for (const store of [siteNotes, highlights, require('./reading-spots'), require('./drafts'), siteLimits, history, downloads, bookmarks, require('./reading-list')]) store.flush();
 });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
@@ -122,18 +125,20 @@ sandboxes.events.on('released', (id, partition) => {
   history.clear({ private: true, sandbox: id });
   adblock.forgetPrivate(session.fromPartition(partition));
   permissions.forgetTemporary(session.fromPartition(partition));
+  require('./third-party-cookies').forget(session.fromPartition(partition));
+  require('./autoplay').forget(session.fromPartition(partition));
   for (const tabs of allTabs()) tabs.emit();
 });
 
 const sandboxInUse = (id) => allTabs().some((t) => t.panes.some((x) => x.private && x.sandbox === id));
 const releaseIfUnused = (id) => { if (id && !sandboxInUse(id)) sandboxes.release(id); };
 
-function createWindow({ privateWindow = false, restore = false, empty = false } = {}) {
+function createWindow({ privateWindow = false, restore = false, empty = false, at = null } = {}) {
+  const place = windowBounds.initial(currentTabs()?.win, at);
   const win = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 640,
-    minHeight: 400,
+    ...place.bounds,
+    minWidth: windowBounds.MIN.width,
+    minHeight: windowBounds.MIN.height,
     title: privateWindow ? t('Cell — Privat') : 'Cell',
     ...(process.platform === 'darwin' ? {
       titleBarStyle: 'hiddenInset',
@@ -159,9 +164,8 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
     },
   });
   win.setMaxListeners(30); // banyak panel memasang pendengar resize/closed sendiri-sendiri
-  // Jendela baru sedikit bergeser dari jendela aktif, seperti di macOS.
-  const from = currentTabs()?.win;
-  if (from && !from.isDestroyed()) { const [x, y] = from.getPosition(); win.setPosition(x + 28, y + 28); }
+  if (place.maximized) win.maximize();
+  if (!privateWindow) windowBounds.track(win);
 
   const tabs = new TabManager(win, { privateWindow, persist: !privateWindow && !allTabs().some((t) => t.persist) });
   windows.add(tabs);
@@ -195,6 +199,8 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   });
   tabs.openPrivateWindow = () => createWindow({ privateWindow: true });
   tabs.openWindow = () => createWindow(); // ⌘N: jendela biasa baru
+  tabs.openEmptyWindow = (isPrivate, at) => createWindow({ privateWindow: isPrivate, empty: true, at }); // diisi tab pindahan
+  tabs.otherWindows = () => allTabs().filter((x) => x !== tabs);
   privateLock.attach(tabs); // kunci jendela/tab privat setelah lama tidak difokus (opsional)
   tabs.onPrivateClosed = (sandboxId) => releaseIfUnused(sandboxId);
 
@@ -220,7 +226,7 @@ function createWindow({ privateWindow = false, restore = false, empty = false } 
   });
   // Toolbar dimuat ulang (misalnya setelah ganti bahasa): kirim ulang state tab.
   win.webContents.on('did-finish-load', () => tabs.emit());
-  win.on('focus', rebuildMenu);
+  win.on('focus', () => { tabs.focusedAt = Date.now(); rebuildMenu(); });
   win.on('close', (e) => { if (!unsaved.guardWindow(tabs, e)) tabs.saveSession(); });
   win.on('closed', () => {
     const used = [...new Set(tabs.panes.filter((x) => x.private).map((x) => x.sandbox))];
@@ -309,6 +315,8 @@ app.whenReady().then(async () => {
   passwords.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   permissions.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
   highlights.events.on('changed', () => { for (const wc of pageContents('settings')) if (!wc.isDestroyed()) wc.send('cs:refresh'); });
+  bookmarks.events.on('undo', rebuildMenu); // "Urungkan Hapus Markah" muncul/hilang
+  tabRecord.events.on('changed', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
   privateLock.events.on('changed', settingsChanged); // jendela privat disembunyikan/dimunculkan → Pengaturan diperbarui
   macros.events.on('progress', () => { for (const tabs of allTabs()) tabs.emit(); rebuildMenu(); });
   // Lupa password kunci privat: tutup semua jendela & tab privat (isinya memang hilang saat ditutup).

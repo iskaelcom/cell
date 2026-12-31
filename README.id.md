@@ -61,7 +61,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Tanda kamera dan mikrofon:** ikon merah di tab yang sedang memakainya, klik untuk menghentikannya
 - **Alamat tautan:** arahkan kursor ke tautan untuk melihat ke mana tujuannya
 - **Peringatan sertifikat:** menjelaskan masalahnya, dan kamu tetap bisa membuka router atau server lokal milikmu
-- **Cookie pihak ketiga** tidak dikirim, jadi situs yang ditanam di halaman tidak bisa melacakmu lewat cookie
+- **Cookie pihak ketiga** tidak dikirim, jadi situs yang ditanam di halaman tidak bisa melacakmu lewat cookie. Bisa diizinkan per situs
 - **Saran kolom alamat** berasal dari riwayat dan markahmu sendiri. Ketikanmu tidak dikirim ke mesin pencari sebelum kamu menekan Enter
 - **DNS over HTTPS:** Cloudflare, Quad9, Google, AdGuard, OpenDNS, atau server sendiri
 - **Proxy** *(opsional)*: pakai proxy HTTP atau SOCKS5 khusus untuk Cell
@@ -74,13 +74,14 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Command palette (⌘K):** cari tab terbuka, perintah, markah, dan riwayat di satu kotak
 - **Tab yang disematkan** muncul lagi saat Cell dibuka
 - **Ikon suara di tab:** lihat tab mana yang berbunyi, klik untuk membisukannya
+- **Geser tab** untuk mengurutkannya, atau seret keluar untuk memindahkannya ke jendela lain
 - **Pilih beberapa tab:** ⌘+klik atau ⇧+klik, lalu tutup, sematkan, atau pindahkan ke workspace sekaligus
 - **Ganti nama dan kunci tab:** beri nama sendiri, atau kunci supaya tidak tertutup tanpa sengaja
 - **Cari di semua tab (⌥⌘F):** temukan teks di isi semua tab yang terbuka
 - **Riwayat di tombol Kembali:** klik kanan atau tahan tombolnya untuk melompat ke halaman tertentu
 - **⌃Tab ke tab terakhir dipakai** *(opsional)*
 - **Baru ditutup dan gandakan:** pilih tab yang baru ditutup dari daftar, atau salin tab beserta riwayat mundurnya
-- **Pulihkan sesi,** termasuk setelah crash
+- **Pulihkan sesi,** termasuk setelah crash, serta ukuran dan posisi jendela
 - **Peringatan perubahan belum disimpan** sebelum menutup tab, jendela, atau Cell
 - **Belah layar** *(opsional)*: dua halaman berdampingan dalam satu tab
 - **Workspace** *(opsional)*: kumpulan tab terpisah, misalnya Kerja dan Pribadi
@@ -111,6 +112,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Screenshot:** bagian yang terlihat, area pilihan, atau seluruh halaman, dari ikon di toolbar atau shortcut
 - **Bingkai screenshot** *(opsional)*: latar warna, bayangan, dan bilah jendela di sekeliling gambar
 - **Coret screenshot:** tambahkan panah, kotak, dan teks, ganti bingkainya, atau samarkan bagian rahasia sebelum dibagikan
+- **Rekam tab jadi video** *(opsional)*: gambar dan suara satu tab, disimpan sebagai MP4
 - **Salin teks dari area:** seret area untuk menyalin tulisannya, termasuk yang ada di dalam gambar. Dibaca di perangkatmu (hanya macOS)
 - **Baca kode QR:** klik kanan kode QR di halaman untuk melihat alamatnya sebelum dibuka. Dibaca di perangkatmu (hanya macOS)
 - **Cari dengan gambar:** klik kanan gambar untuk mencari sumbernya di Google Lens, atau klik gambar maupun potong bagian mana pun dari halaman supaya langsung dicari. Hasil screenshot juga bisa dicari. Yandex, atau keduanya, bisa dipilih di Pengaturan
@@ -120,7 +122,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Unduh semua gambar:** pilih gambar di sebuah halaman, lalu simpan sekaligus ke satu folder
 - **Unduhan:** bisa dijeda dan dilanjutkan, bahkan setelah Cell dibuka lagi, dengan progres dan riwayat dalam satu panel
 - **Folder per jenis berkas** *(opsional)*: gambar, dokumen, video, dan audio masuk ke foldernya masing-masing
-- **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, atau Google. Klik kanan teks yang diblok untuk mencarinya
+- **Mesin pencari:** Brave Search, DuckDuckGo, Startpage, Google, atau tambahkan sendiri. Klik kanan teks yang diblok untuk mencarinya
 - **Tempel & buka:** klik kanan kolom alamat untuk langsung membuka alamat di clipboard
 - **Kirim ke HP:** lewat kode QR yang dibuat di perangkatmu
 - **Berbagi layar dan login HTTP:** bagikan layar saat rapat video, dan masuk ke router, NAS, atau situs kantor
@@ -140,7 +142,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Gestur trackpad** *(opsional)*: geser untuk mundur atau maju, tarik ke bawah untuk memuat ulang
 
 ### Markah dan data
-- **Markah:** folder bertingkat, seret dan lepas, serta bilah markah
+- **Markah:** folder bertingkat, seret dan lepas, bilah markah, dan urungkan setelah menghapus
 - **Riwayat:** cari dan hapus halaman yang pernah dibuka (⌘Y)
 - **Jejak** *(opsional)*: lihat dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon, lalu lanjutkan dari titik mana pun. Jejak bisa diberi nama, disematkan, dan dibuka lagi semua halamannya
 - **Impor** markah dan riwayat dari Chrome, Edge, Brave, Arc, atau Safari, atau markah dari file HTML

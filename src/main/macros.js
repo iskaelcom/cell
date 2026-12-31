@@ -146,8 +146,9 @@ function startRecording(tabs) {
   rec = { tabs, tab, wc, steps: [{ type: 'goto', url: tab.url }] };
   wc.on('dom-ready', inject);
   wc.on('console-message', onConsole);
-  rec.off = () => { wc.off('dom-ready', inject); wc.off('console-message', onConsole); };
-  wc.once('destroyed', () => stopRecording(false));
+  const gone = () => stopRecording(false);
+  wc.once('destroyed', gone);
+  rec.off = () => { wc.off('dom-ready', inject); wc.off('console-message', onConsole); wc.off('destroyed', gone); };
   inject();
   events.emit('changed');
 }
@@ -167,6 +168,7 @@ async function addExtract(wc, x, y) {
   events.emit('progress');
 }
 
+const uses = (tab) => [rec, playing].some((x) => x && x.wc === tab.view.webContents);
 const recordingIn = (wc) => !!rec && rec.wc === wc;
 
 // Alamat yang diketik di toolbar saat merekam.
@@ -505,4 +507,4 @@ function editStep(id, index, change) {
   save();
 }
 
-module.exports = { events, enabled, list: all, recording, startRecording, stopRecording, typedUrl, play, stopPlaying, resume, state, rename, remove, editStep, isPlaying: () => !!playing, isPaused: () => !!playing?.paused, exportData, importData, backup, fromBackup, parseCsv, toCsv, addExtract, recordingIn, resultsCsv, latestResults, siteOf, columnsOf, lastRun: (id) => lastRuns[id] || null, failedCsv };
+module.exports = { uses, events, enabled, list: all, recording, startRecording, stopRecording, typedUrl, play, stopPlaying, resume, state, rename, remove, editStep, isPlaying: () => !!playing, isPaused: () => !!playing?.paused, exportData, importData, backup, fromBackup, parseCsv, toCsv, addExtract, recordingIn, resultsCsv, latestResults, siteOf, columnsOf, lastRun: (id) => lastRuns[id] || null, failedCsv };

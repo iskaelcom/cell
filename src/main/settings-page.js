@@ -25,6 +25,8 @@ const shotFrame = require('./shot-frame');
 const imageSearch = require('./image-search');
 const shortcuts = require('./shortcuts');
 const autoplay = require('./autoplay');
+const thirdPartyCookies = require('./third-party-cookies');
+const tabRecord = require('./tab-record');
 const proxy = require('./proxy');
 const path = require('path');
 const fs = require('fs');
@@ -40,7 +42,8 @@ function snapshot() {
       languages: Object.entries(i18n.LANGUAGES).map(([id, label]) => ({ id, label })),
       searchEngine: settings.get('searchEngine'),
       imageSearch: imageSearch.choice(),
-      engines: Object.entries(settings.SEARCH_ENGINES).map(([id, e]) => ({ id, label: e.label })),
+      engines: Object.entries(settings.engines()).map(([id, e]) => ({ id, label: e.label })),
+      customEngines: settings.customEngines(),
       restoreSession: settings.get('restoreSession'),
       saveHistory: settings.get('saveHistory') !== false,
       bookmarksBar: getBookmarksBarMode(),
@@ -99,7 +102,7 @@ function snapshot() {
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
     passwords: settings.get('passwords') === true,
-    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -111,6 +114,7 @@ function snapshot() {
     poles: { enabled: poles.enabled(), sites: poles.sites() },
     hideCookieBanners: settings.get('hideCookieBanners') === true,
     jsOffSites: adblock.jsOffSites(),
+    cookieSites: thirdPartyCookies.sites(),
     privateLock: { mode: privateLock.mode(), hasPassword: privateLock.hasPassword(), hidden: privateLock.hiddenCount(), onScreenLock: settings.get('privateLockScreen') === true, idle: Number(settings.get('privateLockIdle')) || 0 },
     zoom: { default: zoom.defaultZoom(), steps: zoom.STEPS, sites: Object.entries(zoom.siteZooms()).map(([host, percent]) => ({ host, percent })).sort((a, b) => a.host.localeCompare(b.host)) },
     permissions: permissions.snapshot(),
@@ -143,7 +147,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (key === 'privateLockIdle' && !Number(value)) needLockPassword(privateLock.idleMinutes() > 0, pw);
     if (key === 'newTabHidden') settings.set('newTabHidden', []); // tampilkan lagi semua situs favorit yang disembunyikan
     if (key === 'imageSearch' && imageSearch.CHOICES.includes(value)) settings.set('imageSearch', value);
-    if (key === 'searchEngine' && settings.SEARCH_ENGINES[value]) {
+    if (key === 'searchEngine' && Object.hasOwn(settings.engines(), value)) {
       settings.set('searchEngine', value);
       // DuckDuckGo sering diblokir lewat DNS oleh ISP di Indonesia: setiap kali dipilih, nyalakan DNS aman
       // (Otomatis). Setelah itu pengguna tetap bisa mematikannya manual.
@@ -176,6 +180,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (key === 'shotFrameSize' && Object.hasOwn(shotFrame.SIZES, value)) settings.set('shotFrameSize', value);
     if (key === 'shotFrameBar') settings.set('shotFrameBar', !!value);
     if (key === 'blockAutoplay') settings.set('blockAutoplay', !!value);
+    if (key === 'cookieRemove') thirdPartyCookies.setAllowed(`https://${String(value)}/`, false);
     if (key === 'autoplayRemove') autoplay.setAllowed(`https://${String(value)}/`, false);
     if (key === 'splitView') settings.set('splitView', !!value);
     if (key === 'workspaces') settings.set('workspaces', !!value);
@@ -185,8 +190,9 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
-    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts'].includes(key)) settings.set(key, !!value);
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord'].includes(key)) settings.set(key, !!value);
     if (key === 'drafts' && !value) require('./drafts').clear(); // dimatikan: simpanannya ikut dihapus
+    if (key === 'tabRecord' && !value) tabRecord.stop();
     if (key === 'hideWebrtcIp') privacy.applyWebrtc();
     if (key === 'proxyMode' && proxy.MODES.includes(value)) settings.set('proxyMode', value);
     if (key === 'proxyServer') {
@@ -226,6 +232,10 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     if (action === 'put') searchKeywords.put(entry, key ? String(key) : null);
     if (action === 'remove') searchKeywords.remove(String(key));
     if (action === 'reset') settings.set('searchKeywordList', null);
+  }));
+  handle('cs:engine', friendly((action, id, entry) => {
+    if (action === 'put') searchKeywords.putEngine(entry, id ? String(id) : null);
+    if (action === 'remove') searchKeywords.removeEngine(String(id));
   }));
   handle('cs:limit', friendly((action, site, patch) => {
     if (action === 'add') siteLimits.add(String(site));

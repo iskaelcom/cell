@@ -80,6 +80,10 @@ function render(s) {
   $('jsToggle').setAttribute('aria-checked', String(!s.jsOff));
   $('jsHint').textContent = s.jsOff ? t('Mati — halaman tanpa skrip, biasanya lebih ringan') : t('Nyala');
 
+  $('cookieToggle').disabled = !s.site;
+  $('cookieToggle').setAttribute('aria-checked', String(!!s.cookies));
+  $('cookieHint').textContent = s.cookies ? t('Boleh') : t('Diblokir. Nyalakan kalau login atau komentar di sini tidak jalan.');
+
   $('autoplayRow').hidden = s.autoplay === null || !s.site;
   $('autoplayToggle').setAttribute('aria-checked', String(!!s.autoplay));
   $('autoplayHint').textContent = s.autoplay ? t('Boleh') : t('Diblokir sampai halamannya diklik');
@@ -102,6 +106,7 @@ function render(s) {
 $('toggle').onclick = () => api.send('panel:toggleSite');
 $('jsToggle').onclick = () => api.send('panel:setJs', $('jsToggle').getAttribute('aria-checked') === 'true' ? 'off' : 'on');
 $('autoplayToggle').onclick = () => api.send('panel:setAutoplay', $('autoplayToggle').getAttribute('aria-checked') === 'true' ? 'off' : 'on');
+$('cookieToggle').onclick = () => api.send('panel:setCookies', $('cookieToggle').getAttribute('aria-checked') === 'true' ? 'off' : 'on');
 $('pick').onclick = () => api.send('panel:pick');
 $('settings').onclick = () => api.send('panel:settings');
 $('clearSite').onclick = () => api.send('panel:clearSite');

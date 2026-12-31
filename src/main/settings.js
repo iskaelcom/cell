@@ -34,6 +34,7 @@ function write(name, data) {
 const DEFAULTS = {
   language: null,         // null = ikuti bahasa macOS; 'id' atau 'en'
   searchEngine: 'brave',
+  customEngines: [],       // mesin pencari sendiri: [{ id, name, url }], url berisi %s
   imageSearch: 'google',   // cari dengan gambar: 'google' | 'yandex' | 'both'
   restoreSession: true,
   saveHistory: true,
@@ -84,6 +85,8 @@ const DEFAULTS = {
   workspaceList: null,     // [{ id, name, color }]
   defaultZoom: 100,        // zoom bawaan (persen)
   siteZoom: {},            // zoom per situs { host: persen }
+  cookieSites: [],         // situs yang boleh memakai cookie pihak ketiga
+  tabRecord: false,        // rekam tab jadi video
   stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link
   // Gestur trackpad (opsional, bawaan mati)
   swipeNavigation: false,  // geser dua jari kiri/kanan untuk mundur/maju
@@ -170,10 +173,18 @@ const SEARCH_ENGINES = {
   google: { label: 'Google', url: 'https://www.google.com/search?q=' },
 };
 
+// Mesin pencari tambahan pengguna. Kata yang dicari menggantikan %s, yang bisa berada di mana saja di alamatnya.
+const customEngines = () => (get('customEngines') || []).filter((e) => e && /^own-/.test(e.id) && /^https?:\/\/\S*%s/i.test(e.url));
+const engines = () => ({ ...SEARCH_ENGINES, ...Object.fromEntries(customEngines().map((e) => [e.id, { label: e.name, url: e.url }])) });
+const engine = () => engines()[get('searchEngine')] || SEARCH_ENGINES.brave;
+
 function searchUrl(query) {
-  const engine = SEARCH_ENGINES[get('searchEngine')] || SEARCH_ENGINES.brave;
-  return engine.url + encodeURIComponent(query);
+  const { url } = engine();
+  const q = encodeURIComponent(query);
+  return url.includes('%s') ? url.replaceAll('%s', () => q) : url + q;
 }
+// Teks ini akan dicari, bukan dibuka sebagai alamat?
+const isSearch = (text) => toUrl(text) === searchUrl(String(text).trim());
 
 // Ubah teks dari address bar menjadi URL: alamat dibuka langsung, selain itu dicari.
 function toUrl(input) {
@@ -219,4 +230,4 @@ module.exports = {
   TOOLBAR_ITEMS,
   toolbarLayout,
   TOOLBAR_COLORS,
-  DOH_PROVIDERS, get, set, read, write, searchUrl, toUrl, SEARCH_ENGINES };
+  DOH_PROVIDERS, get, set, read, write, searchUrl, isSearch, toUrl, engine, engines, customEngines, SEARCH_ENGINES };

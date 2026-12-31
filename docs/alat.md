@@ -9,6 +9,7 @@ Kembali ke [daftar isi](README.md).
 - [Thumbnail screenshot](#thumbnail-screenshot)
 - [Bingkai screenshot](#bingkai-screenshot)
 - [Coret dan samarkan screenshot](#coret-dan-samarkan-screenshot)
+- [Rekam tab jadi video](#rekam-tab-jadi-video)
 
 **Mengambil sesuatu dari halaman**
 - [Salin teks dari area](#salin-teks-dari-area)
@@ -173,6 +174,31 @@ Saat disimpan, gambar dan coretan disatukan di canvas dengan ukuran asli. Area y
 - Screenshot lama tidak bisa dibuka lagi di sini. Jendela ini hanya bisa dibuka dari thumbnail.
 
 **Kode:** [shot-editor.js](../src/main/shot-editor.js), [shot-edit.js](../src/renderer/shot-edit.js)
+
+## Rekam tab jadi video
+
+**Bawaan:** mati (`tabRecord: false`). Nyalakan di Pengaturan → Tampilan → Screenshot.
+
+Merekam gambar dan suara satu tab menjadi MP4 di folder unduhan. Mulai dari ikon Screenshot, menu ☰, menu Tampilan, atau ⌘K. Selama merekam, tanda merah di toolbar menunjukkan lamanya; klik untuk berhenti.
+
+### Cara kerja
+
+1. Cell membuat halaman perekam yang tidak ditampilkan, dengan session sendiri di memori.
+2. Halaman itu meminta `getDisplayMedia()`, dan Cell menjawabnya dengan tab yang direkam. Karena yang diambil tab, bukan layar, macOS tidak meminta izin Perekaman Layar.
+3. `MediaRecorder` menyusun MP4 (H.264 dan AAC), atau WebM kalau MP4 tidak didukung.
+4. Potongannya langsung ditulis ke file `.part`, lalu file itu diganti namanya setelah selesai.
+
+Rekaman tetap berjalan saat kamu pindah ke tab lain atau halamannya berganti. Tab yang direkam tidak ditidurkan. Rekaman berhenti dan disimpan sendiri kalau tabnya ditutup, tab privatnya terkunci, atau Cell ditutup.
+
+### Batasan
+
+- Mikrofon, kursor, toolbar, dan popup Cell tidak ikut terekam.
+- Hanya satu rekaman pada satu waktu.
+- Ukuran video ditetapkan saat mulai, paling panjang 2560 piksel. Kalau jendela diubah ukurannya, gambarnya disesuaikan ke ukuran itu.
+- Video yang dilindungi DRM bisa tampil hitam.
+- File bisa besar, sampai sekitar 80 MB per menit untuk halaman penuh gerakan.
+
+**Kode:** [tab-record.js](../src/main/tab-record.js), [renderer/record.js](../src/renderer/record.js), [preload/record.js](../src/preload/record.js)
 
 ## Salin teks dari area
 
@@ -460,7 +486,7 @@ Aturan ini berlaku untuk unduhan dan [Unduh semua gambar](#unduh-semua-gambar). 
 
 **Bawaan:** Brave Search (`searchEngine: 'brave'`). Ganti di Pengaturan → Umum → Pencarian.
 
-Menentukan tempat mencari kata yang kamu ketik. Pilihannya Brave Search, DuckDuckGo, Startpage, dan Google.
+Menentukan tempat mencari kata yang kamu ketik. Pilihannya Brave Search, DuckDuckGo, Startpage, Google, atau mesin pencarimu sendiri.
 
 ### Cara kerja
 
@@ -471,6 +497,8 @@ Fungsi `toUrl` membaca isi kolom alamat secara berurutan:
 3. Tanpa spasi dan berbentuk domain atau alamat IP: dibuka dengan `https://`.
 4. Selain itu: dicari di mesin pencari.
 
+Untuk menambah mesin pencari, pilih "Tambah mesin pencari…" di daftar itu, lalu isi nama dan alamatnya. Tulis `%s` di tempat kata yang dicari, misalnya `https://www.ecosia.org/search?q=%s`. Mesin itu langsung dipakai dan disimpan di `customEngines`. Kalau dihapus saat sedang dipakai, Cell kembali ke Brave Search.
+
 Teks yang diblok di halaman juga bisa dicari lewat klik kanan. Hasilnya terbuka di tab baru, dan tetap privat kalau tab asalnya privat.
 
 ### Kenapa begini
@@ -479,9 +507,9 @@ DuckDuckGo diblokir penyedia internet di Indonesia, sehingga bawaannya Brave Sea
 
 ### Batasan
 
-Mesin pencari lain tidak bisa ditambahkan sebagai pilihan utama. Untuk situs tertentu, pakai [Kata kunci pencarian](#kata-kunci-pencarian).
+Hanya mesin yang menerima kata pencarian di alamatnya yang bisa ditambahkan. Untuk mencari di situs tertentu tanpa mengganti pilihan utama, pakai [Kata kunci pencarian](#kata-kunci-pencarian).
 
-**Kode:** [settings.js](../src/main/settings.js) (`SEARCH_ENGINES`, `toUrl`), [suggest-panel.js](../src/main/suggest-panel.js)
+**Kode:** [settings.js](../src/main/settings.js) (`SEARCH_ENGINES`, `engine`, `toUrl`), [search-keywords.js](../src/main/search-keywords.js) (`putEngine`), [suggest-panel.js](../src/main/suggest-panel.js)
 
 ## Tempel dan buka
 

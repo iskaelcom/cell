@@ -285,7 +285,7 @@ $('macroImport').onclick = async () => {
   try { const n = await api.macroImport(); if (n != null) { data = await api.get(); render(); toast(t('{n} macro diimpor', { n })); } } catch (e) { toast(t('Gagal: ') + e.message, 4000); }
 };
 $('macroExportAll').onclick = async () => { const f = await api.macroExport(null); if (f) toast(t('Macro diekspor')); };
-for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
+for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts", "tabRecord"]) $(k).onclick = () => call(api.setGeneral(k, !isOn($(k))));
 $('macrosOn').onclick = () => call(api.setGeneral('macros', !isOn($('macrosOn'))));
 
 // ---- Umum ----
@@ -293,7 +293,7 @@ function renderGeneral() {
   const g = data.general;
   $('language').replaceChildren(...g.languages.map((l) => new Option(l.label, l.id, false, l.id === g.language)));
   $('imageSearch').value = g.imageSearch;
-  $('searchEngine').replaceChildren(...g.engines.map((e) => new Option(e.label, e.id, false, e.id === g.searchEngine)));
+  $('searchEngine').replaceChildren(...g.engines.map((e) => new Option(e.label, e.id, false, e.id === g.searchEngine)), new Option(t('Tambah mesin pencari…'), '+'));
   setSwitch($('restoreSession'), g.restoreSession);
   $('bookmarksBar').value = g.bookmarksBar;
   $('newTabPage').value = g.newTabPage;
@@ -349,6 +349,7 @@ function renderGeneral() {
 }
 $('imageSearch').onchange = () => call(api.setGeneral('imageSearch', $('imageSearch').value), t('Mesin pencari gambar diganti'));
 $('searchEngine').onchange = async () => {
+  if ($('searchEngine').value === '+') { $('searchEngine').value = data.general.searchEngine; $('engineForm').hidden = false; $('engineForm').elements.name.focus(); return; }
   const dohBefore = data.general.doh.mode;
   await call(api.setGeneral('searchEngine', $('searchEngine').value), t('Search engine diganti'));
   if (dohBefore === 'off' && data.general.doh.mode !== 'off') toast(t('DNS aman dinyalakan (Otomatis) supaya DuckDuckGo tidak diblokir ISP'), 4000);
@@ -989,7 +990,7 @@ function render() {
   renderWorkspaces();
   renderPrivateLock();
   setSwitch($('splitView'), data.splitView);
-  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts"]) setSwitch($(k), data.extras[k]);
+  for (const k of ["tabAudio", "dupTabs", "linkPeek", "phoneView", "qrShare", "httpsOnly", "siteNotes", "hideWebrtcIp", "resumeReading", "linkStatus", "tabMru", "trails", "blockPopups", "jsonView", "downloadByType", "drafts", "tabRecord"]) setSwitch($(k), data.extras[k]);
   setSwitch($('focusMode'), data.focusMode);
   // Daftar catatan per situs (hanya kalau fiturnya menyala).
   $('siteNoteList').replaceChildren(...(data.extras.siteNotes ? data.siteNotes : []).map(({ site, text }) => {
@@ -1023,6 +1024,14 @@ function render() {
     const name = document.createElement('div'); name.className = 'label'; name.textContent = s;
     const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Nyalakan JavaScript di {site}', { site: s }); rm.append(xIcon());
     rm.onclick = () => call(api.jsOn(s), t('JavaScript dinyalakan di {site}', { site: s }));
+    row.append(name, rm);
+    return row;
+  }));
+  $('cookieSites').replaceChildren(...data.cookieSites.map((s) => {
+    const row = document.createElement('div'); row.className = 'row site';
+    const name = document.createElement('div'); name.className = 'label'; name.textContent = s;
+    const rm = document.createElement('button'); rm.className = 'remove'; rm.title = t('Hapus {site}', { site: s }); rm.append(xIcon());
+    rm.onclick = () => call(api.setGeneral('cookieRemove', s), t('Cookie pihak ketiga diblokir lagi di {site}', { site: s }));
     row.append(name, rm);
     return row;
   }));

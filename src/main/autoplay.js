@@ -37,4 +37,7 @@ function watch(wc) {
   });
 }
 
-module.exports = { enabled, prefs, allowed, setAllowed, sites, siteOf, watch };
+// Sandbox privat dilepas: izin sementaranya ikut hilang.
+const forget = (ses) => temporary.delete(ses);
+
+module.exports = { forget, enabled, prefs, allowed, setAllowed, sites, siteOf, watch };

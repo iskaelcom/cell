@@ -88,6 +88,7 @@ function render() {
   renderLayout(state.toolbarLayout);
   $('shotBtn').disabled = !state.canShot;
   renderMacro(state.macro);
+  renderRecord(state.record);
   renderWatch(state.watch);
   $('dupBtn').hidden = !state.dup;
   $('dupBtn').querySelector('.dup-text').textContent = t('Sudah terbuka · Pindah');
@@ -123,6 +124,24 @@ function renderMacro(m) {
   btn.title = m.recording ? t('Berhenti merekam & simpan macro')
     : paused ? t('Selesaikan captcha di halaman, lalu klik untuk melanjutkan (berhenti: menu Tampilan → Hentikan Macro)')
     : t('Hentikan macro');
+}
+
+// Tab sedang direkam jadi video: titik merah dan lamanya, klik untuk berhenti.
+let recTimer = null;
+function renderRecord(r) {
+  const btn = $('recBtn');
+  btn.hidden = !r;
+  clearInterval(recTimer);
+  if (!r) return;
+  btn.disabled = r.saving;
+  btn.title = t('Tab sedang direkam. Klik untuk berhenti dan menyimpan.');
+  const tick = () => {
+    const s = Math.max(0, Math.floor((Date.now() - r.startedAt) / 1000));
+    const two = (n) => String(n).padStart(2, '0');
+    btn.querySelector('.rec-time').textContent = r.saving ? t('Menyimpan…') : `${s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`;
+  };
+  tick();
+  if (!r.saving) recTimer = setInterval(tick, 1000);
 }
 
 // Susunan tombol toolbar dari Pengaturan → Tampilan: urutan per sisi & tombol yang disembunyikan.
@@ -197,8 +216,99 @@ function renderDownloads(d) {
   btn.title = d.active ? t('{n} download berjalan', { n: d.active }) : t('Download (⇧⌘J)');
 }
 
+// ---- Seret tab untuk mengurutkan ----
+// Urutannya diubah di sini selama diseret, dan baru dikirim ke Cell saat dilepas. Tab aktif juga bisa diseret dari kolom
+// alamatnya, selama alamatnya tidak sedang diedit.
+let drag = null; // { id, el, startX, grab, moved, before, out }
+function dragOrder(tabs) {
+  if (!drag?.moved || drag.out) return tabs;
+  const tab = tabs.find((x) => x.id === drag.id);
+  if (!tab) { endDrag(false); return tabs; }
+  const rest = tabs.filter((x) => x !== tab);
+  const at = rest.findIndex((x) => x.id === drag.before);
+  rest.splice(at < 0 ? rest.length : at, 0, tab);
+  return rest;
+}
+function startDrag(id, el, e) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || state.locked) return;
+  if (isEditing() && address.contains(e.target)) return; // memilih teks alamat
+  if (e.target.closest('.x, .star, .key, .note, .zoom, .popups, .capture, .audio, .book')) return;
+  const r = el.getBoundingClientRect();
+  drag = { id, el, pointer: e.pointerId, startX: e.clientX, startY: e.clientY, grab: e.clientX - r.left, moved: false, before: null };
+}
+function moveDrag(e) {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  if (!(e.buttons & 1)) { endDrag(true); return; } // tombolnya dilepas di luar toolbar
+  if (!drag.moved) {
+    if (Math.max(Math.abs(e.clientX - drag.startX), Math.abs(e.clientY - drag.startY)) < 6) return;
+    const i = state.tabs.findIndex((x) => x.id === drag.id);
+    drag.moved = true;
+    drag.before = state.tabs[i + 1]?.id ?? null;
+    strip.setPointerCapture(drag.pointer);
+    drag.el.classList.add('dragging');
+    api.send('tab:dragStart', drag.id); // dari sini Cell memantau kursor di luar toolbar (tab-drag.js)
+  }
+  if (drag.out) return;
+  const { el } = drag;
+  const order = dragOrder(state.tabs);
+  const at = order.findIndex((x) => x.id === drag.id);
+  const pinned = !!order[at]?.pinned;
+  const left = e.clientX - drag.grab;
+  const right = left + el.offsetWidth;
+  const middle = (x) => { const n = nodes.get(x.id); if (!n?.isConnected || !!x.pinned !== pinned) return null; const r = n.getBoundingClientRect(); return r.left + r.width / 2; };
+  let to = at;
+  for (let i = at - 1; i >= 0; i--) { const m = middle(order[i]); if (m === null || left >= m) break; to = i; }
+  for (let i = at + 1; to >= at && i < order.length; i++) { const m = middle(order[i]); if (m === null || right <= m) break; to = i; }
+  if (to !== at) {
+    drag.before = (to < at ? order[to] : order[to + 1])?.id ?? null;
+    renderTabs();
+  }
+  // Tab mengikuti kursor, tapi tidak keluar dari deretan.
+  el.style.transform = '';
+  const home = el.getBoundingClientRect();
+  const box = strip.getBoundingClientRect();
+  const x = Math.min(Math.max(left, box.left), box.right - home.width);
+  el.style.transform = `translateX(${x - home.left}px)`;
+}
+// 'out' = kursor keluar dari toolbar, 'in' = kembali, 'end' = tabnya sudah dilepas di luar.
+api.onTabDrag((what) => {
+  if (!drag?.moved) return;
+  if (what === 'end') { endDrag(false, true); return; }
+  drag.out = what === 'out';
+  drag.el.style.transform = '';
+  drag.el.classList.toggle('leaving', drag.out);
+  renderTabs();
+});
+// Dipanggil dari Cell: tab yang akan berada di kanan tab yang dilepas di titik x (null = paling kanan).
+window.tabAt = (x) => state.tabs.find((tab) => { const n = nodes.get(tab.id); if (!n?.isConnected) return false; const r = n.getBoundingClientRect(); return x < r.left + r.width / 2; })?.id ?? null;
+function endDrag(keep, sent = false) {
+  const d = drag;
+  drag = null;
+  if (!d?.moved) return;
+  if (!sent) api.send('tab:dragEnd', keep);
+  d.el.classList.remove('dragging', 'leaving');
+  d.el.style.transform = '';
+  if (strip.hasPointerCapture(d.pointer)) strip.releasePointerCapture(d.pointer);
+  dropped = true; // klik yang menyusul seretan jangan memindahkan tab aktif
+  setTimeout(() => { dropped = false; }, 0);
+  if (keep && !d.out) {
+    drag = d;
+    state.tabs = dragOrder(state.tabs);
+    drag = null;
+    api.send('tab:move', d.id, d.before);
+  }
+  renderTabs();
+}
+let dropped = false;
+strip.addEventListener('dragstart', (e) => { if (!(isEditing() && address.contains(e.target))) e.preventDefault(); }, true); // ikon situs berupa gambar: yang diseret tabnya, bukan gambarnya
+strip.addEventListener('click', (e) => { if (dropped) e.stopPropagation(); }, true);
+addEventListener('pointermove', moveDrag);
+addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.pointer) endDrag(true); });
+addEventListener('pointercancel', () => endDrag(false));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag?.moved) endDrag(false); });
+
 function renderTabs() {
-  const tabs = state.tabs;
+  const tabs = dragOrder(state.tabs);
   const n = tabs.length;
   const ai = Math.max(0, tabs.findIndex((t) => t.id === state.activeId));
   const width = strip.clientWidth;
@@ -239,7 +349,7 @@ function updateNode(tab, compact) {
     nodes.set(tab.id, el);
   }
   const active = tab.id === state.activeId;
-  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '') + (tab.asleep && !active ? ' asleep' : '') + (tab.pinned ? ' pinned' : '');
+  el.className = 'tab' + (active ? ' active' : '') + (compact ? ' compact' : '') + (tab.loading ? ' loading' : '') + (tab.private ? ' private' : '') + (tab.asleep && !active ? ' asleep' : '') + (tab.pinned ? ' pinned' : '') + (drag?.moved && drag.id === tab.id ? (drag.out ? ' dragging leaving' : ' dragging') : '');
   if (tab.private && !el._mask) {
     el._mask = document.createElement('span');
     el._mask.className = 'mask';
@@ -387,12 +497,17 @@ function createNode(id) {
 
   el._x.addEventListener('click', (e) => { e.stopPropagation(); api.send('tab:close', id); });
   el.addEventListener('click', (e) => {
-    if (id === state.activeId) { if (state.picked?.length && !address.contains(e.target)) api.send('ui:unpick'); return; }
+    if (id === state.activeId) { 
+      if (state.picked?.length && !address.contains(e.target)) api.send('ui:unpick');
+      else if (!isEditing()) { url.focus(); justFocused = false; } // ikon situs & tepi tab: sama seperti kolom alamat
+      return;
+    }
     // ⌘+klik (Ctrl di Windows) memilih beberapa tab, ⇧+klik memilih sampai tab ini.
     if (isMac ? e.metaKey : e.ctrlKey) api.send('ui:pick', id);
     else if (e.shiftKey) api.send('ui:pickRange', id);
     else api.send('tab:activate', id);
   });
+  el.addEventListener('pointerdown', (e) => startDrag(id, el, e));
   el.addEventListener('auxclick', (e) => { if (e.button === 1) api.send('tab:close', id); });
   el.addEventListener('contextmenu', (e) => {
     if (id === state.activeId && address.contains(e.target)) return; // klik kanan di kolom URL: menu edit biasa
@@ -463,6 +578,9 @@ url.addEventListener('focus', () => {
   url.select();
   justFocused = true;
 });
+// Kolom alamat baru diberi fokus saat kliknya selesai, supaya menekan lalu menggeser berarti menyeret tab.
+address.addEventListener('mousedown', (e) => { if (e.button === 0 && !isEditing()) e.preventDefault(); });
+address.addEventListener('click', () => { if (!isEditing()) { url.focus(); justFocused = false; } });
 url.addEventListener('mouseup', (e) => {
   if (justFocused) e.preventDefault(); // pertahankan seleksi teks setelah klik pertama
   justFocused = false;
@@ -549,6 +667,7 @@ api.onOpenDownloads(() => $('downloads').click());
 $('shield').onclick = () => api.send('ui:shield', $('shield').getBoundingClientRect().right);
 $('dupBtn').onclick = () => api.send('ui:dupSwitch');
 $('watchBtn').onclick = () => api.send('ui:watch');
+$('recBtn').onclick = () => api.send('ui:recStop');
 $('macroBtn').onclick = () => api.send('ui:macroStop');
 $('polesBtn').onclick = () => api.send('ui:poles', $('polesBtn').getBoundingClientRect().right);
 $('shotBtn').onclick = () => { const r = $('shotBtn').getBoundingClientRect(); api.send('ui:shot', r.left, r.bottom + 4); };

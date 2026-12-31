@@ -176,6 +176,18 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **147. Cari di Google dari screenshot** — tombol di thumbnail setelah screenshot (area, bagian terlihat, atau seluruh halaman); gambarnya baru dikirim ke Google Lens setelah tombolnya ditekan.
 - [x] **148. Ikon screenshot di toolbar** — klik membuka menu bagian terlihat, area, seluruh halaman, dan bingkai; bisa digeser atau disembunyikan di Pengaturan → Tampilan → Toolbar.
 - [x] **149. Pilih mesin pencari gambar** — Google Lens (bawaan), Yandex, atau keduanya, di Pengaturan → Umum → Pencarian; berlaku untuk klik kanan, area halaman, dan screenshot.
+- [x] **150. Geser tab untuk mengurutkan** — tab aktif juga bisa diseret dari kolom alamatnya; tab yang disematkan tetap di kiri; Esc membatalkan.
+- [x] **151. Ingat ukuran dan posisi jendela** — di `window.json`; kalau layarnya sudah dicabut, jendela muncul di layar utama.
+- [x] **152. Pindahkan tab ke jendela lain** — seret tab keluar dari toolbar, atau klik kanan tab: jendela baru atau jendela yang sudah ada; halamannya tidak dimuat ulang, jadi video dan isian tetap utuh.
+- [x] **153. Urungkan hapus markah, dan edit alamatnya** — di halaman Markah (tombol Urungkan atau ⌘Z), menu ☰, dan ⌘K.
+- [x] **154. Izinkan cookie pihak ketiga per situs** — dari popup perisai, supaya login atau komentar tertanam bisa jalan; daftarnya di Pengaturan → Per Situs.
+- [x] **155. Tambah mesin pencari sendiri** — Pengaturan → Umum → Pencarian → Tambah mesin pencari…
+- [x] **156. Rekam tab jadi video** *(opsional)* — MP4 dengan suara tab, tanpa mikrofon; dinyalakan di Pengaturan → Tampilan → Screenshot.
+- [ ] **157. Terjemahkan halaman atau teks terpilih** *(opsional)* — teksnya dikirim ke layanan luar, dan hanya setelah diklik.
+- [ ] **158. Cari dengan gambar dari file atau clipboard** — sekarang baru dari halaman dan screenshot.
+- [ ] **159. Pantau perubahan halaman** *(opsional)* — beri tahu kalau isi halaman berubah, misalnya harga atau pengumuman.
+- [ ] **160. Klik tautan dengan keyboard** *(opsional)* — huruf muncul di tiap tautan; ketik hurufnya untuk membukanya.
+- [ ] **161. Cek markah mati** — cari markah yang halamannya sudah tidak ada.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

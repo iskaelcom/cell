@@ -16,6 +16,7 @@ Kembali ke [daftar isi](README.md).
 
 **Mengelola tab**
 - [Tab disematkan](#tab-disematkan)
+- [Geser tab](#geser-tab)
 - [Ikon suara tab](#ikon-suara-tab)
 - [Pilih beberapa tab](#pilih-beberapa-tab)
 - [Ganti nama dan kunci tab](#ganti-nama-dan-kunci-tab)
@@ -26,6 +27,7 @@ Kembali ke [daftar isi](README.md).
 
 **Jendela, sesi, dan memori**
 - [Jendela baru](#jendela-baru)
+- [Pindahkan tab ke jendela lain](#pindahkan-tab-ke-jendela-lain)
 - [Pulihkan sesi](#pulihkan-sesi)
 - [Tab yang crash](#tab-yang-crash)
 - [Peringatan belum disimpan](#peringatan-belum-disimpan)
@@ -59,7 +61,6 @@ Ketikan yang belum dikirim juga dijaga. Kalau kamu pindah tab atau jendela saat 
 
 ### Batasan
 
-- Tab belum bisa diseret untuk mengubah urutan atau dipindah ke jendela lain.
 - Hanya satu ketikan yang diingat per jendela.
 - Menutup tab terakhir ikut menutup jendelanya.
 
@@ -252,6 +253,27 @@ Tab penting menjadi ikon kecil di sisi kiri dan muncul lagi saat Cell dibuka.
 
 **Kode:** [tabs.js](../src/main/tabs.js) (`togglePin`, `restoreOrNew`), [tab-keep.js](../src/main/tab-keep.js) (`tabData`)
 
+## Geser tab
+
+**Bawaan:** selalu ada.
+
+Seret tab ke kiri atau kanan untuk mengubah urutannya. Tab aktif bisa diseret dari bagian mana saja, termasuk kolom alamatnya, selama alamatnya tidak sedang diedit. Esc membatalkan. Kalau diseret keluar dari toolbar, tabnya [pindah jendela](#pindahkan-tab-ke-jendela-lain).
+
+### Cara kerja
+
+- Seretan baru dimulai setelah kursor bergerak 6 piksel, jadi klik biasa tetap memindahkan tab.
+- Kolom alamat baru diberi fokus saat kliknya selesai. Dengan begitu, menekan lalu menggeser berarti menyeret tab, bukan memilih teks.
+- Ikon situs bagian dari tab. Diseret, tabnya yang pindah. Diklik di tab aktif, alamatnya bisa diedit.
+- Selama diseret, urutannya hanya berubah di toolbar. Saat dilepas, toolbar mengirim `tab:move` berisi id tab dan id tab di kanannya, lalu `moveTab()` menyusun ulang daftar yang sebenarnya.
+- Tab yang disematkan tetap berkumpul di kiri. Tab lain tidak bisa melewatinya.
+
+### Batasan
+
+- Kalau tabnya sangat banyak, seretan hanya menjangkau tab yang terlihat, bukan yang ada di balik "+N".
+- Di dalam toolbar, beberapa tab yang dipilih digeser satu per satu.
+
+**Kode:** [toolbar.js](../src/renderer/toolbar.js) (`startDrag`, `moveDrag`), [tab-move.js](../src/main/tab-move.js) (`moveTab`)
+
 ## Ikon suara tab
 
 **Bawaan:** menyala (`tabAudio`). Atur di Pengaturan → Tab & Jendela → Tab.
@@ -372,19 +394,51 @@ Setiap jendela punya deretan tab dan panelnya sendiri. Jendela privat dijelaskan
 
 ### Cara kerja
 
-1. `createWindow()` membuat `BrowserWindow` berukuran 1280 × 820, minimal 640 × 400, bergeser 28 piksel dari jendela yang sedang aktif.
+1. `createWindow()` membuat `BrowserWindow` dengan ukuran dan posisi dari `window-bounds.js`, minimal 640 × 400. Jendela pertama memakai yang terakhir dicatat, atau 1280 × 820 kalau belum ada. Jendela berikutnya mengikuti ukuran jendela aktif dan bergeser 28 piksel.
 2. Jendela mendapat `TabManager` dan panel-panelnya. Panel baru benar-benar dimuat saat pertama dipakai.
 3. Semua pendengar event milik jendela dicatat oleh `windowScope`, lalu dilepas saat jendela ditutup. Ini mencegah error dan memori yang tertinggal.
 
 Di Mac, latar jendela memakai efek kaca sistem (`vibrancy`). Di Windows dan Linux, toolbar menjadi bilah judul, dan tombol jendela bawaan digambar di atasnya.
 
+Ukuran dan posisi dicatat di `window.json` sesaat setelah jendela digeser, diubah ukurannya, atau ditutup. Kalau layarnya sudah dicabut, hanya ukurannya yang dipakai dan jendela muncul di tengah layar utama.
+
 ### Batasan
 
-- Tab belum bisa dipindah antarjendela.
-- Ukuran dan posisi jendela tidak disimpan.
+- Hanya satu ukuran yang dicatat, yaitu jendela biasa yang terakhir diubah. Jendela privat tidak dicatat.
+- Layar penuh tidak dipulihkan.
 - Hanya satu jendela biasa yang sesinya disimpan. Lihat [Pulihkan sesi](#pulihkan-sesi).
 
-**Kode:** [index.js](../src/main/index.js) (`createWindow`), [window-scope.js](../src/main/window-scope.js)
+**Kode:** [index.js](../src/main/index.js) (`createWindow`), [window-bounds.js](../src/main/window-bounds.js), [window-scope.js](../src/main/window-scope.js)
+
+## Pindahkan tab ke jendela lain
+
+**Bawaan:** selalu ada. Beberapa tab yang dipilih bisa dipindah sekaligus.
+
+- **Seret:** tarik tab keluar dari toolbar. Lepaskan di jendela Cell lain untuk pindah ke sana, atau di tempat lain untuk menjadikannya jendela baru.
+- **Klik kanan tab:** pilih jendela baru atau jendela yang sudah ada.
+
+### Cara kerja
+
+Selama tab diseret, `tab-drag.js` membaca letak kursor di layar. Begitu kursor keluar dari toolbar, label kecil mengikutinya dan menyebut apa yang terjadi kalau tab dilepas. Dilepas di deretan tab jendela lain, tab ditaruh di posisi kursor. Dilepas di bagian lain jendela itu, tab ditaruh paling kanan.
+
+Pemindahannya sendiri:
+
+1. `release()` melepas tab dari jendela asal tanpa menutup halamannya, beserta semua pendengar event yang dipasang `wire()` untuk jendela itu.
+2. `adopt()` menyambungkan halaman yang sama ke jendela tujuan.
+3. Kalau itu tab terakhir, jendela asalnya tertutup.
+
+Halamannya tidak dimuat ulang. Video, isian formulir, posisi gulir, riwayat mundur dan maju, serta rekaman yang sedang berjalan tetap utuh.
+
+Tab privat tetap memakai sandbox yang sama, jadi login di dalamnya tidak hilang. Tab biasa tidak ditawari jendela privat. Jendela yang terkunci atau tersembunyi tidak muncul di daftar.
+
+Setelah pindah, jendela tujuan yang diberi fokus. Jendela asal mengaktifkan tab sebelahnya tanpa meminta fokus, karena di macOS itu akan menariknya ke depan.
+
+### Batasan
+
+- Tab yang sedang merekam atau menjalankan macro tidak bisa dipindahkan.
+- Dilepas di atas jendela asalnya sendiri, di luar toolbar, tab menjadi jendela baru, walaupun ada jendela lain di belakangnya.
+
+**Kode:** [tab-move.js](../src/main/tab-move.js), [tab-drag.js](../src/main/tab-drag.js), [tabs.js](../src/main/tabs.js) (`wire`)
 
 ## Pulihkan sesi
 

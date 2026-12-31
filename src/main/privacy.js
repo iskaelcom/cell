@@ -46,8 +46,8 @@ const isGoogleLogin = (url) => { try { return GOOGLE_LOGIN.has(new URL(url).host
 // UA yang dipakai webContents untuk sebuah URL (supaya navigator.userAgent ikut cocok).
 const uaFor = (url, ses) => (isGoogleLogin(url) ? FIREFOX_UA : cleanUA(ses.getUserAgent()));
 
-const { site } = require('./site');
 const permissions = require('./permissions');
+const thirdPartyCookies = require('./third-party-cookies');
 const mediaUse = require('./media-use');
 const { t } = require('./i18n');
 
@@ -56,7 +56,7 @@ const ALWAYS_ALLOW = new Set(['fullscreen', 'clipboard-sanitized-write', 'pointe
 function setupSession(ses, getWindow) {
   ses.setUserAgent(cleanUA(ses.getUserAgent()));
 
-  // Cookie pihak ketiga: jangan kirim cookie ke situs yang berbeda dari halaman utama.
+  // Cookie pihak ketiga: jangan kirim cookie ke situs yang berbeda dari halaman utama (kecuali diizinkan di situs itu).
   ses.webRequest.onBeforeSendHeaders((d, cb) => {
     const headers = d.requestHeaders;
     if (isGoogleLogin(d.url)) {
@@ -64,10 +64,8 @@ function setupSession(ses, getWindow) {
       for (const k of Object.keys(headers)) if (/^sec-ch-ua/i.test(k)) delete headers[k];
     }
     if (d.resourceType !== 'mainFrame' && headers.Cookie) {
-      try {
-        const top = d.webContents?.getURL();
-        if (top && site(new URL(d.url).hostname) !== site(new URL(top).hostname)) delete headers.Cookie;
-      } catch { /* URL tidak valid: biarkan */ }
+      const top = d.webContents?.getURL();
+      if (top && thirdPartyCookies.strips(d.url, top, ses)) delete headers.Cookie;
     }
     cb({ requestHeaders: headers });
   });

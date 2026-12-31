@@ -4,7 +4,7 @@
 const { EventEmitter } = require('events');
 const settings = require('./settings');
 
-const events = new EventEmitter(); // 'changed'
+const events = new EventEmitter(); // 'changed', 'undo' (ada/tidaknya yang bisa diurungkan berubah)
 let items = null; // terbaru di depan
 let saveTimer = null;
 
@@ -32,16 +32,42 @@ function add(url, title, favicon) {
   changed();
 }
 
-function removeUrl(url) {
-  items = load().filter((b) => b.url !== url);
+// Yang baru dihapus, untuk diurungkan: [[{ item, at }], …]. Hanya di memori.
+const undoStack = [];
+const UNDO_MAX = 20;
+const canUndo = () => undoStack.length > 0;
+
+function drop(test) {
+  const gone = load().map((item, at) => ({ item, at })).filter((x) => test(x.item));
+  if (!gone.length) return;
+  undoStack.push(gone);
+  if (undoStack.length > UNDO_MAX) undoStack.shift();
+  const ids = new Set(gone.map((x) => x.item));
+  items = load().filter((x) => !ids.has(x));
   changed();
+  events.emit('undo');
 }
+
+// Kembalikan penghapusan terakhir ke tempat semula. Halaman yang sudah dimarkah lagi dilewati.
+function undo() {
+  const back = undoStack.pop();
+  if (!back) return 0;
+  const all = load();
+  const list = back.filter(({ item }) => isFolder(item) || !has(item.url));
+  for (const { item, at } of list) all.splice(Math.min(at, all.length), 0, item);
+  // Folder induknya sudah tidak ada: ke paling luar.
+  for (const { item } of list) if (item.folderId && !all.some((x) => x.id === item.folderId)) item.folderId = null;
+  changed();
+  events.emit('undo');
+  return list.length;
+}
+
+const removeUrl = (url) => drop((b) => b.url === url);
 
 // Hapus markah, atau folder beserta seluruh isinya (termasuk subfolder).
 function remove(id) {
   const gone = new Set([id, ...descendants(id)]);
-  items = load().filter((b) => !gone.has(b.id));
-  changed();
+  drop((b) => gone.has(b.id));
 }
 
 // Tambah kalau belum ada, hapus kalau sudah. Mengembalikan status baru.
@@ -51,12 +77,23 @@ function toggle(url, title, favicon) {
   return has(url);
 }
 
+// Mengembalikan null, atau alasan alamatnya ditolak: 'bad' (bukan http/https) | 'taken' (sudah dimarkah).
 function update(id, patch) {
   const b = load().find((x) => x.id === id);
-  if (!b) return;
+  if (!b) return null;
+  if (!isFolder(b) && typeof patch.url === 'string') {
+    let url = patch.url.trim();
+    if (url && !/^[a-z][a-z\d+.-]*:(?!\d)/i.test(url)) url = `https://${url}`;
+    try { if (!bookmarkable(url) || /\s/.test(url) || !new URL(url).hostname) return 'bad'; } catch { return 'bad'; }
+    if (url !== b.url) {
+      if (has(url)) return 'taken';
+      try { if (new URL(url).host !== new URL(b.url).host) b.favicon = null; } catch { /* alamat lama rusak */ }
+      b.url = url;
+    }
+  }
   if (typeof patch.title === 'string' && patch.title.trim()) b.title = patch.title.trim().slice(0, 200);
-  if (!isFolder(b) && typeof patch.url === 'string' && bookmarkable(patch.url.trim())) b.url = patch.url.trim();
   changed();
+  return null;
 }
 
 // ---- Folder ----
@@ -173,4 +210,4 @@ function search(query = '') {
 }
 const folderTitle = (id) => path(id).map((f) => f.title).join(' › ') || null;
 
-module.exports = { events, has, add, remove, toggle, update, touch, search, bookmarkable, folders, addFolder, move, list, barItems, folderTitle, path, descendants, place, contents, importTree, flush };
+module.exports = { events, has, add, remove, undo, canUndo, toggle, update, touch, search, bookmarkable, folders, addFolder, move, list, barItems, folderTitle, path, descendants, place, contents, importTree, flush };

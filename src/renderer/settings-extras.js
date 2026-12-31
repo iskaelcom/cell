@@ -20,6 +20,27 @@ $('limitForm').onsubmit = (e) => {
   if ($('limitInput').value.trim()) attempt(api.limit('add', $('limitInput').value.trim()).then((d) => { e.target.reset(); return d; }));
 };
 
+$('engineForm').onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.target;
+  attempt(api.engine('put', null, { name: f.elements.name.value, url: f.url.value }).then((d) => { f.reset(); f.hidden = true; return d; }), t('Search engine diganti'));
+};
+$('engineForm').onkeydown = (e) => { if (e.key === 'Escape') { e.currentTarget.reset(); e.currentTarget.hidden = true; } };
+function engineRow(item) {
+  const row = make('div', 'row kw-row');
+  const input = (cls, field) => {
+    const i = make('input', cls);
+    i.value = item[field];
+    i.spellcheck = false;
+    i.setAttribute('aria-label', field);
+    i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
+    i.onchange = () => attempt(api.engine('put', item.id, { ...item, [field]: i.value }));
+    return i;
+  };
+  row.append(input('kw-name', 'name'), input('kw-url', 'url'), removeButton(t('Hapus {name}', { name: item.name }), () => attempt(api.engine('remove', item.id))));
+  return row;
+}
+
 function keywordRow(item) {
   const row = make('div', 'row kw-row');
   const input = (cls, field) => {
@@ -89,6 +110,7 @@ $('proxyForm').onsubmit = (e) => { e.preventDefault(); $('proxyServer').blur(); 
 function renderExtras() {
   const typing = document.activeElement?.closest('#keywordList, #limitList input') ? document.activeElement.closest('#keywordList, #limitList') : null; // jangan ganti kolom yang sedang diketik
   setSwitch($('addressCalc'), data.addressCalc);
+  if (!document.activeElement?.closest('#engineList')) $('engineList').replaceChildren(...data.general.customEngines.map(engineRow));
   setSwitch($('searchKeywords'), data.searchKeywords.enabled);
   showForm('keywordForm', data.searchKeywords.enabled);
   if (typing !== $('keywordList')) $('keywordList').replaceChildren(...(data.searchKeywords.enabled ? data.searchKeywords.list : []).map(keywordRow));

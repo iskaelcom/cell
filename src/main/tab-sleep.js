@@ -5,6 +5,7 @@ const { WebContentsView } = require('electron');
 const settings = require('./settings');
 const mediaUse = require('./media-use');
 const unsaved = require('./unsaved');
+const tabRecord = require('./tab-record');
 
 const CHOICES = [0, 5, 15, 30, 60, 120]; // menit; 0 = mati
 const minutes = () => (CHOICES.includes(Number(settings.get('tabSleep'))) ? Number(settings.get('tabSleep')) : 0);
@@ -35,7 +36,7 @@ const methods = {
     if (tab.private || tab.internal || tab.sleeping || tab.slept) return false;
     if (!/^https?:/.test(tab.url || '')) return false;
     const wc = tab.view.webContents;
-    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone || mediaUse.holds(wc)) return false;
+    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone || mediaUse.holds(wc) || tabRecord.isTab(tab)) return false;
     return true;
   },
 
@@ -62,7 +63,7 @@ const methods = {
     if (!s) return;
     tab.slept = null;
     const nav = tab.view.webContents.navigationHistory;
-    if (s.entries.length) nav.restore({ entries: s.entries, index: s.index }).catch(() => tab.view.webContents.loadURL(tab.url).catch(() => {}));
+    if (s.entries.length) nav.restore({ entries: s.entries, index: s.index }).catch(() => tab.view.webContents?.loadURL(tab.url).catch(() => {})); // ?.: tabnya bisa sudah ditutup
     else tab.view.webContents.loadURL(tab.url).catch(() => {});
   },
 };

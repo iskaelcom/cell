@@ -49,4 +49,20 @@ function match(text) {
   return item ? { name: item.name, query: m[2], url: item.url.replaceAll('%s', () => encodeURIComponent(m[2])) } : null;
 }
 
-module.exports = { enabled, list, put, remove, match };
+// ---- Mesin pencari sendiri (pilihan utama di kolom alamat) ----
+// Tambah (langsung dipakai), atau ubah yang ber-id `id`.
+function putEngine(entry, id = null) {
+  const item = String(entry?.name || '').trim() && clean({ ...entry, key: 'x' });
+  if (!item) throw new Error('Isi nama dan alamat yang berisi %s');
+  const all = settings.customEngines();
+  if (id && !all.some((e) => e.id === id)) return;
+  const saved = { id: id || `own-${Date.now().toString(36)}`, name: item.name, url: item.url };
+  settings.set('customEngines', id ? all.map((e) => (e.id === id ? saved : e)) : [...all, saved].slice(0, 30));
+  if (!id) settings.set('searchEngine', saved.id);
+}
+function removeEngine(id) {
+  settings.set('customEngines', settings.customEngines().filter((e) => e.id !== id));
+  if (settings.get('searchEngine') === id) settings.set('searchEngine', 'brave');
+}
+
+module.exports = { enabled, list, put, remove, match, putEngine, removeEngine };

@@ -405,7 +405,7 @@ mark.hit { background: color-mix(in srgb, var(--accent) 30%, transparent); color
 kbd.shortcut { font: 12px -apple-system, sans-serif; color: var(--muted); border: 0.5px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--hover); }
 
 /* Kata kunci pencarian, rem situs, stabilo */
-#keywordForm[hidden], #limitForm[hidden] { display: none; }
+#keywordForm[hidden], #engineForm[hidden], #limitForm[hidden] { display: none; }
 .kw-row { gap: 8px; min-height: 0; padding: 7px 14px; }
 .kw-row input, .limit-row input { height: 28px; min-width: 0; padding: 0 8px; border: 0.5px solid var(--line); border-radius: 7px; background: var(--bg); color: inherit; font: inherit; outline: none; }
 .kw-row input:focus, .limit-row input:focus { border-color: var(--accent); }

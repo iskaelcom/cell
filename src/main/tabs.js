@@ -36,6 +36,9 @@ const lookalike = require('./lookalike');
 const proxy = require('./proxy');
 const { esc, warningUrl } = require('./page-warning');
 const { closedTabMethods } = require('./closed-tabs');
+const { tabMoveMethods } = require('./tab-move');
+const tabRecord = require('./tab-record');
+const tabDrag = require('./tab-drag');
 const { phoneMethods } = require('./phone-view');
 const { passwordMethods } = require('./password-tabs');
 const { tabSleepMethods } = require('./tab-sleep');
@@ -101,6 +104,8 @@ class TabManager {
     // kecuali pengguna memang sedang mengedit URL; kalau tidak, ketikan di situs masuk ke toolbar.
     win.on('focus', () => setImmediate(() => {
       if (this.editingAddress || !this.active || this.lockView) return;
+      const front = require('electron').BrowserWindow.getFocusedWindow();
+      if (front && front !== this.win) return; // jendela lain keburu aktif: jangan ditarik balik
       // Tab kosong (termasuk tab privat): langsung ke kolom alamat. Tab berisi halaman: ke halaman.
       if (isBlank(this.active.url)) this.focusAddress();
       else this.active.view.webContents.focus();
@@ -543,6 +548,8 @@ class TabManager {
     ];
   }
 
+  undoBookmark() { if (bookmarks.undo()) this.flash(t('Markah dikembalikan')); }
+
   bookmarkMenu(id, x, y) {
     const folder = bookmarks.folders().find((f) => f.id === id);
     if (folder) {
@@ -562,6 +569,7 @@ class TabManager {
               if (response !== 0) return;
             }
             bookmarks.remove(id);
+            this.flash(t('Markah dihapus. Urungkan dari menu ☰.'));
           },
         },
         { type: 'separator' },
@@ -576,7 +584,7 @@ class TabManager {
       { label: t('Buka di Tab Baru'), click: () => this.create(b.url) },
       { label: t('Salin Alamat'), click: () => require('electron').clipboard.writeText(b.url) },
       { type: 'separator' },
-      { label: t('Hapus markah'), click: () => bookmarks.remove(b.id) },
+      { label: t('Hapus markah'), click: () => { bookmarks.remove(b.id); this.flash(t('Markah dihapus. Urungkan dari menu ☰.')); } },
       { type: 'separator' },
       { label: t('Kelola Markah…'), click: () => this.openBookmarks() },
       { label: t('Sembunyikan Bilah Markah'), click: () => this.setBookmarksBar(false) },
@@ -811,10 +819,12 @@ class TabManager {
     return { ...SAFE_PREFS, ...autoplay.prefs(), ...(tab.private ? { partition: sandboxes.partition(tab.sandbox) } : {}) };
   }
 
-  wire(tab) {
+  // Sambungkan halaman ke jendela ini. moved: pindahan dari jendela lain, jadi pemantau yang tidak terikat jendela sudah terpasang.
+  wire(tab, moved = false) {
     const wc = tab.view.webContents;
     const changed = () => { this.emit(); this.saveSoon(); };
-    if (!tab.internal) { autoplay.watch(wc); mediaUse.hookFrames(wc); popups.watch(wc); unlockCopy.watch(wc); }
+    if (!tab.internal && !moved) { autoplay.watch(wc); mediaUse.hookFrames(wc); popups.watch(wc); unlockCopy.watch(wc); }
+    const before = new Map(wc.eventNames().map((ev) => [ev, new Set(wc.rawListeners(ev))]));
     this.watchWalk(wc);
     wc.on('update-target-url', (_e, url) => this.showLinkStatus(tab, url));
     // Poles: tampilan per situs diterapkan setiap halaman siap.
@@ -834,6 +844,7 @@ class TabManager {
         else if (m.type === 'mouseUp') this.endPhoneDrag();
         return;
       }
+      if (tabDrag.pageMouse(m)) { e.preventDefault(); return; }
       if (!this.splitDragging) return;
       e.preventDefault();
       const x = m.x + (tab.view.getBounds().x || 0);
@@ -1002,6 +1013,9 @@ class TabManager {
       const [mark, table] = await Promise.all([this.highlightAt(tab, params.x, params.y), this.tableAt(tab, params.x, params.y)]);
       if (!wc.isDestroyed() && !this.win.isDestroyed()) pageContextMenu(this, tab, params, mark, table);
     });
+    // Semua pendengar yang dipasang di atas, supaya bisa dilepas kalau tab pindah jendela.
+    const own = wc.eventNames().flatMap((ev) => wc.rawListeners(ev).filter((fn) => !before.get(ev)?.has(fn)).map((fn) => [ev, fn]));
+    tab.unwire = () => { if (!wc.isDestroyed()) for (const [ev, fn] of own) wc.removeListener(ev, fn); };
   }
 
   // ---- Workspace ----
@@ -1281,7 +1295,7 @@ class TabManager {
 
   focusPage() {
     this.win.webContents.send('blur-address');
-    this.active?.view.webContents.focus();
+    if (!this.keepBehind) this.active?.view.webContents.focus();
   }
 
   back() { const h = this.active?.view.webContents.navigationHistory; if (h?.canGoBack()) h.goBack(); }
@@ -1361,6 +1375,7 @@ class TabManager {
   }
 
   focusAddress() {
+    if (this.keepBehind) return;
     this.win.webContents.focus();
     this.win.webContents.send('focus-address');
   }
@@ -1383,6 +1398,7 @@ class TabManager {
     // Tab privat terkunci sudah tidak ada (ditutup): kunci tidak diperlukan lagi.
     if (this.privateLocked && !this.panes.some((p) => p.private)) { privateLock.unlock(this); return; }
     privateLock.syncIdleWatch(); // kunci-saat-diam: pemantau hanya jalan selama ada isi privat
+    tabRecord.check(this); // tab privat yang terkunci berhenti direkam
     this.trailsShown();
     this.syncTitleBar();
     this.layout();
@@ -1415,6 +1431,7 @@ class TabManager {
       locked: !!this.locked, // jendela privat terkunci: isi toolbar disamarkan
       watch: privateLock.watchState(this),
       macro: settings.get('macros') === true ? require('./macros').state(this) : null,
+      record: tabRecord.state(this),
       focusHidden: this.focusHidden(),
       poles: (() => {
         const a = this.active;
@@ -1527,6 +1544,10 @@ class TabManager {
     on('tab:new', () => this.create());
     on('tab:close', (id) => this.askClose(id));
     on('tab:activate', (id) => this.activate(id));
+    on('tab:move', (id, before) => this.moveTab(Number(id), before == null ? null : Number(before)));
+    on('tab:dragStart', (id) => tabDrag.start(this, Number(id)));
+    on('tab:dragEnd', (keep) => tabDrag.drop(!!keep));
+    on('ui:recStop', () => tabRecord.stop());
     on('tab:navigate', (text) => this.navigate(text));
     on('nav:back', () => this.back());
     on('nav:forward', () => this.forward());
@@ -1661,6 +1682,8 @@ class TabManager {
         ...(siteData.siteOf(this.tabs[i].url) && !this.tabs[i].internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => this.clearSiteData(this.tabs[i]) }] : []),
         { label: t('Buka Kembali Tab Tertutup'), enabled: this.closedTabs.length > 0, click: () => this.reopen() },
         this.closedMenu(),
+        { type: 'separator' },
+        ...this.moveWindowItems([this.tabs[i]]),
         ...this.splitMenuItems(id),
         ...(this.workspacesOn() && !this.tabs[i].private ? [
           { type: 'separator' },
@@ -1677,7 +1700,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, tabMoveMethods, tabRecord.recordMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

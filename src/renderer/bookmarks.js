@@ -23,7 +23,65 @@ function highlight(el, text) {
   el.append(text.slice(i));
 }
 
-// Ubah judul langsung di baris (Enter simpan, Esc batal).
+// Ubah judul & alamat markah langsung di baris (Enter simpan, Esc batal, klik di luar = simpan).
+function editMark(row, b) {
+  const titleEl = row.querySelector('.title');
+  const urlEl = row.querySelector('.url');
+  if (titleEl.querySelector('input')) return;
+  const field = (value, label) => Object.assign(document.createElement('input'), { className: 'title-input', value, ariaLabel: label, spellcheck: false });
+  const title = field(b.title, t('Judul'));
+  const address = field(b.url, t('Alamat'));
+  titleEl.replaceChildren(title);
+  urlEl.replaceChildren(address);
+  row.draggable = false; // supaya teks di kolomnya bisa dipilih
+  title.focus();
+  title.select();
+  let done = false;
+  const close = () => { done = true; titleEl.replaceChildren(); urlEl.replaceChildren(); refresh(); };
+  const save = async (leaving) => {
+    if (done) return;
+    const patch = { title: title.value };
+    if (address.value.trim() !== b.url) patch.url = address.value;
+    if (patch.url === undefined && title.value.trim() === b.title) { close(); return; }
+    const problem = await api.update(b.id, patch);
+    if (done) return;
+    if (!problem) { close(); return; }
+    say(problem === 'taken' ? t('Alamat itu sudah ada di markah') : t('Alamatnya harus http atau https'));
+    if (leaving) { if (patch.title.trim() !== b.title) await api.update(b.id, { title: patch.title }); close(); return; }
+    address.classList.add('bad');
+    address.focus();
+  };
+  for (const input of [title, address]) {
+    input.addEventListener('input', () => input.classList.remove('bad'));
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') save(false);
+      if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', (e) => { if (e.relatedTarget !== title && e.relatedTarget !== address) save(true); });
+    input.addEventListener('click', (e) => e.stopPropagation());
+  }
+}
+
+// Pesan di bawah halaman; dengan tombol Urungkan setelah menghapus.
+let undoTimer;
+function say(text, undo = false) {
+  $('undo').querySelector('span').textContent = text;
+  $('undo').querySelector('button').hidden = !undo;
+  $('undo').hidden = false;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { $('undo').hidden = true; }, undo ? 8000 : 4000);
+}
+const undoRemove = async () => { const n = await api.undo(); if (n) say(t('Markah dikembalikan')); };
+const remove = async (x) => { await api.remove(x.id); say(t('“{name}” dihapus', { name: x.title || short(x.url || '') }), true); };
+$('undo').querySelector('button').onclick = undoRemove;
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'z' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || (e.target.closest?.('input') && e.target.value)) return;
+  e.preventDefault();
+  undoRemove();
+});
+
+// Ganti nama folder langsung di baris.
 function editTitle(row, b) {
   const titleEl = row.querySelector('.title');
   if (titleEl.querySelector('input')) return;
@@ -67,9 +125,9 @@ function row(b) {
   el.title = b.url;
   el.addEventListener('click', (e) => { if (!e.target.closest('button, input')) api.open(b.url, e.metaKey || e.ctrlKey); });
   el.addEventListener('auxclick', (e) => { if (e.button === 1) api.open(b.url, true); });
-  el.addEventListener('dblclick', (e) => { if (e.target.closest('.title')) { e.preventDefault(); editTitle(el, b); } });
-  el.querySelector('.edit').addEventListener('click', () => editTitle(el, b));
-  el.querySelector('.remove').addEventListener('click', () => api.remove(b.id));
+  el.addEventListener('dblclick', (e) => { if (e.target.closest('.title')) { e.preventDefault(); editMark(el, b); } });
+  el.querySelector('.edit').addEventListener('click', () => editMark(el, b));
+  el.querySelector('.remove').addEventListener('click', () => remove(b));
   el.querySelector('.move').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); api.moveMenu(b.id, r.left, r.bottom + 4); });
   // Seret markah ke folder (atau ke "Markah" di judul untuk mengeluarkannya).
   el.draggable = true;
@@ -100,7 +158,7 @@ function folderRow(f) {
   el.addEventListener('click', (e) => { if (!e.target.closest('button, input')) openFolder(f.id); });
   el.querySelector('.edit').addEventListener('click', () => editTitle(el, f));
   el.querySelector('.remove').addEventListener('click', () => {
-    if (!f.count || confirm(t('Hapus folder "{name}" beserta seluruh isinya?', { name: f.title }))) api.remove(f.id);
+    if (!f.count || confirm(t('Hapus folder "{name}" beserta seluruh isinya?', { name: f.title }))) remove(f);
   });
   el.querySelector('.move').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); api.moveMenu(f.id, r.left, r.bottom + 4); });
   // Folder juga bisa diseret ke folder lain (atau ke jalur di judul).

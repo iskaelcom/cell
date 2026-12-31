@@ -51,6 +51,7 @@ Semua data Cell ada di folder `userData`, yaitu folder data aplikasi yang disedi
 | `history.json` | Riwayat: alamat, judul, ikon, waktu, dan hubungan antarhalaman untuk Jejak | Tidak | Hanya kalau "Sertakan riwayat" dinyalakan | Isinya dikosongkan saat riwayat dihapus, atau saat Cell ditutup kalau itu dipilih. Yang melewati 10.000 halaman dibuang |
 | `bookmarks.json` | Markah dan folder | Tidak | Ya | Hanya isinya, saat kamu menghapus markah |
 | `session.json` | Tab yang terbuka, sematan, nama tab, belah layar, dan tab workspace lain | Tidak | Tidak | Ditimpa terus. Disisakan tab yang disematkan kalau riwayat dihapus saat Cell ditutup dan "Buka lagi tab terakhir" mati. Tab privat tidak dicatat |
+| `window.json` | Ukuran dan posisi jendela terakhir | Tidak | Tidak, karena tergantung layar komputernya | Ditimpa terus |
 | `downloads.json` | Daftar unduhan, maksimal 300 | Tidak | Tidak | Isinya dikosongkan dari panel unduhan, atau saat Cell ditutup kalau itu dipilih. Unduhan privat tidak dicatat |
 | `newtab-widgets.json` | Sticky note, daftar tugas, dan posisi kartu di tab baru | Tidak | Ya | Hanya isinya, saat kamu menghapus catatan atau tugas |
 | `newtab-bg-<angka>.jpg` | Salinan gambar latar tab baru | Tidak | Ya, sebagai teks base64 | Saat gambarnya diganti atau dihapus |
@@ -336,6 +337,7 @@ Markah dan folder ada dalam satu daftar di `bookmarks.json`. Folder dibedakan de
 - **Alamat unik.** Alamat yang sama hanya bisa disimpan satu kali. Hanya `http` dan `https` yang diterima.
 - **Pindah folder.** Folder tidak bisa dimasukkan ke dirinya sendiri atau ke subfoldernya.
 - **Hapus folder.** Seluruh isinya ikut terhapus. Folder yang berisi akan ditanyakan dulu.
+- **Urungkan.** 20 penghapusan terakhir disimpan di memori beserta posisinya. `undo()` mengembalikannya ke tempat semula, termasuk folder dan isinya. Ada di halaman Markah (tombol Urungkan atau ⌘Z), menu ☰, menu Tampilan, dan ⌘K.
 - **Ikon.** Saat halaman yang dimarkah dibuka lagi di tab biasa, `touch()` memperbarui ikonnya.
 
 Setiap perubahan memicu peristiwa `changed`, sehingga bilah, popup, dan halaman Markah di semua jendela ikut diperbarui.
@@ -343,7 +345,7 @@ Setiap perubahan memicu peristiwa `changed`, sehingga bilah, popup, dan halaman 
 ### Batasan
 
 - Alamat dibandingkan persis. Alamat dengan parameter atau `#bagian` berbeda dianggap halaman lain.
-- Belum ada tombol urungkan setelah markah dihapus.
+- Penghapusan tidak bisa diurungkan lagi setelah Cell ditutup.
 
 **Kode:** [bookmarks.js](../src/main/bookmarks.js), [tabs.js](../src/main/tabs.js)
 
@@ -357,14 +359,14 @@ Tempat mencari dan merapikan semua markah.
 
 - **Isi satu tingkat.** Halaman menampilkan subfolder dulu, lalu markah di folder itu. Jalur folder di judul bisa diklik.
 - **Cari.** Pencarian memeriksa judul dan alamat di semua folder, lalu menampilkan nama foldernya. Nama folder sendiri tidak ikut dicari.
-- **Ganti nama.** Klik ganda judul atau klik tombol edit. Enter menyimpan dan Esc membatalkan.
+- **Ubah.** Klik ganda judul atau klik tombol edit untuk mengubah judul dan alamatnya. Enter menyimpan dan Esc membatalkan. Alamat yang bukan `http` atau `https`, atau yang sudah dimarkah, ditolak. Untuk folder, hanya namanya.
 - **Pindah.** Seret item ke folder atau ke jalur di judul. Tombol pindah membuka menu berisi pohon folder, dan folder yang tidak boleh dipilih dimatikan.
 
 Seret-lepas memakai fitur bawaan HTML. Id item dibawa lewat `dataTransfer` dengan jenis `text/x-cell-bookmark`, jadi seretan lain tidak diterima.
 
 ### Batasan
 
-Menyeret di halaman ini hanya memindahkan ke folder. Untuk mengatur urutan, pakai bilah markah atau popup foldernya. Alamat markah belum bisa diedit dari halaman ini.
+Menyeret di halaman ini hanya memindahkan ke folder. Untuk mengatur urutan, pakai bilah markah atau popup foldernya.
 
 **Kode:** [bookmarks-page.js](../src/main/bookmarks-page.js), [renderer/bookmarks.js](../src/renderer/bookmarks.js)
 

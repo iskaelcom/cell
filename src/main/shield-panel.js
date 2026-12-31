@@ -4,6 +4,7 @@ const { windowScope } = require('./window-scope');
 const path = require('path');
 const adblock = require('./adblock');
 const autoplay = require('./autoplay');
+const thirdPartyCookies = require('./third-party-cookies');
 
 const WIDTH = 320;
 const TOOLBAR_HEIGHT = 40;
@@ -62,6 +63,15 @@ class ShieldPanel {
       const tab = this.tabs.active;
       if (!tab) return;
       autoplay.setAllowed(tab.url, value === 'on', tab.view.webContents.session);
+      this.keepOpen();
+      tab.view.webContents.reload();
+      this.update();
+    });
+    // Cookie pihak ketiga di situs ini (untuk login atau komentar tertanam).
+    on('panel:setCookies', (value) => {
+      const tab = this.tabs.active;
+      if (!tab) return;
+      thirdPartyCookies.setAllowed(tab.url, value === 'on', tab.view.webContents.session);
       this.keepOpen();
       tab.view.webContents.reload();
       this.update();
@@ -128,6 +138,7 @@ class ShieldPanel {
       host: (() => { try { return new URL(tab.url).hostname; } catch { return null; } })(),
       stats: adblock.statsFor(id),
       status: adblock.statusOf(),
+      cookies: thirdPartyCookies.allowed(tab?.url, tab?.view.webContents.session),
       autoplay: autoplay.enabled() ? autoplay.allowed(tab?.url, tab?.view.webContents.session) : null,
     });
   }

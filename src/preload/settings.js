@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('cs', {
   shortcut: (id, keys) => ipcRenderer.invoke('cs:shortcut', id, keys),
   shortcutRecord: (on) => ipcRenderer.send('cs:shortcutRecord', on),
   keyword: (action, key, entry) => ipcRenderer.invoke('cs:keyword', action, key, entry),
+  engine: (action, id, entry) => ipcRenderer.invoke('cs:engine', action, id, entry),
   limit: (action, site, patch) => ipcRenderer.invoke('cs:limit', action, site, patch),
   pw: {
     enable: (on) => ipcRenderer.invoke('cs:pwEnable', on),
