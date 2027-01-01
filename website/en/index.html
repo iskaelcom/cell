@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Browser</title>
+<meta name="description" content="Cell is a small desktop browser built on Chromium, with no telemetry. Ad blocking is built in, and most extra features are optional. Free and open source.">
+<meta name="theme-color" content="#1b57d6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cell Browser">
+<meta property="og:description" content="A small Chromium browser with no telemetry, where you choose the features.">
+<meta property="og:image" content="https://raw.githubusercontent.com/iskaelcom/cell/main/assets/screenshots/main-en.webp">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<style>@view-transition { navigation: auto; }</style>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#atas"><img src="../img/icon.svg" width="40" height="40" alt="">Cell</a>
+  <nav aria-label="Main">
+    <a href="#fitur">Features</a>
+    <a href="#privasi">Privacy</a>
+    <a href="#mulai">Get started</a>
+    <a class="git" href="https://github.com/iskaelcom/cell">GitHub</a>
+    <div class="lang" role="group" aria-label="Language">
+      <a href="../index.html" lang="id" hreflang="id" aria-label="Indonesia">ID</a>
+      <a href="index.html" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a>
+    </div>
+  </nav>
+</header>
+
+<main id="atas">
+<section class="hero">
+  <div class="say">
+    <h1>A small browser where you choose the features</h1>
+    <p>Cell is built on Chromium, with no telemetry and no account. Ad blocking is built in. Most extra features stay off until you turn them on.</p>
+    <div class="go">
+      <a class="btn" href="#mulai">Try Cell</a>
+      <a class="btn line" href="https://github.com/iskaelcom/cell">View the code</a>
+    </div>
+    <p class="note">Early version 0.1.0 for macOS. Free and open source.</p>
+  </div>
+  <div class="cell">
+<svg viewBox="170 180 684 670" aria-hidden="true">
+<defs>
+    <radialGradient id="cyto" cx=".42" cy=".36" r=".78"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".55" stop-color="#6db8ff"/><stop offset="1" stop-color="#2f7cf0"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".45" stop-color="#7fb6ff" stop-opacity=".6"/><stop offset="1" stop-color="#2a63d6" stop-opacity=".9"/></linearGradient>
+    <radialGradient id="nuc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d79bff"/><stop offset=".45" stop-color="#9b3cf2"/><stop offset="1" stop-color="#5a1fc9"/></radialGradient>
+    <linearGradient id="mito" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9a52"/></linearGradient>
+    <linearGradient id="er" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9eecff"/><stop offset="1" stop-color="#3fb4f5"/></linearGradient>
+    <clipPath id="cellClip"><ellipse cx="512" cy="515" rx="300" ry="292"/></clipPath>
+    <linearGradient id="dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="inner" cx=".5" cy=".42" r=".6"><stop offset=".78" stop-color="#1a3fae" stop-opacity="0"/><stop offset="1" stop-color="#1a3fae" stop-opacity=".28"/></radialGradient>
+    <radialGradient id="spark" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+<g class="bob"><g transform="translate(512 512) scale(1.11) translate(-512 -512)">
+  <ellipse cx="512" cy="515" rx="300" ry="292" fill="url(#cyto)"/>
+  <ellipse cx="512" cy="515" rx="297" ry="289" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  <g class="er" fill="none" stroke="url(#er)" stroke-linecap="round">
+    <path d="M664 433c34 26 46 70 32 110" stroke-width="30"/>
+    <path d="M700 408c46 40 60 102 36 156" stroke-width="30"/>
+    <path d="M628 593c40 6 82-6 108-34" stroke-width="30"/>
+    <path d="M478 680c60 22 132 16 186-22" stroke-width="32"/>
+    <path d="M462 634c48 18 104 14 148-12" stroke-width="28"/>
+  </g>
+  <g class="m1"><g transform="rotate(32 640 360)">
+    <rect x="570" y="320" width="150" height="84" rx="42" fill="url(#mito)"/>
+    <path d="M610 336v52M640 336v52M670 336v52" stroke="#f07a3a" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+  </g></g>
+  <g class="m2"><g transform="rotate(64 352 610)">
+    <rect x="282" y="570" width="150" height="84" rx="42" fill="url(#mito)"/>
+    <path d="M322 586v52M352 586v52M382 586v52" stroke="#f07a3a" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+  </g></g>
+  <g class="nuc"><circle cx="512" cy="505" r="118" fill="url(#nuc)"/>
+  <ellipse cx="474" cy="456" rx="44" ry="28" fill="#fff" opacity=".7" transform="rotate(-25 474 456)"/></g>
+  <g class="d1" fill="#e8f6ff" opacity=".85"><circle cx="404" cy="420" r="13"/><circle cx="560" cy="350" r="12"/><circle cx="678" cy="520" r="11"/><circle cx="580" cy="640" r="10"/><circle cx="420" cy="700" r="12"/></g>
+  <g class="d2" fill="#1e66e6" opacity=".55"><circle cx="440" cy="360" r="11"/><circle cx="356" cy="470" r="16"/><circle cx="520" cy="690" r="10"/></g>
+  <g clip-path="url(#cellClip)">
+    <ellipse cx="512" cy="515" rx="300" ry="292" fill="url(#inner)"/>
+    <ellipse cx="500" cy="330" rx="250" ry="150" fill="url(#dome)"/>
+  </g>
+  <ellipse cx="352" cy="372" rx="26" ry="16" fill="url(#spark)" transform="rotate(-40 352 372)"/>
+  </g>
+</g></svg>
+    <div class="ads" aria-hidden="true"><span>ad</span><span>tracker</span><span>ad</span></div>
+    <ul>
+      <li class="a"><b>Membrane</b> keeps out ads and trackers</li>
+      <li class="b"><b>Mitochondria</b> optional features</li>
+      <li class="c"><b>Nucleus</b> tabs and address in one row</li>
+      <li class="d"><b>Reticulum</b> history on your computer</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band shot">
+  <h2>Tabs and address in one row</h2>
+  <p>The address bar lives inside the active tab, so the toolbar takes one row and the page gets the rest. Press ⌘K to search tabs, commands, bookmarks, and history from one box.</p>
+  <img src="../img/main-en.webp" width="1920" height="1200" alt="Cell showing the Cell article on Wikipedia. Tabs and the address bar share one toolbar row.">
+  <small>Page shown: <a href="https://en.wikipedia.org/wiki/Cell_(biology)">Cell</a> on Wikipedia, CC BY-SA 4.0.</small>
+</section>
+
+<section class="band try" id="fitur">
+  <h2>Turn on only what you need</h2>
+  <p>Try the switches. This sample window changes the way Cell does when you turn a feature on in Settings.</p>
+  <div class="demo">
+    <fieldset>
+      <legend class="hide">Optional features</legend>
+      <label><span><b>Floating piece</b>One part of a page becomes a small window above all apps, still live and clickable</span><input type="checkbox" role="switch" id="f-potong" checked></label>
+      <label><span><b>Highlighter</b>Mark text, and the marks return when you reopen the page</span><input type="checkbox" role="switch" id="f-stabilo" checked></label>
+      <label><span><b>Split view</b>Two pages side by side in one tab</span><input type="checkbox" role="switch" id="f-belah"></label>
+      <label><span><b>Workspaces</b>Separate sets of tabs, such as Work and Personal</span><input type="checkbox" role="switch" id="f-ruang"></label>
+      <label><span><b>Tab sleep</b>Tabs you have not used for a while are released from memory</span><input type="checkbox" role="switch" id="f-tidur"></label>
+      <label><span><b>Site notes</b>A small note for each site, saved automatically</span><input type="checkbox" role="switch" id="f-catat"></label>
+    </fieldset>
+    <div class="stage" aria-hidden="true">
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><em>Work</em><span>Recipes</span><span class="on">garden.example</span><span>Map</span></div>
+        <div class="body">
+          <article>
+            <h3>Caring for a potted cactus</h3>
+            <p>Use a pot with drainage holes and fast-drying soil. <mark>Water only when the soil is completely dry.</mark></p>
+            <div class="pic"><u></u><u></u><u></u></div>
+            <p>Keep it somewhere bright, out of the rain.</p>
+          </article>
+          <article class="two">
+            <h3>Feeding schedule</h3>
+            <p>Spring and summer: lightly, once a month.</p>
+            <p>Autumn and winter: no feeding.</p>
+          </article>
+        </div>
+        <div class="memo">Buy a new pot on Saturday</div>
+      </div>
+      <div class="float"><div>Live score</div><p><span>Red</span><b id="score">2 : 1</b><span>Blue</span></p></div>
+    </div>
+  </div>
+  <p class="tiny">This window is an illustration with sample content.</p>
+</section>
+
+<section class="band recall">
+  <div>
+    <h2>Forgot the title, remember the contents</h2>
+    <p>Reading Memory finds pages you have read by their text, and understands times like "yesterday" or "last week". It is optional, the text is stored only on your computer, and private tabs are left out.</p>
+    <p>Trails shows which page led you to each page, as a tree you can pick up again from any point.</p>
+  </div>
+  <figure>
+    <div class="ask"><span id="ask">lasagna recipe last week</span></div>
+    <div class="hit"><b>Homemade beef lasagna</b><span>kitchen.example/lasagna</span><p>Layer the <mark>lasagna</mark> with slow-cooked beef sauce and béchamel, then bake until golden…</p></div>
+    <figcaption>Sample search result</figcaption>
+  </figure>
+</section>
+
+<section class="band pair">
+  <figure><img src="../img/settings-en.webp" width="1920" height="1200" loading="lazy" alt="Ad blocker settings with the levels Soft, Medium, Hard, and Custom."><figcaption><b>Ad blocking with levels.</b> Choose Soft, Medium, Hard, or Custom, and set it per site. YouTube video ads are blocked from Medium up.</figcaption></figure>
+  <figure><img src="../img/newtab-en.webp" width="1920" height="1200" loading="lazy" alt="New tab with a clock, prayer times for Jakarta, a task list, and a note."><figcaption><b>A useful new tab.</b> Clock, prayer times for Indonesian cities, tasks, notes, and favorite sites. Or leave it blank.</figcaption></figure>
+</section>
+
+<section class="band more">
+  <h2>Also inside</h2>
+  <div class="cols">
+    <div><h3>Tools</h3><ul><li>Screenshot the visible part, an area, or the full page</li><li>Annotate and redact screenshots</li><li>Record a tab as an MP4 video</li><li>Copy text from images (macOS)</li><li>Save tables to CSV</li><li>Macros for repetitive work</li></ul></div>
+    <div><h3>Downloads</h3><ul><li>Pause and resume, even after reopening Cell</li><li>Large files split into four parts</li><li>Queue and speed limit</li><li>Download videos from pages, except YouTube and DRM video</li></ul></div>
+    <div><h3>Reading</h3><ul><li>Reader mode with your choice of font and theme</li><li>Read pages aloud</li><li>Resume where you left off</li><li>Reading list</li><li>Picture-in-Picture</li></ul></div>
+    <div><h3>Security</h3><ul><li>Private windows you can lock with a password</li><li>Lookalike address warnings</li><li>Passwords encrypted on your device</li><li>Popups and ad redirects held back</li></ul></div>
+  </div>
+  <p><a href="https://github.com/iskaelcom/cell/blob/main/README.md#features">Full feature list on GitHub</a></p>
+</section>
+
+<section class="band priv" id="privasi">
+  <h2>Your data stays on your computer</h2>
+  <p class="lead">Cell has no accounts, sync, or analytics. Apart from the sites you open, these are the only connections it makes:</p>
+  <dl>
+    <div><dt>Ad filter lists</dt><dd>Downloaded from their maintainers, such as EasyList and uBlock Origin.</dd></div>
+    <div><dt>Encrypted DNS</dt><dd>Automatic through Cloudflare by default. Change it or turn it off.</dd></div>
+    <div><dt>web.archive.org</dt><dd>Only when you choose to view an archived copy of a page.</dd></div>
+    <div><dt>Google Lens or Yandex</dt><dd>Only when you choose to search with an image.</dd></div>
+  </dl>
+</section>
+
+<section class="band start" id="mulai">
+  <div>
+    <h2>How to use Cell today</h2>
+    <p>Cell has no installer yet, so you run it from source in Terminal. You need <a href="https://nodejs.org">Node.js</a> 22.12 or newer, npm, and Git.</p>
+    <div class="code"><pre id="cmd">git clone https://github.com/iskaelcom/cell.git
+cd cell
+npm install
+npm start</pre><button id="copy" type="button" data-done="Copied" data-fail="Failed" hidden>Copy</button></div>
+  </div>
+  <div class="not">
+    <h3>Know before you start</h3>
+    <ul>
+      <li>Tested on macOS. Not yet tested on Windows or Linux.</li>
+      <li>No support for Chrome extensions or passkeys yet.</li>
+      <li>DRM video, such as Netflix, does not play.</li>
+      <li>No automatic updates yet.</li>
+    </ul>
+    <p>Found a problem? <a href="https://github.com/iskaelcom/cell/issues">Report it on GitHub</a>, in English or Indonesian.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span><img src="../img/icon.svg" width="28" height="28" alt="">Cell Browser</span>
+  <span>© 2026 Iskandar Dzulkarnain, licensed under <a href="https://github.com/iskaelcom/cell/blob/main/LICENSE">GPL-3.0</a></span>
+  <span>This page uses no cookies or analytics</span>
+</footer>
+<script src="../script.js" defer></script>
+</body>
+</html>

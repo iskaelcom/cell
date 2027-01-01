@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Browser</title>
+<meta name="description" content="Cell adalah browser desktop kecil berbasis Chromium, tanpa telemetry. Pemblokir iklan sudah terpasang, dan sebagian besar fitur tambahannya opsional. Gratis dan kode sumbernya terbuka.">
+<meta name="theme-color" content="#1b57d6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cell Browser">
+<meta property="og:description" content="Browser kecil berbasis Chromium, tanpa telemetry, dengan fitur yang kamu pilih sendiri.">
+<meta property="og:image" content="https://raw.githubusercontent.com/iskaelcom/cell/main/assets/screenshots/main-id.webp">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<style>@view-transition { navigation: auto; }</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#atas"><img src="img/icon.svg" width="40" height="40" alt="">Cell</a>
+  <nav aria-label="Utama">
+    <a href="#fitur">Fitur</a>
+    <a href="#privasi">Privasi</a>
+    <a href="#mulai">Cara memakai</a>
+    <a class="git" href="https://github.com/iskaelcom/cell">GitHub</a>
+    <div class="lang" role="group" aria-label="Bahasa">
+      <a href="index.html" lang="id" hreflang="id" aria-label="Indonesia" aria-current="true">ID</a>
+      <a href="en/index.html" lang="en" hreflang="en" aria-label="English">EN</a>
+    </div>
+  </nav>
+</header>
+
+<main id="atas">
+<section class="hero">
+  <div class="say">
+    <h1>Browser kecil yang fiturnya kamu pilih sendiri</h1>
+    <p>Cell berbasis Chromium, tanpa telemetry dan tanpa akun. Pemblokir iklan sudah terpasang. Sebagian besar fitur tambahannya mati sampai kamu menyalakannya.</p>
+    <div class="go">
+      <a class="btn" href="#mulai">Coba Cell</a>
+      <a class="btn line" href="https://github.com/iskaelcom/cell">Lihat kodenya</a>
+    </div>
+    <p class="note">Versi awal 0.1.0 untuk macOS. Gratis, kode sumber terbuka.</p>
+  </div>
+  <div class="cell">
+<svg viewBox="170 180 684 670" aria-hidden="true">
+<defs>
+    <radialGradient id="cyto" cx=".42" cy=".36" r=".78"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".55" stop-color="#6db8ff"/><stop offset="1" stop-color="#2f7cf0"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".45" stop-color="#7fb6ff" stop-opacity=".6"/><stop offset="1" stop-color="#2a63d6" stop-opacity=".9"/></linearGradient>
+    <radialGradient id="nuc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d79bff"/><stop offset=".45" stop-color="#9b3cf2"/><stop offset="1" stop-color="#5a1fc9"/></radialGradient>
+    <linearGradient id="mito" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9a52"/></linearGradient>
+    <linearGradient id="er" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9eecff"/><stop offset="1" stop-color="#3fb4f5"/></linearGradient>
+    <clipPath id="cellClip"><ellipse cx="512" cy="515" rx="300" ry="292"/></clipPath>
+    <linearGradient id="dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="inner" cx=".5" cy=".42" r=".6"><stop offset=".78" stop-color="#1a3fae" stop-opacity="0"/><stop offset="1" stop-color="#1a3fae" stop-opacity=".28"/></radialGradient>
+    <radialGradient id="spark" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+<g class="bob"><g transform="translate(512 512) scale(1.11) translate(-512 -512)">
+  <ellipse cx="512" cy="515" rx="300" ry="292" fill="url(#cyto)"/>
+  <ellipse cx="512" cy="515" rx="297" ry="289" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  <g class="er" fill="none" stroke="url(#er)" stroke-linecap="round">
+    <path d="M664 433c34 26 46 70 32 110" stroke-width="30"/>
+    <path d="M700 408c46 40 60 102 36 156" stroke-width="30"/>
+    <path d="M628 593c40 6 82-6 108-34" stroke-width="30"/>
+    <path d="M478 680c60 22 132 16 186-22" stroke-width="32"/>
+    <path d="M462 634c48 18 104 14 148-12" stroke-width="28"/>
+  </g>
+  <g class="m1"><g transform="rotate(32 640 360)">
+    <rect x="570" y="320" width="150" height="84" rx="42" fill="url(#mito)"/>
+    <path d="M610 336v52M640 336v52M670 336v52" stroke="#f07a3a" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+  </g></g>
+  <g class="m2"><g transform="rotate(64 352 610)">
+    <rect x="282" y="570" width="150" height="84" rx="42" fill="url(#mito)"/>
+    <path d="M322 586v52M352 586v52M382 586v52" stroke="#f07a3a" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+  </g></g>
+  <g class="nuc"><circle cx="512" cy="505" r="118" fill="url(#nuc)"/>
+  <ellipse cx="474" cy="456" rx="44" ry="28" fill="#fff" opacity=".7" transform="rotate(-25 474 456)"/></g>
+  <g class="d1" fill="#e8f6ff" opacity=".85"><circle cx="404" cy="420" r="13"/><circle cx="560" cy="350" r="12"/><circle cx="678" cy="520" r="11"/><circle cx="580" cy="640" r="10"/><circle cx="420" cy="700" r="12"/></g>
+  <g class="d2" fill="#1e66e6" opacity=".55"><circle cx="440" cy="360" r="11"/><circle cx="356" cy="470" r="16"/><circle cx="520" cy="690" r="10"/></g>
+  <g clip-path="url(#cellClip)">
+    <ellipse cx="512" cy="515" rx="300" ry="292" fill="url(#inner)"/>
+    <ellipse cx="500" cy="330" rx="250" ry="150" fill="url(#dome)"/>
+  </g>
+  <ellipse cx="352" cy="372" rx="26" ry="16" fill="url(#spark)" transform="rotate(-40 352 372)"/>
+  </g>
+</g></svg>
+    <div class="ads" aria-hidden="true"><span>iklan</span><span>pelacak</span><span>iklan</span></div>
+    <ul>
+      <li class="a"><b>Membran</b> menahan iklan dan pelacak</li>
+      <li class="b"><b>Mitokondria</b> fitur opsional</li>
+      <li class="c"><b>Inti</b> tab dan alamat satu baris</li>
+      <li class="d"><b>Retikulum</b> riwayat di komputermu</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band shot">
+  <h2>Tab dan alamat dalam satu baris</h2>
+  <p>Kolom alamat ada di dalam tab yang aktif, jadi toolbar cukup satu baris dan sisanya untuk halaman. Tekan ⌘K untuk mencari tab, perintah, markah, dan riwayat dari satu kotak.</p>
+  <img src="img/main-id.webp" width="1920" height="1200" alt="Cell membuka artikel Sel di Wikipedia. Tab dan kolom alamat berada dalam satu baris toolbar.">
+  <small>Halaman yang tampil: <a href="https://id.wikipedia.org/wiki/Sel_(biologi)">Sel</a> di Wikipedia, CC BY-SA 4.0.</small>
+</section>
+
+<section class="band try" id="fitur">
+  <h2>Nyalakan yang kamu perlukan</h2>
+  <p>Coba sakelarnya. Jendela contoh ini berubah seperti Cell berubah saat fiturnya dinyalakan di Pengaturan.</p>
+  <div class="demo">
+    <fieldset>
+      <legend class="hide">Fitur opsional</legend>
+      <label><span><b>Potongan melayang</b>Satu bagian halaman jadi jendela kecil di atas semua aplikasi, tetap hidup dan bisa diklik</span><input type="checkbox" role="switch" id="f-potong" checked></label>
+      <label><span><b>Stabilo</b>Tandai teks, dan tandanya muncul lagi saat halaman dibuka kembali</span><input type="checkbox" role="switch" id="f-stabilo" checked></label>
+      <label><span><b>Belah layar</b>Dua halaman berdampingan dalam satu tab</span><input type="checkbox" role="switch" id="f-belah"></label>
+      <label><span><b>Workspace</b>Kumpulan tab terpisah, misalnya Kerja dan Pribadi</span><input type="checkbox" role="switch" id="f-ruang"></label>
+      <label><span><b>Tidurkan tab</b>Tab yang lama tidak dipakai dilepas dari memori</span><input type="checkbox" role="switch" id="f-tidur"></label>
+      <label><span><b>Catatan per situs</b>Catatan kecil untuk tiap situs, tersimpan otomatis</span><input type="checkbox" role="switch" id="f-catat"></label>
+    </fieldset>
+    <div class="stage" aria-hidden="true">
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><em>Kerja</em><span>Resep</span><span class="on">kebun.contoh</span><span>Peta</span></div>
+        <div class="body">
+          <article>
+            <h3>Merawat kaktus di pot</h3>
+            <p>Pakai pot berlubang dan tanah yang cepat kering. <mark>Siram hanya saat tanahnya sudah benar-benar kering.</mark></p>
+            <div class="pic"><u></u><u></u><u></u></div>
+            <p>Letakkan di tempat yang terang dan tidak kehujanan.</p>
+          </article>
+          <article class="two">
+            <h3>Jadwal pupuk</h3>
+            <p>Musim kemarau: sebulan sekali, tipis saja.</p>
+            <p>Musim hujan: tidak perlu dipupuk.</p>
+          </article>
+        </div>
+        <div class="memo">Beli pot baru hari Sabtu</div>
+      </div>
+      <div class="float"><div>Skor langsung</div><p><span>Merah</span><b id="score">2 : 1</b><span>Biru</span></p></div>
+    </div>
+  </div>
+  <p class="tiny">Jendela ini ilustrasi, isinya contoh.</p>
+</section>
+
+<section class="band recall">
+  <div>
+    <h2>Lupa judulnya, ingat isinya</h2>
+    <p>Mesin Ingatan mencari halaman yang pernah kamu baca dari teksnya, lengkap dengan waktu seperti "kemarin" atau "minggu lalu". Fitur ini opsional, teksnya hanya disimpan di komputermu, dan tab privat tidak ikut.</p>
+    <p>Jejak menunjukkan dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon yang bisa dilanjutkan dari titik mana pun.</p>
+  </div>
+  <figure>
+    <div class="ask"><span id="ask">resep rendang minggu lalu</span></div>
+    <div class="hit"><b>Rendang daging ala rumahan</b><span>dapur.contoh/rendang</span><p><mark>Rendang</mark> dimasak perlahan dengan santan dan serai sampai bumbunya kering…</p></div>
+    <figcaption>Contoh hasil pencarian</figcaption>
+  </figure>
+</section>
+
+<section class="band pair">
+  <figure><img src="img/settings-id.webp" width="1920" height="1200" loading="lazy" alt="Pengaturan pemblokir iklan dengan pilihan Ringan, Sedang, Ketat, dan Kustom."><figcaption><b>Pemblokir iklan bertingkat.</b> Pilih Ringan, Sedang, Ketat, atau Kustom, dan bedakan per situs. Iklan video YouTube diblokir mulai tingkat Sedang.</figcaption></figure>
+  <figure><img src="img/newtab-id.webp" width="1920" height="1200" loading="lazy" alt="Tab baru dengan jam, jadwal sholat Jakarta, daftar tugas, dan catatan."><figcaption><b>Tab baru yang berguna.</b> Jam, jadwal sholat kota-kota Indonesia, tugas, catatan, dan situs favorit. Bisa juga dibiarkan kosong.</figcaption></figure>
+</section>
+
+<section class="band more">
+  <h2>Yang juga ada di dalamnya</h2>
+  <div class="cols">
+    <div><h3>Alat</h3><ul><li>Screenshot bagian terlihat, area, atau seluruh halaman</li><li>Coret dan samarkan screenshot</li><li>Rekam tab jadi video MP4</li><li>Salin teks dari gambar (macOS)</li><li>Simpan tabel ke CSV</li><li>Macro untuk pekerjaan berulang</li></ul></div>
+    <div><h3>Unduhan</h3><ul><li>Jeda dan lanjutkan, juga setelah Cell dibuka lagi</li><li>File besar dipecah jadi empat bagian</li><li>Antrean dan batas kecepatan</li><li>Unduh video dari halaman, kecuali YouTube dan video ber-DRM</li></ul></div>
+    <div><h3>Membaca</h3><ul><li>Mode baca dengan huruf dan tema pilihan</li><li>Bacakan halaman</li><li>Lanjut dari posisi terakhir</li><li>Daftar baca</li><li>Picture-in-Picture</li></ul></div>
+    <div><h3>Keamanan</h3><ul><li>Jendela privat yang bisa dikunci password</li><li>Peringatan alamat tiruan</li><li>Kata sandi terenkripsi di perangkatmu</li><li>Popup dan pengalihan iklan ditahan</li></ul></div>
+  </div>
+  <p><a href="https://github.com/iskaelcom/cell/blob/main/README.id.md#fitur">Daftar fitur lengkap di GitHub</a></p>
+</section>
+
+<section class="band priv" id="privasi">
+  <h2>Datamu tetap di komputermu</h2>
+  <p class="lead">Cell tidak punya akun, sinkronisasi, atau analitik. Selain situs yang kamu buka, hanya ini koneksi yang dibuatnya:</p>
+  <dl>
+    <div><dt>Daftar filter iklan</dt><dd>Diunduh dari pengelolanya, misalnya EasyList dan uBlock Origin.</dd></div>
+    <div><dt>DNS terenkripsi</dt><dd>Bawaannya otomatis lewat Cloudflare. Bisa diganti atau dimatikan.</dd></div>
+    <div><dt>web.archive.org</dt><dd>Hanya saat kamu memilih melihat versi arsip sebuah halaman.</dd></div>
+    <div><dt>Google Lens atau Yandex</dt><dd>Hanya saat kamu memilih mencari dengan gambar.</dd></div>
+  </dl>
+</section>
+
+<section class="band start" id="mulai">
+  <div>
+    <h2>Cara memakai Cell sekarang</h2>
+    <p>Cell belum punya installer, jadi dijalankan dari kode sumbernya lewat Terminal. Kamu butuh <a href="https://nodejs.org">Node.js</a> 22.12 atau lebih baru, npm, dan Git.</p>
+    <div class="code"><pre id="cmd">git clone https://github.com/iskaelcom/cell.git
+cd cell
+npm install
+npm start</pre><button id="copy" type="button" data-done="Tersalin" data-fail="Gagal" hidden>Salin</button></div>
+  </div>
+  <div class="not">
+    <h3>Yang perlu kamu tahu dulu</h3>
+    <ul>
+      <li>Diuji di macOS. Windows dan Linux belum diuji.</li>
+      <li>Belum mendukung ekstensi Chrome dan passkey.</li>
+      <li>Video ber-DRM seperti Netflix tidak bisa diputar.</li>
+      <li>Belum ada pembaruan otomatis.</li>
+    </ul>
+    <p>Menemukan masalah? <a href="https://github.com/iskaelcom/cell/issues">Laporkan di GitHub</a>, dalam bahasa Indonesia atau Inggris.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span><img src="img/icon.svg" width="28" height="28" alt="">Cell Browser</span>
+  <span>© 2026 Iskandar Dzulkarnain, lisensi <a href="https://github.com/iskaelcom/cell/blob/main/LICENSE">GPL-3.0</a></span>
+  <span>Halaman ini tidak memakai cookie atau analitik</span>
+</footer>
+<script src="script.js" defer></script>
+</body>
+</html>
