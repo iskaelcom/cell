@@ -12,6 +12,7 @@ Kembali ke [daftar isi](README.md).
 - [Rekam tab jadi video](#rekam-tab-jadi-video)
 
 **Mengambil sesuatu dari halaman**
+- [Potongan melayang](#potongan-melayang)
 - [Salin teks dari area](#salin-teks-dari-area)
 - [Baca kode QR](#baca-kode-qr)
 - [Cari dengan gambar](#cari-dengan-gambar)
@@ -209,6 +210,34 @@ Rekaman tetap berjalan saat kamu pindah ke tab lain atau halamannya berganti. Ta
 - File bisa besar, sampai sekitar 80 MB per menit untuk halaman penuh gerakan.
 
 **Kode:** [tab-record.js](../src/main/tab-record.js), [record-panel.js](../src/main/record-panel.js), [renderer/recpanel.js](../src/renderer/recpanel.js), [renderer/record.js](../src/renderer/record.js), [preload/record.js](../src/preload/record.js)
+
+## Potongan melayang
+
+**Bawaan:** mati (`floatPiece: false`). Nyalakan di Pengaturan → Tab & Jendela.
+
+Melepas satu bagian halaman, misalnya skor, chat, atau grafik, ke jendela kecil di atas semua aplikasi. Pilih **Lepas Bagian Halaman…** dari klik kanan halaman, menu Tampilan, atau ⌘K, lalu klik gambar atau video, atau seret kotak.
+
+Seret bilah atasnya untuk memindahkan dan tarik tepinya untuk mengubah ukuran. Tombol kanan atau klik dua kali kembali ke tab. Tombol × atau ⌘W hanya menutup potongannya; tabnya tetap ada.
+
+### Cara kerja
+
+1. Halaman aslinya dipindahkan ke jendela baru, bukan disalin atau difoto. Karena itu halaman tidak dimuat ulang, login tetap ada, dan tombolnya bisa diklik.
+2. Halaman digeser di belakang jendela sehingga hanya bagian pilihan yang terlihat. Ukurannya bagi situs tetap seperti semula, dan perbesaran hanya berlaku untuk gambarnya (`enableDeviceEmulation`).
+3. Skrip kecil menahan bagian itu di tempatnya saat isi di atasnya bertambah. Kotak yang punya gulir sendiri, seperti chat, tetap bisa digulir.
+4. Tabnya tetap di deretan dengan ikon khusus. Membuka tab itu mengembalikan halamannya.
+
+Tab yang potongannya melayang tidak ditidurkan dan dilewati ⌃Tab. Potongan dari tab privat hilang dari layar saat privat terkunci.
+
+### Batasan
+
+- Satu tab hanya bisa punya satu potongan, dan tab yang terbelah harus dipisahkan dulu.
+- Selama melayang, halamannya tidak bisa dilihat utuh di tab.
+- Potongan tertutup saat jendela Cell asalnya ditutup, dan tidak dibuka lagi saat Cell dijalankan ulang.
+- Tombol layar penuh di dalam potongan tidak berlaku.
+- Potongan dari tab bertampilan HP tidak bisa diubah ukurannya.
+- Setelah pindah ke alamat lain, yang terlihat adalah kotak di posisi yang sama, belum tentu isi yang sama.
+
+**Kode:** [float-piece.js](../src/main/float-piece.js), [renderer/float.js](../src/renderer/float.js)
 
 ## Salin teks dari area
 

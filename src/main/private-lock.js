@@ -247,6 +247,7 @@ function lock(tabs) {
   }
   tabs.panel?.hide(); tabs.downloadsPanel?.hide(); tabs.suggest?.hide(); tabs.find?.close(); tabs.peek?.close(); tabs.qrPanel?.hide(); tabs.recordPanel?.hide(); tabs.memoryPanel?.hide(); tabs.notesPanel?.hide(); tabs.passwordPanel?.hide(); require('./ask').cancelFor(tabs.win);
   silencePrivate(tabs);
+  tabs.syncFloats?.(); // potongan privat yang melayang ikut disembunyikan
   openPopups(tabs).forEach(hidePopup);
   // Halaman privat disembunyikan, bukan hanya ditutup layar kunci: tidak ada yang bisa tembus saat
   // layar kunci belum tergambar (misalnya sesaat setelah jendela tersembunyi dimunculkan lagi).
@@ -293,6 +294,7 @@ function unlock(tabs) {
     view.webContents.close();
   }
   tabs.setWindowTitle(tabs.active?.title);
+  tabs.syncFloats?.();
   tabs.layout();
   tabs.emit();
   if (tabs.win.isFocused()) tabs.focusPage(); // jangan tarik jendela di belakang ke depan

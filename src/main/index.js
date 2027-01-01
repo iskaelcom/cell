@@ -1,5 +1,5 @@
 // Titik masuk Cell Browser.
-const { app, BrowserWindow, nativeTheme, session } = require('electron');
+const { app, BaseWindow, BrowserWindow, nativeTheme, session } = require('electron');
 const path = require('path');
 
 app.setName('Cell');
@@ -51,6 +51,7 @@ const privateLock = require('./private-lock');
 const dockProgress = require('./dock-progress');
 const windowBounds = require('./window-bounds');
 const tabRecord = require('./tab-record');
+const recall = require('./recall');
 const bookmarks = require('./bookmarks');
 require('./screenshot-thumb').registerThumbIpc();
 
@@ -80,11 +81,12 @@ app.on('before-quit', (e) => {
   quitting = true;
   // Penyimpanan yang masih menunggu (ditunda sebentar setelah perubahan): tulis sekarang.
   for (const store of [siteNotes, highlights, require('./reading-spots'), require('./drafts'), siteLimits, history, downloads, bookmarks, require('./reading-list')]) store.flush();
+  recall.close();
 });
 // Jendela yang sedang aktif (untuk menu & shortcut); kalau tidak ada yang fokus, jendela terakhir.
 function currentTabs() {
-  const focused = BrowserWindow.getFocusedWindow();
-  return allTabs().find((t) => t.win === focused) || allTabs().at(-1) || null;
+  const focused = BaseWindow.getFocusedWindow(); // termasuk jendela potongan melayang: milik jendela asalnya
+  return allTabs().find((t) => t.win === focused || t.tabs.some((x) => x.float?.win === focused && focused)) || allTabs().at(-1) || null;
 }
 // Menu memanggil "tabs.xxx": diteruskan ke jendela yang sedang aktif.
 const tabsProxy = new Proxy({}, {
@@ -299,7 +301,8 @@ app.whenReady().then(async () => {
   siteLimits.sync(allTabs);
   const settingsChanged = () => {
     siteLimits.sync();
-    for (const tabs of allTabs()) { tabs.syncSplit(); tabs.syncPhones(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.syncPasswords(); tabs.emit(); }
+    recall.sync(allTabs);
+    for (const tabs of allTabs()) { tabs.syncFloats(); tabs.syncSplit(); tabs.syncPhones(); tabs.syncWorkspaces(); tabs.panel?.update(); tabs.applyFocusMode(); tabs.syncPasswords(); tabs.emit(); }
     rebuildMenu(); // label ⇧⌘N, centang bilah markah, dll.
     // Halaman tab baru yang sudah terbuka: ambil ulang jadwal sholat (kota/aktif bisa berubah).
     for (const wc of pageContents('newtab')) if (!wc.isDestroyed()) wc.send('nt:refresh');
@@ -382,6 +385,7 @@ app.whenReady().then(async () => {
     },
   });
   dockProgress.start(() => BrowserWindow.getAllWindows());
+  recall.sync(allTabs);
   registerSettingsIpc({
     playMacro: (id, csv) => { const tabs = currentTabs(); if (tabs) require('./macros').play(tabs, id, csv); },
     forgotLockPassword: () => privateLock.forgot(closeAllPrivate),

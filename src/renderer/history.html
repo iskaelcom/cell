@@ -13,6 +13,7 @@
       <div class="views" id="views" role="tablist">
         <button role="tab" data-view="list">Daftar</button>
         <button role="tab" data-view="trails">Jejak</button>
+        <button role="tab" data-view="recall">Isi halaman</button>
       </div>
       <div class="tools">
         <label class="search">
@@ -30,13 +31,24 @@
       <p>Jejak menghubungkan setiap halaman dengan halaman asalnya, dalam bentuk pohon. Pencatatannya mulai setelah dinyalakan, dan hanya disimpan di perangkat ini.</p>
       <button class="btn primary" id="turnOn">Nyalakan Jejak</button>
     </div>
+    <div id="recallIntro" class="intro" hidden>
+      <svg viewBox="0 0 48 34"><rect x="5" y="4" width="20" height="26" rx="3"/><path d="M10 11h10M10 16h10M10 21h5"/><circle cx="33" cy="17" r="7"/><path d="m38 22 5.500 5.500"/></svg>
+      <h2>Lupa judulnya, ingat isinya</h2>
+      <p>Cell menyimpan teks halaman yang kamu baca, supaya bisa dicari lagi dengan kata seperti "resep rendang minggu lalu". Hanya disimpan di perangkat ini, tanpa enkripsi, dan tab privat tidak ikut.</p>
+      <button class="btn primary" id="recallOn">Nyalakan Mesin Ingatan</button>
+    </div>
     <button class="fold-all" id="foldAll" hidden></button>
     <div id="days"></div>
     <button class="btn more" id="more" hidden></button>
     <div id="empty" class="empty" hidden>
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
       <div id="emptyText">Belum ada riwayat</div>
+      <button class="btn" id="tryRecall" hidden>Cari di isi halaman</button>
     </div>
+    <footer id="recallFoot" hidden>
+      <div id="recallSize"></div>
+      <div id="recallSkipRow"><span>Tidak diingat:</span><span id="recallSkipped"></span></div>
+    </footer>
   </main>
 
   <template id="row">
@@ -45,6 +57,15 @@
       <div class="text"><div class="title"></div><div class="url"></div></div>
       <span class="time"></span>
       <button class="remove" title="Hapus dari riwayat"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+    </div>
+  </template>
+  <template id="found">
+    <div class="row found">
+      <span class="fav"></span>
+      <div class="text"><div class="title"></div><div class="url"></div><div class="snippet"></div></div>
+      <span class="time"></span>
+      <button class="remove never"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.500"/><path d="m4.200 4.200 7.600 7.600"/></svg></button>
+      <button class="remove" title="Hapus dari ingatan"><svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
     </div>
   </template>
   <template id="tree">
@@ -73,6 +94,7 @@
   <script src="i18n.js"></script>
   <script src="theme.js"></script>
   <script src="trails.js"></script>
+  <script src="recall.js"></script>
   <script src="history.js"></script>
 </body>
 </html>

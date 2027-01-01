@@ -95,6 +95,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 ### Membaca dan media
 - **Mode baca:** artikel tanpa gangguan, dengan ukuran huruf, font, dan tema yang bisa diatur
 - **Picture-in-Picture:** video tetap mengambang saat kamu mengerjakan hal lain
+- **Potongan melayang** *(opsional)*: lepas satu bagian halaman, seperti skor, chat, atau grafik, jadi jendela kecil di atas semua aplikasi. Tetap hidup dan bisa diklik
 - **Blokir putar otomatis** *(opsional)*: video dan audio bersuara menunggu sampai kamu mengklik halamannya, dengan pengecualian per situs
 - **Stabilo** *(opsional)*: tandai teks dengan empat warna, dan tandanya muncul lagi saat halaman dibuka kembali
 - **Bacakan halaman** *(opsional)*: memakai suara bawaan sistem
@@ -147,6 +148,7 @@ Fitur bertanda *(opsional)* bawaannya mati. Nyalakan di Pengaturan.
 - **Markah:** folder bertingkat, seret dan lepas, bilah markah, dan urungkan setelah menghapus
 - **Riwayat:** cari dan hapus halaman yang pernah dibuka (⌘Y)
 - **Jejak** *(opsional)*: lihat dari halaman mana kamu sampai ke sebuah halaman, dalam bentuk pohon, lalu lanjutkan dari titik mana pun. Jejak bisa diberi nama, disematkan, dan dibuka lagi semua halamannya
+- **Mesin Ingatan** *(opsional)*: cari halaman yang pernah kamu baca dari isinya, misalnya "resep rendang minggu lalu". Teksnya hanya disimpan di komputermu
 - **Impor** markah dan riwayat dari Chrome, Edge, Brave, Arc, atau Safari, atau markah dari file HTML
 - **Ekspor** markah ke file HTML standar
 - **Backup dan pulihkan** dalam satu file. Kata sandi tidak ikut

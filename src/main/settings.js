@@ -58,7 +58,9 @@ const DEFAULTS = {
   linkStatus: true,        // alamat tautan yang disorot di kiri bawah (link-status.js)
   tabMru: false,           // ⌃Tab ke tab yang terakhir dipakai (tab-order.js)
   trails: false,           // Jejak: pohon asal halaman di Riwayat (trails.js)
-  historyView: 'list',     // tampilan halaman Riwayat: 'list' | 'trails'
+  historyView: 'list',     // tampilan halaman Riwayat: 'list' | 'trails' | 'recall'
+  recall: false,           // Mesin Ingatan: cari halaman dari isinya (recall.js)
+  recallSkip: [],          // situs yang tidak diingat
   resumeReading: false,    // lanjut dari posisi terakhir (reading-spots.js)
   proxyMode: 'off',        // 'off' (ikuti sistem) | 'http' | 'socks5' (proxy.js)
   proxyServer: '',         // 'host:port'
@@ -87,6 +89,7 @@ const DEFAULTS = {
   siteZoom: {},            // zoom per situs { host: persen }
   cookieSites: [],         // situs yang boleh memakai cookie pihak ketiga
   tabRecord: false,        // rekam tab jadi video
+  floatPiece: false,       // potongan melayang: bagian halaman di jendela kecil (float-piece.js)
   recordTabSound: true,    // opsi rekam: suara tab ikut
   recordMic: false,        // opsi rekam: mikrofon ikut
   stripTracking: true,     // bersihkan parameter pelacak (utm_*, fbclid, …) dari link

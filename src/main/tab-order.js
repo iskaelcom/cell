@@ -8,7 +8,7 @@ const WALK_LIMIT = 10_000; // tombol ⌃ dilepas di luar Cell: jalannya dianggap
 
 const tabOrderMethods = {
   cycle(step) {
-    const list = this.visibleStrips();
+    const list = this.visibleStrips().filter((x) => !x.float); // potongan yang melayang tidak ditarik kembali
     const n = list.length;
     if (n < 2) return;
     if (settings.get('tabMru') !== true) {

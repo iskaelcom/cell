@@ -28,6 +28,7 @@ const methods = {
     const strip = this.tabs.find((x) => x.id === stripId);
     const other = this.tabs.find((x) => x.id === otherId);
     if (!strip || !other || strip === other || strip.pane2 || other.pane2) return;
+    this.endFloat(other);
     if (this.activeId === other.id) { this.win.contentView.removeChildView(other.view); this.activeId = null; }
     this.tabs.splice(this.tabs.indexOf(other), 1);
     this.attachPane(strip, other);

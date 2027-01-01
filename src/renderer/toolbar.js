@@ -369,6 +369,7 @@ function updateNode(tab, compact) {
   el._title.textContent = tab.title || hostOf(tab.url) || t('Tab Baru');
   setIcon(el, tab);
   // Ikon suara (opsional): 🔊 berbunyi, 🔇 dibisukan. Klik untuk mengubah.
+  el._float.hidden = !tab.floating;
   el._audio.hidden = !tab.audio;
   if (tab.audio && el._audio._state !== tab.audio) {
     el._audio._state = tab.audio;
@@ -488,7 +489,15 @@ function createNode(id) {
   el._audio.hidden = true;
   el._audio.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:tabMute', id); });
   el._audio.addEventListener('mousedown', (e) => e.stopPropagation()); // jangan mulai menyeret tab
-  el.append(el._icon, el._capture, el._audio, el._book, el._title, el._archive, el._popups, el._zoom, el._key, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
+  // Potongan halamannya sedang melayang: klik ikonnya untuk menutup potongan itu.
+  el._float = document.createElement('span');
+  el._float.className = 'audio';
+  el._float.hidden = true;
+  el._float.title = t('Potongannya sedang melayang. Klik untuk menutup potongan.');
+  el._float.append($('float-icon').content.cloneNode(true));
+  el._float.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:floatEnd', id); });
+  el._float.addEventListener('mousedown', (e) => e.stopPropagation());
+  el.append(el._icon, el._capture, el._float, el._audio, el._book, el._title, el._archive, el._popups, el._zoom, el._key, el._note, el._star, el._x); // ikon mode baca di kiri kolom URL
   el._capture.addEventListener('click', (e) => { e.stopPropagation(); const r = el._capture.getBoundingClientRect(); api.send('ui:tabCapture', id, r.left, r.bottom + 6); });
   el._capture.addEventListener('mousedown', (e) => e.stopPropagation());
   el._zoom.addEventListener('click', (e) => { e.stopPropagation(); api.send('ui:zoomReset'); });

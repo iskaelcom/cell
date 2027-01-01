@@ -194,6 +194,8 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [x] **165. Unduh video DASH (`.mpd`)** — gambar dan suaranya digabung otomatis.
 - [x] **166. Lanjutkan unduhan video setelah Cell ditutup** — untuk HLS dan DASH, juga setelah crash.
 - [ ] **167. Rekam siaran langsung** *(opsional)* — simpan sejak diklik sampai dihentikan; sementara bisa dengan Rekam Tab.
+- [x] **168. Potongan melayang** *(opsional)* — bagian halaman yang dipilih lepas jadi jendela kecil yang tetap hidup di atas semua aplikasi. Pengaturan → Tab & Jendela.
+- [x] **169. Mesin Ingatan** *(opsional)* — cari halaman yang pernah dibaca dari isinya, di Riwayat → Isi halaman. Mencocokkan kata, bukan arti.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

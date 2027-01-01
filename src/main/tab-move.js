@@ -76,6 +76,7 @@ const tabMoveMethods = {
 
   // Lepas tab dari jendela ini tanpa menutup halamannya.
   release(strip) {
+    this.endFloat(strip);
     if (strip.id === this.activeId) {
       this.viewsOf(strip).forEach((v) => this.win.contentView.removeChildView(v));
       this.activeId = null;

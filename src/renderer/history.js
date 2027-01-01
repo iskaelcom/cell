@@ -4,7 +4,7 @@ const api = window.ch;
 const t = window.i18n.t;
 const LOCALE = window.i18n.lang === 'en' ? 'en-US' : 'id-ID';
 let query = '';
-let view = null; // 'list' | 'trails'
+let view = null; // 'list' | 'trails' | 'recall'
 
 function dayLabel(ms) {
   const d = new Date(ms);
@@ -65,7 +65,14 @@ function renderFrame(data) {
   document.querySelector('h1').textContent = t(data.private ? 'Riwayat Privat' : 'Riwayat');
   document.title = t(data.private ? 'Riwayat Privat' : 'Riwayat');
   $('clear').disabled = data.total === 0;
-  for (const b of $('views').children) b.setAttribute('aria-selected', String(b.dataset.view === view));
+  for (const b of $('views').children) {
+    b.setAttribute('aria-selected', String(b.dataset.view === view));
+    if (b.dataset.view === 'recall') b.hidden = data.private;
+  }
+  const recall = view === 'recall';
+  $('q').placeholder = t(recall ? 'Tulis yang kamu ingat' : 'Cari judul atau alamat');
+  if (!recall) $('recallIntro').hidden = $('recallFoot').hidden = true;
+  $('tryRecall').hidden = view !== 'list' || !query || !data.recall;
 }
 
 // Kelompokkan per hari; content(list) = isi satu hari.
@@ -104,19 +111,21 @@ function render(data) {
 let turn = 0;
 async function refresh() {
   const mine = ++turn;
-  const data = await (view === 'trails' ? api.trails(query, window.trailView.limit) : api.list(query));
+  const data = await (view === 'trails' ? api.trails(query, window.trailView.limit) : view === 'recall' ? api.recall(query) : api.list(query));
   if (mine !== turn) return;
-  if (view === null) { view = data.view === 'trails' ? 'trails' : 'list'; if (view === 'trails') { refresh(); return; } }
-  if (view === 'trails') window.trailView.render(data); else render(data);
+  if (view === null) { view = data.view === 'trails' || (data.view === 'recall' && !data.private) ? data.view : 'list'; if (view !== 'list') { refresh(); return; } }
+  if (view === 'trails') window.trailView.render(data); else if (view === 'recall') window.recallView.render(data); else render(data);
 }
-$('views').onclick = (e) => {
-  const next = e.target.dataset?.view;
+function show(next) {
   if (!next || next === view) return;
   view = next;
   api.setView(view);
   scrollTo(0, 0);
   refresh();
-};
+}
+$('views').onclick = (e) => show(e.target.dataset?.view);
+$('tryRecall').onclick = () => show('recall');
+api.onHash((hash) => { if (hash === 'recall') { show('recall'); $('q').select(); } });
 // Jejak dinyalakan dari Pengaturan selagi halaman ini tidak dilihat.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'trails') refresh(); });
 let timer;
@@ -124,8 +133,12 @@ $('q').addEventListener('input', () => {
   clearTimeout(timer);
   timer = setTimeout(() => { query = $('q').value.trim(); refresh(); }, 150);
 });
-$('clear').onclick = () => { if (confirm(t('Hapus semua riwayat penjelajahan?'))) api.clear().then(refresh); };
+$('clear').onclick = () => {
+  if (view === 'recall') { if (confirm(t('Hapus semua ingatan? Riwayat tidak ikut dihapus.'))) api.recallClear().then(refresh); return; }
+  if (confirm(t('Hapus semua riwayat penjelajahan?'))) api.clear().then(refresh);
+};
 api.onChanged(refresh);
+api.onRecallChanged(() => { if (view === 'recall') refresh(); });
 api.onOpenChanged(() => { if (view === 'trails') refresh(); });
 refresh();
 $('q').focus();

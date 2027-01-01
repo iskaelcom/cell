@@ -12,6 +12,7 @@ Kembali ke [daftar isi](README.md).
 **Riwayat dan kolom alamat**
 - [Riwayat](#riwayat)
 - [Jejak](#jejak)
+- [Mesin Ingatan](#mesin-ingatan)
 - [Saran kolom alamat](#saran-kolom-alamat)
 
 **Markah**
@@ -63,6 +64,7 @@ Semua data Cell ada di folder `userData`, yaitu folder data aplikasi yang disedi
 | `macros.json` | Macro dan langkahnya | Tidak, termasuk kata sandi yang kamu isi sendiri di langkah macro | Ya, tanpa isi kolom kata sandi | Hanya isinya, saat macro dihapus |
 | `site-limits.json` | Pemakaian hari ini untuk rem situs, dalam detik per situs | Tidak | Tidak. Aturannya ada di `settings.json`, jadi ikut | Diganti hitungan baru saat tanggal berganti |
 | `passwords.json` | Kata sandi tersimpan dan daftar situs yang tidak ditawari | Ya untuk nama akun dan kata sandi. Nama situsnya tidak | Tidak | Hanya isinya, saat kata sandi dihapus |
+| `recall.db` | Teks halaman yang dibaca untuk Mesin Ingatan, maksimal 15.000 halaman dan 180 hari | Tidak | Tidak | Filenya dihapus saat fitur dimatikan, seluruh riwayat dihapus, atau "Hapus semua" ditekan. Satu halaman ikut dihapus saat dihapus dari riwayat atau data situsnya dihapus |
 | `drafts.json` | Tulisan yang belum terkirim beserta alamatnya, maksimal 50 halaman | Ya, seluruhnya | Tidak | Filenya dihapus saat fitur dimatikan, seluruh riwayat dihapus, atau tidak ada tulisan tersisa. Tiap tulisan berlaku 7 hari |
 | `filters/*.txt`, `filters/resources.json` | Daftar filter iklan yang diunduh | Tidak | Tidak, karena bisa diunduh lagi | Diperbarui setelah lebih dari 4 hari |
 | `filters/engine-<tingkat>.bin` dan `.key` | Mesin filter yang sudah disusun, supaya Cell cepat dibuka | Tidak | Tidak | Ditimpa saat filternya berubah |
@@ -266,6 +268,37 @@ Dengan hanya menyimpan dua id dan menyusun pohon saat dilihat, Jejak hampir tida
 - Tab yang belum terlacak dicocokkan lewat alamat, yaitu ke kunjungan terakhir dengan alamat yang sama.
 
 **Kode:** [trails.js](../src/main/trails.js), [renderer/trails.js](../src/renderer/trails.js), [history.js](../src/main/history.js), [history-page.js](../src/main/history-page.js), [index.js](../src/main/index.js)
+
+## Mesin Ingatan
+
+**Bawaan:** mati (`recall: false`). Nyalakan di Pengaturan → Privasi → Data penjelajahan, atau dari Riwayat → Isi halaman.
+
+Mencari halaman yang pernah dibaca dari isinya, bukan hanya dari judul dan alamat. Contoh: `resep rendang minggu lalu`. Bisa dibuka dari Riwayat → Isi halaman, menu Tampilan, atau ⌘K.
+
+### Cara kerja
+
+1. Setiap 2 detik Cell memeriksa tab yang sedang dilihat. Setelah sekitar 8 detik, teks halamannya disimpan, lalu diperbarui sekali lagi setelah sekitar satu menit untuk isi yang terlambat muncul.
+2. Yang diambil bagian `main` atau `article` kalau isinya cukup banyak, selain itu seluruh teks yang terlihat. Batasnya 50.000 huruf per halaman. Gambar tidak disimpan.
+3. Teks masuk ke `recall.db`, yaitu basis data SQLite bawaan Electron dengan indeks pencarian teks (FTS5). Tidak ada paket tambahan atau layanan luar.
+4. Saat mencari, kata umum seperti "yang" dan "cara" dibuang, dan keterangan waktu seperti "kemarin", "3 hari lalu", atau "bulan lalu" dijadikan batas tanggal. Halaman yang memuat semua kata tampil dulu, disusul yang memuat paling sedikit separuhnya.
+
+### Yang tidak disimpan
+
+- Tab privat, halaman Cell, mode baca, dan alamat jaringan lokal.
+- Email, chat, dan bank yang dikenali dari alamatnya (`SKIP_HOST` di kodenya), serta halaman login dan pembayaran.
+- Halaman yang sedang menampilkan kolom kata sandi atau nomor kartu.
+- Situs yang kamu pilih lewat tombol "Jangan ingat" di hasil pencarian. Daftarnya ada di bawah halaman itu.
+- Semua halaman selama "Simpan riwayat" dimatikan.
+
+### Batasan
+
+- Pencariannya mencocokkan kata, bukan arti. "Mobil" tidak menemukan halaman yang hanya menulis "kendaraan".
+- Teksnya tidak dienkripsi, jadi orang yang bisa membuka akun komputermu bisa membacanya.
+- Situs email, chat, atau bank yang tidak ada di daftar bisa ikut tersimpan. Pakai "Jangan ingat" untuk situs seperti itu.
+- Halaman yang dibaca sebelum fitur dinyalakan tidak bisa dicari.
+- Teks di dalam iframe, gambar, PDF, dan canvas (misalnya Google Docs) tidak ikut.
+
+**Kode:** [recall.js](../src/main/recall.js), [history-page.js](../src/main/history-page.js), [renderer/recall.js](../src/renderer/recall.js)
 
 ## Saran kolom alamat
 

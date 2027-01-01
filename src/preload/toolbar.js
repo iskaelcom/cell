@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('i18n', { lang: I18N.lang, t: translate });
 const CHANNELS = new Set([
   'tab:new', 'tab:close', 'tab:activate', 'tab:navigate', 'tab:move', 'tab:dragStart', 'tab:dragEnd',
   'nav:back', 'nav:forward', 'nav:reload', 'nav:stop',
-  'ui:focusPage', 'ui:menu', 'ui:overflow', 'ui:tabMenu', 'ui:popups', 'ui:archive', 'ui:editing', 'ui:shield', 'ui:downloads', 'ui:suggest', 'ui:suggestMove', 'ui:suggestHide', 'ui:bookmark', 'ui:toolbarHover', 'ui:reader', 'ui:zoomReset', 'ui:workspace', 'ui:splitDragStart', 'ui:split', 'ui:poles', 'ui:shot', 'ui:macroStop', 'ui:recStop', 'ui:videos', 'ui:watch', 'ui:tabMute', 'ui:tabCapture', 'ui:pick', 'ui:pickRange', 'ui:unpick', 'ui:navHistory', 'ui:dupSwitch', 'ui:siteNote', 'ui:password', 'ui:splitSwap', 'ui:unsplit', 'ui:closePane', 'ui:splitDrag', 'ui:splitDragEnd', 'ui:phoneOff', 'ui:phoneMenu', 'ui:phoneSize', 'ui:phoneRotate', 'ui:phoneDragStart', 'ui:phoneDrag', 'ui:phoneDragEnd',
+  'ui:focusPage', 'ui:menu', 'ui:overflow', 'ui:tabMenu', 'ui:popups', 'ui:archive', 'ui:editing', 'ui:shield', 'ui:downloads', 'ui:suggest', 'ui:suggestMove', 'ui:suggestHide', 'ui:bookmark', 'ui:toolbarHover', 'ui:reader', 'ui:zoomReset', 'ui:workspace', 'ui:splitDragStart', 'ui:split', 'ui:poles', 'ui:shot', 'ui:macroStop', 'ui:recStop', 'ui:videos', 'ui:watch', 'ui:tabMute', 'ui:floatEnd', 'ui:tabCapture', 'ui:pick', 'ui:pickRange', 'ui:unpick', 'ui:navHistory', 'ui:dupSwitch', 'ui:siteNote', 'ui:password', 'ui:splitSwap', 'ui:unsplit', 'ui:closePane', 'ui:splitDrag', 'ui:splitDragEnd', 'ui:phoneOff', 'ui:phoneMenu', 'ui:phoneSize', 'ui:phoneRotate', 'ui:phoneDragStart', 'ui:phoneDrag', 'ui:phoneDragEnd',
 ]);
 
 contextBridge.exposeInMainWorld('cell', {

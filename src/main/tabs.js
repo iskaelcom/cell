@@ -39,6 +39,7 @@ const { closedTabMethods } = require('./closed-tabs');
 const { tabMoveMethods } = require('./tab-move');
 const tabRecord = require('./tab-record');
 const videoGrab = require('./video-grab');
+const { floatMethods } = require('./float-piece');
 const tabDrag = require('./tab-drag');
 const { phoneMethods } = require('./phone-view');
 const { passwordMethods } = require('./password-tabs');
@@ -112,6 +113,7 @@ class TabManager {
       else this.active.view.webContents.focus();
     }));
     this.scope.listen(nativeTheme, 'updated', () => this.panes.forEach((t) => t.view.setBackgroundColor(pageBackground())));
+    this.scope.onClose(() => this.closeFloats());
     this.panel = null; // popup perisai, dipasang dari index.js
 
     // Statistik pemblokir berubah: perbarui angka di perisai dan isi popup (dibatasi 4x per detik).
@@ -220,6 +222,12 @@ class TabManager {
 
   openHistory() {
     this.openPage('history');
+  }
+
+  // Riwayat, langsung di pencarian isi halaman (Mesin Ingatan).
+  openRecall() {
+    settings.set('historyView', 'recall');
+    this.openPage('history', 'recall');
   }
 
   // Mode bilah markah: 'always' (selalu), 'newtab' (hanya di tab kosong), 'never' (sembunyikan).
@@ -342,7 +350,7 @@ class TabManager {
     if (response !== 0 || tab.view.webContents.isDestroyed()) return;
     const visited = history.search('', { limit: Infinity, private: !!tab.private, sandboxes: tab.private ? [tab.sandbox] : null }).map((e) => e.url);
     await siteData.clear(tab.view.webContents.session, tab.url, visited);
-    if (!tab.private) { drafts.removeSite(site); require('./reading-spots').removeSite(site); }
+    if (!tab.private) { drafts.removeSite(site); require('./reading-spots').removeSite(site); require('./recall').removeSite(site); }
     if (!tab.slept && !tab.sleeping && !tab.view.webContents.isDestroyed()) tab.view.webContents.reload(); // tab tidur dimuat saat dibuka
     this.flash(t('Data {site} dihapus', { site }));
   }
@@ -1011,6 +1019,7 @@ class TabManager {
     wc.on('did-create-window', guard);
     wc.on('found-in-page', (_e, result) => this.find?.result(wc, result));
     wc.on('context-menu', async (_e, params) => {
+      if (tab.float) { this.floatMenu(tab, params); return; }
       const [mark, table] = await Promise.all([this.highlightAt(tab, params.x, params.y), this.tableAt(tab, params.x, params.y)]);
       if (!wc.isDestroyed() && !this.win.isDestroyed()) pageContextMenu(this, tab, params, mark, table);
     });
@@ -1035,6 +1044,7 @@ class TabManager {
     };
     if (!this.stash[this.workspace].tabs.length) delete this.stash[this.workspace];
     for (const tab of own) {
+      this.endFloat(tab);
       this.tabs.splice(this.tabs.indexOf(tab), 1);
       if (tab.id === this.activeId) { this.win.contentView.removeChildView(tab.view); this.activeId = null; }
       tab.view.webContents.close();
@@ -1129,6 +1139,7 @@ class TabManager {
   activate(id) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
+    if (tab.float) this.endFloat(tab); // potongannya sedang melayang: halamannya kembali ke tab
     const prev = this.activeStrip;
     this.panel?.hide();
     if (prev?.id !== id) { this.peek?.close(); this.notesPanel?.hide(); this.passwordPanel?.hide(); } // pindah tab: jendela intip, catatan & kata sandi ditutup
@@ -1173,6 +1184,7 @@ class TabManager {
   close(id, { quiet = false, keepWindow = false } = {}) {
     const i = this.tabs.findIndex((t) => t.id === id);
     if (i < 0) return;
+    this.endFloat(this.tabs[i]);
     const [tab] = this.tabs.splice(i, 1);
     if (!quiet) this.rememberClosed(tab);
     // Tab privat ditutup: hapus data privat kalau tidak ada lagi tab privat di jendela mana pun.
@@ -1196,7 +1208,7 @@ class TabManager {
       if (!keepWindow || this.privateWindow) { setImmediate(() => !this.win.isDestroyed() && this.win.close()); return; }
       this.create();
     }
-    else if (this.activeId === null) this.activate(this.tabs[Math.min(i, this.tabs.length - 1)].id);
+    else if (this.activeId === null) this.activate((this.tabs.slice(i).find((x) => !x.float) || this.tabs.findLast((x) => !x.float) || this.tabs[Math.min(i, this.tabs.length - 1)]).id);
     else this.emit();
     this.saveSoon();
   }
@@ -1461,6 +1473,7 @@ class TabManager {
           held: !this.locked && !!shown.held,
           gone: !this.locked && !!shown.gone,
           keep: !!strip.keep,
+          floating: !!strip.float,
         };
       }),
       picked: this.pickedStrips().map((s) => s.id),
@@ -1566,6 +1579,7 @@ class TabManager {
     // Pembatas belah layar digeser (dari celah pembatas di toolbar).
     on('ui:splitDragStart', () => this.startSplitDrag());
     // Tombol belah layar: pilih tab untuk sisi kanan (atau tab baru).
+    on('ui:floatEnd', (id) => { const tab = this.tabs.find((x) => x.id === id); if (tab) this.endFloat(tab); });
     on('ui:tabMute', (id) => this.toggleMute(id));
     on('ui:popups', (id, x, y) => { const items = this.popupMenu(this.tabs.find((s) => s.id === id)); if (items.length) popupAt(Menu.buildFromTemplate(items), x, y); });
     on('ui:archive', () => this.openArchive());
@@ -1703,7 +1717,7 @@ class TabManager {
   }
 }
 
-Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, tabMoveMethods, tabRecord.recordMethods, videoGrab.videoMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
+Object.assign(TabManager.prototype, linkStatusMethods, tabOrderMethods, tabPickMethods, savePageMethods, splitMethods, tabSleepMethods, closedTabMethods, tabMoveMethods, tabRecord.recordMethods, videoGrab.videoMethods, floatMethods, trailMethods, popups.popupMethods, unlockCopy.copyMethods, archive.archiveMethods, tabKeepMethods, drafts.draftMethods, qrReadMethods, imageSearchMethods, pageToolMethods, grabMethods, phoneMethods, passwordMethods, {
   webPrefs,
   pageBackground: () => pageBackground(),
 });

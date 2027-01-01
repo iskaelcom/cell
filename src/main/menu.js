@@ -12,12 +12,16 @@ const shortcuts = require('./shortcuts');
 const ocr = require('./ocr');
 const imageSearch = require('./image-search');
 const tabRecord = require('./tab-record');
+const floatPiece = require('./float-piece');
+const recall = require('./recall');
 const bookmarks = require('./bookmarks');
 
 const key = (id) => shortcuts.get(id) || undefined; // kombinasi yang berlaku sekarang
 
 const undoItems = (tabs) => (bookmarks.canUndo() ? [{ label: t('Urungkan Hapus Markah'), click: () => tabs.undoBookmark() }] : []);
 // Rekam tab (opsional). Selama merekam, di tab mana pun: Berhenti.
+// Potongan melayang (opsional): menu Tampilan dan klik kanan halaman.
+const floatItems = (tabs, tab) => (floatPiece.enabled() ? [{ label: t('Lepas Bagian Halaman…'), enabled: !tab || tabs.canFloat(tab), click: () => tabs.floatArea(tab) }] : []);
 const recordItems = (tabs, ready = true) => (tabRecord.active() ? [{ label: t('Berhenti Merekam Tab'), click: () => tabRecord.stop() }]
   : tabRecord.enabled() ? [{ label: t('Rekam Tab Jadi Video…'), enabled: ready, click: () => tabs.toggleRecord() }] : []);
 
@@ -143,6 +147,7 @@ function buildAppMenu(tabs) {
         },
         { label: t('Mode Fokus'), type: 'checkbox', checked: tabs.focusMode(), accelerator: key('focus'), click: () => tabs.toggleFocusMode() },
         { label: t('Riwayat'), accelerator: key('history'), click: () => tabs.openHistory() },
+        ...(recall.enabled() ? [{ label: t('Cari dari Isi Halaman…'), click: () => tabs.openRecall() }] : []),
         { label: t('Download'), accelerator: key('downloads'), click: () => tabs.showDownloads() },
         { type: 'separator' },
         { label: t('Mode Baca'), accelerator: key('reader'), click: () => tabs.toggleReader() },
@@ -150,6 +155,7 @@ function buildAppMenu(tabs) {
         { label: t('Izinkan Klik Kanan & Salin').replace(/&/g, '&&'), click: () => tabs.toggleCopy() },
         ...(poles.enabled() ? [{ label: t('Poles Situs Ini…'), accelerator: key('poles'), click: () => tabs.openPoles() }] : []),
         { label: t('Picture-in-Picture'), accelerator: key('pip'), click: () => tabs.togglePictureInPicture() },
+        ...floatItems(tabs),
         { type: 'separator' },
         { label: t('Screenshot Bagian Terlihat'), accelerator: key('shot'), click: () => tabs.screenshot(false) },
         { label: t('Screenshot Area…'), accelerator: key('shotArea'), click: () => tabs.screenshotArea() },
@@ -332,6 +338,7 @@ function pageContextMenu(tabs, tab, p, highlightId = null, table = false) {
     { label: t('Salin Tautan Bersih'), accelerator: key('copyLink'), registerAccelerator: false, click: () => tabs.copyCleanLink() },
     ...(/^https?:/.test(tab.url || '') && !tab.internal ? [{ label: t('Hapus Data Situs Ini…'), click: () => tabs.clearSiteData() }] : []),
     ...(readingList.enabled() && !tab.private ? [{ label: t('Simpan ke Daftar Baca'), accelerator: key('readLater'), registerAccelerator: false, click: () => tabs.saveToReadingList(tab.url, tab.title, tab.favicon) }] : []),
+    ...floatItems(tabs, tab),
     ...(tab.phone || tabs.canPhone(tab) ? [{ label: t(tab.phone ? 'Kembali ke Tampilan Biasa' : 'Tampilan HP'), click: () => tabs.togglePhone(tab) }] : []),
     ...(settings.get('qrShare') !== false ? [{ label: t('Kirim ke HP (QR)…'), click: () => tabs.showQr(tab.url, tab.title) }] : []),
     ...(settings.get('readAloud') === true && !tab.internal && !p.selectionText.trim() ? [{ label: t('Bacakan Halaman / Berhenti'), click: () => tabs.readAloud(tab) }] : []),

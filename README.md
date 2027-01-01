@@ -95,6 +95,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 ### Reading and media
 - **Reader mode:** articles without clutter, with adjustable text size, font and theme
 - **Picture-in-Picture:** keep a video floating while you do something else
+- **Floating piece** *(optional)*: detach one part of a page, such as a score, chat, or chart, into a small window above all apps. It stays live and clickable
 - **Autoplay blocking** *(optional)*: video and audio with sound wait until you click the page, with exceptions per site
 - **Highlights** *(optional)*: mark text in four colors and see it again when you return to the page
 - **Read aloud** *(optional)*: uses your system's built-in voices
@@ -147,6 +148,7 @@ Features marked *(optional)* are off by default. Turn them on in Settings.
 - **Bookmarks:** nested folders, drag and drop, a bookmarks bar, and undo after deleting
 - **History:** search and remove past pages (⌘Y)
 - **Trails** *(optional)*: see which page led you to each page, shown as a tree, and continue from any point. Name a trail, pin it, or reopen all of its pages
+- **Reading Memory** *(optional)*: find pages you have read by what they said, for example "lasagna recipe last week". The text is stored only on your computer
 - **Import** bookmarks and history from Chrome, Edge, Brave, Arc or Safari, or bookmarks from an HTML file
 - **Export** bookmarks to a standard HTML file
 - **Backup and restore** in a single file. Passwords are not included

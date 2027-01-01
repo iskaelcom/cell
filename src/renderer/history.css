@@ -120,3 +120,13 @@ mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: in
 .tree .name input { width: 100%; height: 22px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: inherit; font: inherit; outline: none; }
 .tree .rest { display: block; width: 100%; padding: 8px; border: 0; border-top: 0.5px solid var(--line); background: none; color: var(--accent); font: inherit; }
 .tree .rest:hover { background: var(--hover); }
+
+/* Isi halaman (Mesin Ingatan) */
+.row.found { align-items: flex-start; }
+.row.found .fav { margin-top: 1px; }
+.snippet { margin-top: 4px; color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.snippet mark { color: var(--fg); }
+footer { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; color: var(--muted); font-size: 11px; text-align: center; }
+footer[hidden], #recallSkipRow[hidden] { display: none; }
+.chip { margin: 2px 0 2px 6px; padding: 2px 8px; border: 0; border-radius: 9px; background: var(--line); color: var(--fg); font: inherit; }
+.chip:hover { background: color-mix(in srgb, var(--red) 22%, transparent); }

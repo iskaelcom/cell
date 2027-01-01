@@ -106,7 +106,7 @@ function snapshot() {
     highlights: { enabled: highlights.enabled(), pages: highlights.enabled() ? highlights.list() : [] },
     siteLimits: siteLimits.snapshot(),
     passwords: settings.get('passwords') === true,
-    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord', 'downloadSplit', 'videoGrab'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
+    extras: Object.fromEntries(['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord', 'downloadSplit', 'videoGrab', 'floatPiece', 'recall'].map((k) => [k, ['tabAudio', 'qrShare', 'httpsOnly', 'linkStatus', 'blockPopups', 'jsonView'].includes(k) ? settings.get(k) !== false : settings.get(k) === true])),
     macros: (() => {
       const m = require('./macros');
       return { enabled: settings.get('macros') === true, playing: m.isPlaying(), list: m.list().map((x) => ({ ...x, columns: m.columnsOf(x), lastRun: m.lastRun(x.id) && { ...m.lastRun(x.id), failed: m.lastRun(x.id).failed.length, results: m.lastRun(x.id).results?.length || 0 }, site: m.siteOf(x) })) };
@@ -194,7 +194,7 @@ function registerSettingsIpc({ playMacro, forgotLockPassword, isSettings, settin
     }
     if (key === 'privateLockScreen') settings.set('privateLockScreen', !!value);
     if (key === 'privateLockIdle' && privateLock.IDLE_CHOICES.includes(Number(value))) settings.set('privateLockIdle', Number(value));
-    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord', 'downloadSplit', 'videoGrab'].includes(key)) settings.set(key, !!value);
+    if (['tabAudio', 'dupTabs', 'linkPeek', 'phoneView', 'qrShare', 'httpsOnly', 'siteNotes', 'hideWebrtcIp', 'resumeReading', 'linkStatus', 'tabMru', 'trails', 'blockPopups', 'jsonView', 'downloadByType', 'drafts', 'tabRecord', 'downloadSplit', 'videoGrab', 'floatPiece', 'recall'].includes(key)) settings.set(key, !!value);
     if (key === 'drafts' && !value) require('./drafts').clear(); // dimatikan: simpanannya ikut dihapus
     if (key === 'videoGrab') videoGrab.applyAll();
     if (key === 'downloadMax' && [0, 1, 2, 3, 5].includes(Number(value))) { settings.set('downloadMax', Number(value)); downloads.next(); }

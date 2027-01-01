@@ -27,6 +27,13 @@ contextBridge.exposeInMainWorld('ch', {
   openMany: (ids) => ipcRenderer.invoke('ch:openMany', ids),
   mark: (id, patch) => ipcRenderer.invoke('ch:mark', id, patch),
   removeNodes: (ids) => ipcRenderer.invoke('ch:removeNodes', ids),
+  recall: (query) => ipcRenderer.invoke('ch:recall', query),
+  setRecall: () => ipcRenderer.invoke('ch:setRecall'),
+  recallRemove: (id) => ipcRenderer.invoke('ch:recallRemove', id),
+  recallSkip: (site, on) => ipcRenderer.invoke('ch:recallSkip', site, on),
+  recallClear: () => ipcRenderer.invoke('ch:recallClear'),
+  onRecallChanged: (cb) => ipcRenderer.on('ch:recall-changed', () => cb()),
+  onHash: (cb) => ipcRenderer.on('page:hash', (_e, hash) => cb(hash)),
   onOpenChanged: (cb) => ipcRenderer.on('ch:open-changed', () => cb()),
   onChanged: (cb) => ipcRenderer.on('ch:changed', () => cb()),
 });

@@ -36,7 +36,7 @@ const methods = {
     if (tab.private || tab.internal || tab.sleeping || tab.slept) return false;
     if (!/^https?:/.test(tab.url || '')) return false;
     const wc = tab.view.webContents;
-    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone || mediaUse.holds(wc) || tabRecord.isTab(tab)) return false;
+    if (wc.isDestroyed() || wc.isCurrentlyAudible() || tab.fullscreen || tab.phone || tab.float || mediaUse.holds(wc) || tabRecord.isTab(tab)) return false;
     return true;
   },
 
