@@ -92,7 +92,8 @@ function row(d) {
   } else {
     li.classList.add('failed');
     if (d.resumable) li.classList.add('resumable');
-    meta.textContent = d.resumable ? `${t('Terputus')} · ${t('{done} dari {total}', { done: size(d.received), total: size(d.total) })}`
+    meta.textContent = d.resumable && !d.total && d.progress != null ? `${t('Terputus')} · ${t('{done} diunduh · {n}%', { done: size(d.received), n: Math.round(d.progress * 100) })}`
+      : d.resumable ? `${t('Terputus')} · ${t('{done} dari {total}', { done: size(d.received), total: size(d.total) })}`
       : [t(d.state === 'cancelled' ? 'Dibatalkan' : 'Gagal'), source].filter(Boolean).join(' · ');
   }
 

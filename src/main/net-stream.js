@@ -19,9 +19,10 @@ function refererFor(page, url) {
 class HttpError extends Error { constructor(status) { super(`HTTP ${status}`); this.status = status; } }
 
 // { status, header(nama), chunks(), abort() }. Isi dibaca sesuai kecepatan pemakainya.
-async function open(ses, url, { headers = {}, page = null, cookies = true } = {}) {
+async function open(ses, url, { headers = {}, page = null, cookies = true, signal = null } = {}) {
   if (!/^https?:\/\//i.test(url)) throw new Error('alamat tidak didukung');
   await proxy.pending(ses);
+  if (signal?.aborted) throw new Error('dibatalkan');
   const req = net.request({ url, session: ses, useSessionCookies: cookies, credentials: cookies ? 'include' : 'omit', cache: 'no-store' });
   req.setHeader('User-Agent', ses.getUserAgent());
   const referer = refererFor(page, url);
@@ -30,13 +31,15 @@ async function open(ses, url, { headers = {}, page = null, cookies = true } = {}
   let failed = null;
   let at = url; // alamat setelah pengalihan
   req.on('redirect', (_s, _m, to) => { at = to; });
+  const cancel = () => req.abort();
   const res = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => { req.abort(); reject(new Error('waktu habis')); }, STALL);
     req.on('response', (r) => { clearTimeout(timer); resolve(r); });
     req.on('error', (err) => { clearTimeout(timer); failed = err; reject(err); });
     req.on('abort', () => { clearTimeout(timer); reject(new Error('dibatalkan')); });
+    signal?.addEventListener('abort', cancel); // dijeda sebelum server menjawab
     req.end();
-  });
+  }).finally(() => signal?.removeEventListener('abort', cancel));
   res.on('error', (err) => { failed = err; });
   const header = (name) => { const v = res.headers[name.toLowerCase()]; return Array.isArray(v) ? v[0] : v ?? null; };
   const abort = () => { failed ||= new Error('dibatalkan'); try { req.abort(); } catch { /* sudah selesai */ } res.destroy(); };

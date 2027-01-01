@@ -1,18 +1,19 @@
 // Unduh video dari halaman (opsional, Pengaturan → Umum → Download). Cell mencatat video yang dimuat halaman: file langsung
-// (MP4, WebM) dan HLS (.m3u8). Yang dicatat hanya alamatnya, di memori, dan hilang saat halamannya berganti.
+// (MP4, WebM), HLS (.m3u8), dan DASH (.mpd). Yang dicatat hanya alamatnya, di memori, dan hilang saat halamannya berganti.
 const { Menu } = require('electron');
 const { EventEmitter } = require('events');
 const path = require('path');
 const settings = require('./settings');
 const downloads = require('./downloads');
 const thirdParty = require('./third-party-cookies');
-const { HlsDownload, parseMaster, parseMedia, read } = require('./hls');
+const { parseMaster, parseMedia, read } = require('./hls');
+const dash = require('./dash');
 const { t } = require('./i18n');
 
 const MAX = 12;
 const MIN_BYTES = 300 * 1024; // di bawah ini biasanya hiasan halaman
 const events = new EventEmitter(); // 'changed' (webContents)
-const seen = new Map(); // webContents.id -> [{ url, kind: 'file' | 'hls', size }]
+const seen = new Map(); // webContents.id -> [{ url, kind: 'file' | 'hls' | 'dash', size }]
 const sessions = new Set();
 
 const enabled = () => settings.get('videoGrab') === true;
@@ -29,9 +30,10 @@ function note(d) {
   let ext = '';
   try { ext = path.extname(new URL(d.url).pathname).toLowerCase(); } catch { return; }
   const hls = /mpegurl/.test(mime) || ext === '.m3u8';
+  const mpd = !hls && (/dash\+xml/.test(mime) || ext === '.mpd');
   // File yang diambil skrip halaman (xhr) biasanya hanya potongan, jadi hanya yang diputar langsung.
-  const file = !hls && d.resourceType === 'media' && /^video\/(?!mp2t|iso\.segment)/.test(mime);
-  if ((!hls && !file) || excluded(d.url, wc.getURL())) return;
+  const file = !hls && !mpd && d.resourceType === 'media' && /^video\/(?!mp2t|iso\.segment)/.test(mime);
+  if ((!hls && !mpd && !file) || excluded(d.url, wc.getURL())) return;
   const size = Number(/\/(\d+)$/.exec(headerOf(d, 'content-range'))?.[1] || (d.statusCode === 200 && headerOf(d, 'content-length'))) || 0;
   if (file && size && size < MIN_BYTES) return;
   if (!seen.has(wc.id)) {
@@ -42,7 +44,7 @@ function note(d) {
   }
   const list = seen.get(wc.id);
   if (list.some((x) => x.url === d.url)) return;
-  list.push({ url: d.url, kind: hls ? 'hls' : 'file', size });
+  list.push({ url: d.url, kind: hls ? 'hls' : mpd ? 'dash' : 'file', size });
   if (list.length > MAX) list.shift();
   events.emit('changed', wc);
 }
@@ -60,17 +62,18 @@ const nameOf = (url) => { try { const u = new URL(url); return decodeURIComponen
 // Baca daftar putar yang ditemukan: kualitas apa saja yang ada, dan bisa diunduh atau tidak.
 async function inspect(ses, page, x) {
   const options = { page, cookies: !thirdParty.strips(x.url, page, ses) };
-  const { text, at } = await read(ses, x.url, options);
+  const { text, at } = await read(ses, x.url, options, x.kind);
+  if (x.kind === 'dash') { const found = dash.describe(text, at); if (!found.qualities.length) throw new Error('tanpa gambar'); return { ...x, options, ...found, qualities: found.qualities.map((q) => ({ ...q, url: x.url })) }; }
   const master = parseMaster(text, at);
   const first = master?.qualities[0];
   const media = master ? parseMedia((await read(ses, first.url, options)).text, first.url) : parseMedia(text, at);
   return { ...x, options, live: media.live, locked: media.locked, duration: media.duration, children: master?.urls || [], qualities: master ? master.qualities : [{ url: x.url, height: 0, bandwidth: 0, audio: null }] };
 }
 
-function startHls(tab, video, q) {
+function startStream(tab, video, q) {
   const ses = tab.view.webContents.session;
   const page = tab.view.webContents.getURL();
-  downloads.startVideo(ses, { url: q.url, audio: q.audio, page, cookies: video.options.cookies }, { title: tab.title, page, ephemeral: !!tab.private });
+  downloads.startVideo(ses, { url: q.url, audio: q.audio, dash: q.dash, page, cookies: video.options.cookies }, { title: tab.title, page, ephemeral: !!tab.private });
 }
 
 const videoMethods = {
@@ -93,7 +96,7 @@ const videoMethods = {
       } else {
         groups.push({ name: nameOf(x.url), items: x.qualities.map((q) => ({
           label: `${q.height ? t('Unduh Video {p}p', { p: q.height }) : t('Unduh Video')}${sizeText((q.bandwidth / 8) * x.duration).replace(' · ', ' · ± ')}`,
-          click: () => { if (!wc.isDestroyed()) startHls(tab, x, q); },
+          click: () => { if (!wc.isDestroyed()) startStream(tab, x, q); },
         })) });
       }
     }

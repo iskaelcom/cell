@@ -1,5 +1,6 @@
 // Worker: menyusun potongan video (MPEG-TS atau fMP4) jadi satu MP4. Isinya disalin apa adanya, tidak dikodekan ulang.
 // Suara yang datang terpisah digabung di sini.
+const fs = require('fs');
 const { parentPort, workerData } = require('worker_threads');
 const { Input, FilePathSource, FilePathTarget, Output, Mp4OutputFormat, EncodedPacketSink, EncodedVideoPacketSource, EncodedAudioPacketSource, ALL_FORMATS } = require('mediabunny');
 
@@ -11,7 +12,7 @@ async function main({ video, audio, out }) {
   let offset = 0; // tempat kelompok berikutnya mulai
   for (let i = 0; i < video.length; i++) {
     const input = load(video[i]);
-    const other = audio?.[i] ? load(audio[i]) : null;
+    const other = audio?.[i] && fs.existsSync(audio[i]) ? load(audio[i]) : null;
     const tracks = { video: await input.getPrimaryVideoTrack(), audio: await (other || input).getPrimaryAudioTrack() };
     if (!sinks) {
       sinks = {};

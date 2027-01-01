@@ -1,4 +1,4 @@
-// Video HLS (.m3u8): membaca daftar potongan, mengunduhnya lewat session tabnya, lalu menyusunnya jadi satu MP4 tanpa
+// Video yang dikirim sebagai potongan: membaca daftarnya (HLS .m3u8 di sini, DASH .mpd di dash.js), mengunduhnya lewat session tabnya, lalu menyusunnya jadi satu MP4 tanpa
 // mengubah kualitas (media-mux.js). Yang dilindungi DRM dan siaran langsung ditolak.
 const { EventEmitter } = require('events');
 const { Worker } = require('worker_threads');
@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const stream = require('./net-stream');
+const dash = require('./dash');
 
 const PARALLEL = 4;
 const TRIES = 4;
@@ -81,17 +82,21 @@ function parseMedia(text, base) {
   return { groups: groups.filter((g) => g.length), live, locked, duration };
 }
 
-async function read(ses, url, options) {
+async function read(ses, url, options, kind = 'hls') {
   let at = url; // alamat setelah pengalihan: dasar untuk alamat di dalamnya
   const text = (await stream.bytes(ses, url, { ...options, max: 8 * 1024 * 1024, onOpen: (r) => { at = r.url; } })).toString('utf8');
-  if (!isPlaylist(text)) throw new Error('bukan daftar putar');
+  if (kind === 'dash' ? !/<(\w+:)?MPD[\s>]/.test(text) : !isPlaylist(text)) throw new Error('bukan daftar putar');
   return { text, at };
 }
 
-class HlsDownload extends EventEmitter {
-  // { url, audio, page, cookies, path }: url & audio = daftar potongan gambar dan (kalau terpisah) suaranya
-  constructor(ses, source) {
+class VideoDownload extends EventEmitter {
+  // saved: catatan dari snapshot(), untuk melanjutkan setelah Cell dibuka lagi.
+  // { url, audio, dash, page, cookies, path }: url & audio = daftar potongan gambar dan (kalau terpisah) suaranya.
+  // dash: { video, height, audio } = pilihan di dalam satu .mpd
+  constructor(ses, source, saved = null) {
     super();
+    this.saved = saved;
+    this.stem = saved?.stem || source.path; // awal nama file sementaranya
     this.ses = ses;
     this.s = source;
     this.state = 'progressing';
@@ -100,11 +105,13 @@ class HlsDownload extends EventEmitter {
     this.count = 0;
     this.paused = true;
     this.broken = false;
+    this.stop = new AbortController();
     this.turn = 0;
     this.open = new Set();
     this.keys = new Map();
     this.settled = Promise.resolve();
-    this.tracks = null; // [{ kind, list, next, files }]
+    this.tracks = null; // [{ kind, list, next, size, files }]; size = isi file kelompok yang sedang ditulis
+    if (saved) { this.received = saved.received; this.done = saved.done; this.count = saved.count; }
   }
 
   getURL() { return this.s.url; }
@@ -119,7 +126,7 @@ class HlsDownload extends EventEmitter {
   canResume() { return this.state === 'progressing'; }
   getState() { return this.state; }
 
-  halt() { this.turn++; for (const r of this.open) r.abort(); this.worker?.terminate(); this.worker = null; }
+  halt() { this.turn++; this.stop.abort(); this.stop = new AbortController(); for (const r of this.open) r.abort(); this.worker?.terminate(); this.worker = null; }
   pause() { this.halt(); this.paused = true; this.emit('updated', {}, 'progressing'); }
   resume() {
     if (this.state !== 'progressing' || (!this.paused && !this.broken)) return;
@@ -138,8 +145,31 @@ class HlsDownload extends EventEmitter {
     this.settled.finally(() => { this.clean(); this.emit('done', {}, 'cancelled'); });
   }
 
-  close() { this.state = 'interrupted'; this.halt(); this.clean(); }
-  clean() { for (const t of this.tracks || []) for (const f of t.files) fs.rmSync(f, { force: true }); fs.rmSync(`${this.s.path}.cellpart`, { force: true }); }
+  // Cell ditutup: potongan yang sudah ditulis ditinggal untuk dilanjutkan, kecuali discard.
+  close({ discard = false } = {}) { this.state = 'interrupted'; this.halt(); if (discard) this.clean(); }
+
+  // Cukup posisinya; daftar potongannya dibaca lagi saat dilanjutkan, karena alamatnya bisa sudah kedaluwarsa.
+  snapshot() {
+    if (!this.tracks) return this.saved;
+    return { video: true, stem: this.stem, files: this.tracks.flatMap((t) => t.files), received: this.received, done: this.done, count: this.count, tracks: this.tracks.map((t) => ({ kind: t.kind, count: t.list.length, next: t.next, size: t.size })) };
+  }
+
+  // Cocokkan catatan dengan daftar yang baru dibaca. Tidak cocok atau filenya hilang: mulai dari awal.
+  restore(saved) {
+    const ready = saved.tracks.length === this.tracks.length && this.tracks.every((t, i) => {
+      const old = saved.tracks[i];
+      if (old.kind !== t.kind || old.count !== t.list.length || old.next > old.count) return false;
+      const now = old.next ? t.list[old.next - 1].group : -1;
+      return t.files.every((f, g) => g > now || !t.list.some((x) => x.group === g) || (fs.existsSync(f) && (g < now || fs.statSync(f).size >= old.size)));
+    });
+    if (!ready) { this.clean(); this.received = this.done = 0; return; }
+    this.tracks.forEach((t, i) => {
+      const old = saved.tracks[i];
+      Object.assign(t, { next: old.next, size: old.size });
+      if (old.next) fs.truncateSync(t.files[t.list[old.next - 1].group], old.size); // yang tertulis setelah catatan terakhir diulang
+    });
+  }
+  clean() { for (const f of [...(this.tracks || []).flatMap((t) => t.files), ...(this.saved?.files || []), `${this.stem}.cellpart`]) fs.rmSync(f, { force: true }); }
 
   fail(err, turn) {
     if (turn !== this.turn || this.state !== 'progressing') return;
@@ -154,16 +184,27 @@ class HlsDownload extends EventEmitter {
     const { s, ses } = this;
     if (!this.tracks) {
       const lists = [];
-      for (const [kind, url] of [['video', s.url], ['audio', s.audio]]) {
-        if (!url) continue;
-        const { text, at } = await read(ses, url, s);
-        const media = parseMedia(text, at);
-        if (media.locked || media.live || !media.groups.length) throw Object.assign(new Error('video tidak bisa diunduh'), { final: true });
-        lists.push({ kind, list: media.groups.flatMap((g, group) => g.map((x, i) => ({ ...x, group, first: i === 0 }))), next: 0, files: media.groups.map((_g, i) => `${s.path}.${kind}${i}.cellpart`) });
+      const refuse = () => { throw Object.assign(new Error('video tidak bisa diunduh'), { final: true }); };
+      const add = (kind, groups) => lists.push({ kind, list: groups.flatMap((g, group) => g.map((x, i) => ({ ...x, group, first: i === 0 }))), next: 0, size: 0, files: groups.map((_g, i) => `${this.stem}.${kind}${i}.cellpart`) });
+      if (s.dash) {
+        const { text, at } = await read(ses, s.url, { ...s, signal: this.stop.signal }, 'dash');
+        const found = dash.tracks(text, at, s.dash);
+        if (found.live || found.locked || !found.tracks.length) refuse();
+        for (const t of found.tracks) add(t.kind, await Promise.all(t.groups.map(async (g) => (g[0]?.whole ? this.cut(g[0].url) : g))));
+      } else {
+        for (const [kind, url] of [['video', s.url], ['audio', s.audio]]) {
+          if (!url) continue;
+          const { text, at } = await read(ses, url, { ...s, signal: this.stop.signal });
+          const media = parseMedia(text, at);
+          if (media.locked || media.live || !media.groups.length) refuse();
+          add(kind, media.groups);
+        }
       }
       if (turn !== this.turn) return;
       this.tracks = lists;
       this.count = lists.reduce((n, t) => n + t.list.length, 0);
+      if (this.saved) this.restore(this.saved);
+      this.saved = null;
     }
     for (const track of this.tracks) { await this.fetchTrack(track, turn); if (turn !== this.turn) return; }
     await this.mux(turn);
@@ -172,6 +213,17 @@ class HlsDownload extends EventEmitter {
     this.state = 'completed';
     this.clean();
     this.emit('done', {}, 'completed');
+  }
+
+  // Satu file utuh (DASH): diambil per 8 MB, supaya tidak memenuhi memori.
+  async cut(url) {
+    const r = await stream.open(this.ses, url, { page: this.s.page, cookies: this.s.cookies, headers: { Range: 'bytes=0-0' }, signal: this.stop.signal });
+    const total = r.status === 206 ? Number(/\/(\d+)$/.exec(r.header('content-range') || '')?.[1]) || 0 : 0;
+    r.abort();
+    if (r.status > 299) throw new stream.HttpError(r.status);
+    if (!total) return [{ url }];
+    const size = 8 * 1024 * 1024;
+    return Array.from({ length: Math.ceil(total / size) }, (_x, i) => ({ url, range: { start: i * size, end: Math.min(total, (i + 1) * size) } }));
   }
 
   // Beberapa potongan diambil bersamaan, tapi ditulis menurut urutannya.
@@ -183,6 +235,7 @@ class HlsDownload extends EventEmitter {
       if (turn !== this.turn) return;
       const { group, first } = track.list[track.next];
       fs.writeFileSync(track.files[group], data, { flag: first ? 'w' : 'a' });
+      track.size = first ? data.length : track.size + data.length;
       waiting.delete(track.next);
       track.next++;
       this.done++;
@@ -195,7 +248,7 @@ class HlsDownload extends EventEmitter {
     const x = list[i];
     // Bagian pembuka (fMP4) ditulis sekali di awal, dan lagi kalau berganti.
     const head = x.map && (x.first || list[i - 1].map?.url !== x.map.url || list[i - 1].map?.range?.start !== x.map.range?.start) ? await this.get(x.map, turn) : null;
-    const body = await this.get(x, turn);
+    const body = await this.get(x, turn).catch((err) => { if (x.optional && err.status === 404) return Buffer.alloc(0); throw err; });
     return head ? Buffer.concat([head, body]) : body;
   }
 
@@ -203,11 +256,11 @@ class HlsDownload extends EventEmitter {
     for (let tries = 1; ; tries++) {
       let mine = null;
       try {
-        let data = await stream.bytes(this.ses, url, { page: this.s.page, cookies: this.s.cookies, limit: true, headers: range ? { Range: `bytes=${range.start}-${range.end - 1}` } : {}, onOpen: (r) => { mine = r; this.open.add(r); if (turn !== this.turn) r.abort(); } });
+        let data = await stream.bytes(this.ses, url, { page: this.s.page, cookies: this.s.cookies, limit: true, signal: this.stop.signal, headers: range ? { Range: `bytes=${range.start}-${range.end - 1}` } : {}, onOpen: (r) => { mine = r; this.open.add(r); if (turn !== this.turn) r.abort(); } });
         if (range && data.length > range.end - range.start) data = data.subarray(range.start, range.end); // server mengabaikan Range
         return key ? this.decrypt(data, key, number) : data;
       } catch (err) {
-        if (turn !== this.turn || tries >= TRIES) throw err;
+        if (turn !== this.turn || tries >= TRIES || err.status === 404) throw err;
         await new Promise((r) => setTimeout(r, 400 * 2 ** tries));
         if (turn !== this.turn) throw err;
       } finally { this.open.delete(mine); }
@@ -228,7 +281,7 @@ class HlsDownload extends EventEmitter {
   // Penyusunan di thread sendiri, supaya Cell tidak tersendat.
   async mux(turn) {
     const { path: target } = this.s;
-    const out = `${target}.cellpart`;
+    const out = `${this.stem}.cellpart`;
     const files = Object.fromEntries(this.tracks.map((t) => [t.kind, t.files]));
     await new Promise((resolve, reject) => {
       const w = this.worker = new Worker(path.join(__dirname, 'media-mux.js'), { workerData: { ...files, out } });
@@ -241,4 +294,4 @@ class HlsDownload extends EventEmitter {
   }
 }
 
-module.exports = { HlsDownload, parseMaster, parseMedia, read };
+module.exports = { VideoDownload, parseMaster, parseMedia, read };

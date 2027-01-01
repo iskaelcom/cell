@@ -189,9 +189,11 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai
 - [ ] **160. Klik tautan dengan keyboard** *(opsional)* — huruf muncul di tiap tautan; ketik hurufnya untuk membukanya.
 - [ ] **161. Cek markah mati** — cari markah yang halamannya sudah tidak ada.
 - [x] **162. Percepat unduhan besar** *(opsional)* — file di atas 10 MB dipecah jadi 4 bagian; bisa dilanjutkan juga setelah crash. Pengaturan → Umum → Download.
-- [x] **163. Unduh video dari halaman** *(opsional)* — file langsung dan HLS, pilih kualitas, disusun jadi MP4. Bukan untuk YouTube, DRM, dan siaran langsung.
+- [x] **163. Unduh video dari halaman** *(opsional)* — file langsung, HLS, dan DASH; pilih kualitas, disusun jadi MP4. Bukan untuk YouTube, DRM, dan siaran langsung.
 - [x] **164. Antrean dan batas kecepatan unduhan** — bawaannya tanpa batas.
-- [ ] **165. Unduh video DASH (`.mpd`)** — sekarang baru file langsung dan HLS.
+- [x] **165. Unduh video DASH (`.mpd`)** — gambar dan suaranya digabung otomatis.
+- [x] **166. Lanjutkan unduhan video setelah Cell ditutup** — untuk HLS dan DASH, juga setelah crash.
+- [ ] **167. Rekam siaran langsung** *(opsional)* — simpan sejak diklik sampai dihentikan; sementara bisa dengan Rekam Tab.
 - [ ] **70. Jadikan browser utama** — tautan dari aplikasi lain dibuka di Cell; butuh poin 16.
 - [ ] **52. AltGr di keyboard Eropa** — di Windows Ctrl+Alt = AltGr (untuk mengetik ł, €, …), jadi shortcut Ctrl+Alt+huruf bisa mengganggu layout Polandia/Jerman. Belum dikerjakan (keyboard Indonesia memakai layout US).
 - [x] **53. Paket instalasi Windows** — target installer NSIS di konfigurasi build, ikon dari `assets/icon.png` (konfigurasi sudah ada; electron-builder belum dipasang — kerjakan bersama poin 16). Semua poin Windows belum diuji di mesin Windows sungguhan.

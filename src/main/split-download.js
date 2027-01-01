@@ -24,6 +24,7 @@ class SplitDownload extends EventEmitter {
     this.state = 'progressing';
     this.busy = new Set();  // bagian yang sedang diambil
     this.open = new Set();  // permintaan yang berjalan
+    this.stop = new AbortController();
     this.turn = 0;          // naik setiap dijeda atau dilanjutkan
     this.settled = Promise.resolve();
     this.paused = true;
@@ -65,7 +66,7 @@ class SplitDownload extends EventEmitter {
   pause() { this.halt(); this.paused = true; this.emit('updated', {}, 'progressing'); }
 
   halt() {
-    this.turn++;
+    this.turn++; this.stop.abort(); this.stop = new AbortController();
     for (const r of this.open) r.abort();
   }
 
@@ -179,7 +180,7 @@ class SplitDownload extends EventEmitter {
     const headers = { Range: `bytes=${part.at}-${part.end - 1}` };
     const version = strong(s.eTag) || s.lastModified;
     if (version) headers['If-Range'] = version;
-    const r = await stream.open(this.ses, s.urls[0], { page: s.page, headers });
+    const r = await stream.open(this.ses, s.urls[0], { page: s.page, headers, signal: this.stop.signal });
     if (turn !== this.turn) { r.abort(); return; }
     this.open.add(r);
     try {

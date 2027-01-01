@@ -500,20 +500,21 @@ Kalau halaman memutar video yang bisa diunduh, ikon video muncul di toolbar. Kli
 
 ### Cara kerja
 
-1. Cell memperhatikan jawaban server untuk halaman itu dan mencatat alamat video: file langsung (MP4, WebM) dan daftar putar HLS (`.m3u8`). Catatannya hanya di memori, dan hilang saat halaman berganti.
+1. Cell memperhatikan jawaban server untuk halaman itu dan mencatat alamat video: file langsung (MP4, WebM), serta daftar potongan HLS (`.m3u8`) dan DASH (`.mpd`). Catatannya hanya di memori, dan hilang saat halaman berganti.
 2. File langsung diunduh seperti unduhan biasa, termasuk dipecah kalau fitur itu menyala.
-3. Untuk HLS, potongannya diunduh 4 sekaligus dan ditulis menurut urutannya. Enkripsi AES-128 biasa dibuka dengan kunci yang memang dibagikan server ke setiap penonton.
+3. Untuk HLS dan DASH, potongannya diunduh 4 sekaligus dan ditulis menurut urutannya. Enkripsi AES-128 biasa dibuka dengan kunci yang memang dibagikan server ke setiap penonton.
+   Kalau ada beberapa jenis video dengan tinggi yang sama, H.264 dan AAC didahulukan karena paling luas didukung pemutar video.
+   Posisinya dicatat setiap beberapa detik, jadi unduhan bisa dilanjutkan setelah Cell ditutup atau crash. Daftar potongannya dibaca lagi lebih dulu, karena alamat lama bisa sudah kedaluwarsa. Kalau isinya ternyata berbeda, unduhan diulang dari awal.
 4. Potongan disusun jadi satu MP4 di thread terpisah memakai [Mediabunny](https://mediabunny.dev) (MPL-2.0). Gambar dan suara disalin apa adanya, jadi kualitasnya tidak turun. Suara yang datang terpisah digabung di sini.
 
 ### Batasan
 
 - YouTube tidak didukung: alamat videonya sengaja diacak, dan ketentuannya melarang unduhan seperti ini.
 - Video yang dilindungi DRM dan siaran langsung ditolak.
-- Video DASH (`.mpd`) belum didukung.
-- Untuk HLS, jeda dan lanjut hanya bisa selama Cell terbuka. Setelah ditutup, diulang dari awal.
+- Unduhan dari tab privat tidak bisa dilanjutkan setelah Cell ditutup.
 - Selama disusun, dibutuhkan ruang disk sekitar dua kali ukuran videonya.
 
-**Kode:** [video-grab.js](../src/main/video-grab.js), [hls.js](../src/main/hls.js), [media-mux.js](../src/main/media-mux.js)
+**Kode:** [video-grab.js](../src/main/video-grab.js), [hls.js](../src/main/hls.js), [dash.js](../src/main/dash.js), [media-mux.js](../src/main/media-mux.js)
 
 ## Antrean dan batas kecepatan
 

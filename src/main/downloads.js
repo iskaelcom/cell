@@ -266,16 +266,16 @@ async function maybeSplit(ses, item, entry) {
   next.resume();
 }
 
-// ---- Unduhan video HLS (hls.js), dari ikon video ----
+// ---- Unduhan video HLS & DASH (hls.js), dari ikon video ----
 function startVideo(ses, source, { title, page, ephemeral }) {
-  const { HlsDownload } = require('./hls');
+  const { VideoDownload } = require('./hls');
   const name = String(title || '').replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80).trim() || t('Video');
   const target = freeName(dirFor(`${name}.mp4`, 'video/mp4'), `${name}.mp4`);
   reserved.add(target);
   const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, url: source.url, page, filename: path.basename(target), path: target, mime: 'video/mp4', total: 0, received: 0, state: 'progressing', startedAt: Date.now(), endedAt: null, video: { ...source, title } };
   if (ephemeral) entry.ephemeral = true;
   load().unshift(entry);
-  const item = new HlsDownload(ses, { ...source, path: target });
+  const item = new VideoDownload(ses, { ...source, path: target });
   follow(ses, item, entry);
   admit(item, entry);
   if (!entry.queued) item.resume();
@@ -334,20 +334,22 @@ function resume(id) {
   session.defaultSession.createInterruptedDownload({ path: d.path, urlChain, mimeType: d.mime || undefined, offset, length: d.total, eTag, lastModified, startTime });
 }
 
-// Unduhan yang dipecah, setelah Cell dibuka lagi (juga setelah crash).
+// Unduhan yang dipecah dan video, setelah Cell dibuka lagi (juga setelah crash).
+const partFiles = (split) => split.files || [split.file];
 function resumeSplit(d) {
-  if (!fs.existsSync(d.split.file)) { delete d.split; retry(d.id); return; }
+  if (!partFiles(d.split).some((f) => fs.existsSync(f))) { delete d.split; retry(d.id); return; }
   const final = fs.existsSync(d.path) || reserved.has(d.path) ? freeName(path.dirname(d.path), d.filename) : d.path;
   Object.assign(d, { path: final, filename: path.basename(final), state: 'progressing', paused: false, broken: false, queued: false, endedAt: null });
   reserved.add(final);
-  const item = new SplitDownload(session.defaultSession, { ...d.split, path: final });
+  const { VideoDownload } = require('./hls');
+  const item = d.split.video ? new VideoDownload(session.defaultSession, { ...d.video, path: final }, d.split) : new SplitDownload(session.defaultSession, { ...d.split, path: final });
   follow(session.defaultSession, item, d);
   item.resume();
 }
 
 // File setengah jadi milik unduhan yang terputus.
 function dropPart(d) {
-  if (d?.split && !live.has(d.id)) { try { fs.rmSync(d.split.file, { force: true }); } catch { /* disknya dicabut */ } delete d.split; }
+  if (d?.split && !live.has(d.id)) { try { for (const f of partFiles(d.split)) fs.rmSync(f, { force: true }); } catch { /* disknya dicabut */ } delete d.split; }
   if (!d?.part) return;
   try { fs.rmSync(d.part.file, { force: true }); } catch { /* disknya dicabut */ }
   delete d.part;
